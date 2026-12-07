@@ -42,4 +42,4 @@ pergamon-sync = { workspace = true, features = ["http"] }
 thiserror = { workspace = true }
 time = { workspace = true }
 uuid = { workspace = true }
-uniffi = { version = "0.32", features = ["cli"] }
+uniffi = { version = "0.33", features = ["cli"] }

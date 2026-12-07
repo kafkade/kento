@@ -94,7 +94,7 @@ fn normalize_entry(entry: feed_rs::model::Entry) -> ParsedEntry {
 
     let url = entry.links.first().map(|l| l.href.clone());
 
-    let author = entry.authors.first().map(|a| a.name.clone());
+    let author = entry.authors.iter().find_map(|a| a.name.clone());
 
     let summary = entry.summary.map(|s| s.content);
 
@@ -105,12 +105,12 @@ fn normalize_entry(entry: feed_rs::model::Entry) -> ParsedEntry {
 
     let published_at = entry
         .published
-        .map(|dt| OffsetDateTime::from_unix_timestamp(dt.timestamp()))
+        .map(|dt| OffsetDateTime::from_unix_timestamp(dt.timestamp().as_second()))
         .and_then(Result::ok);
 
     let updated_at = entry
         .updated
-        .map(|dt| OffsetDateTime::from_unix_timestamp(dt.timestamp()))
+        .map(|dt| OffsetDateTime::from_unix_timestamp(dt.timestamp().as_second()))
         .and_then(Result::ok);
 
     ParsedEntry {
