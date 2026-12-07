@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The product is now called **kento** and is re-baselined to an iPhone + Mac alpha: the scope and release gate are in `docs/release-alpha.md`, and the decision is ADR-034. The CLI stays as an unreleased developer tool; the web UI, the self-hosted sync relay, managed hosting, the Obsidian plugin, and the browser extension are paused. The repository, crates, and the `pergamon` command keep their names for now
+- Release binaries and container images are no longer built on version tags while those surfaces are paused (`release.yml` and `docker.yml` moved to `.github/dormant-workflows/`)
+
 ### Added
 
 - Remote sync now verifies that a push fully uploaded your library and reports a clear error if any queued change or referenced blob did not land on the server, so a partial or interrupted sync is surfaced loudly instead of silently leaving your library incomplete on the server (#184)

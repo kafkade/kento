@@ -1,62 +1,49 @@
-# 📡 Pergamon
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/assets/kento-lockup-horizontal-night.svg">
+    <img src="brand/assets/kento-lockup-horizontal-paper.svg" alt="kento" width="360">
+  </picture>
+</p>
 
-**A unified personal information system.**
+# kento
 
-Subscribe to feeds. Save articles. Bookmark the web. Retain what matters. Own every byte.
+**A private reading system for iPhone and Mac.**
 
-Pergamon replaces four paid services with one local-first CLI tool:
+Subscribe to feeds. Save articles. Keep the passages that matter. See them again before you
+forget them. Own every byte.
+
+kento replaces four services with one local-first app:
 [Inoreader](https://www.inoreader.com/) (RSS),
-[Readwise](https://readwise.io/) (highlights & spaced repetition),
-[Readwise Reader](https://readwise.io/read) (read-later),
-and [Raindrop.io](https://raindrop.io/) (bookmarks) — with an
-[Obsidian](https://obsidian.md/) plugin to bridge it all into your knowledge base.
+[Readwise Reader](https://readwise.io/read) and Pocket (read-later),
+[Raindrop.io](https://raindrop.io/) (bookmarks),
+and [Readwise](https://readwise.io/) (highlights and spaced repetition).
 
-```sh
-pergamon feed add https://example.com/feed.xml  # Subscribe to a feed
-pergamon feed refresh                            # Fetch new articles
-pergamon read                                    # Open the TUI reader
-pergamon save https://example.com/article        # Save for later
-pergamon search "distributed systems"            # Full-text search everything
-pergamon highlight add <id> --quote "key idea"   # Capture a highlight
-pergamon review start                            # Spaced repetition session
-pergamon import opml ~/subscriptions.opml        # Bring your feeds
-pergamon import raindrop ~/export.csv            # Bring your bookmarks
-pergamon import kindle ~/My\ Clippings.txt       # Bring your Kindle highlights
-pergamon import readwise ~/readwise-export.csv   # Bring your Readwise highlights
-pergamon export backup -o library.zip            # Full backup (plaintext ZIP, excludes keys)
-pergamon export backup -o library.pgbak --encrypt  # Encrypted backup (PERGAMON_BACKUP_PASSPHRASE)
-```
-
-> **Status**: Active development — Phase 3 complete. Core reading, bookmarking, organization, highlights, spaced repetition, Kindle/Readwise import, Obsidian integration, and stable export contracts are implemented.
+> **Status:** re-baselined to an **iPhone + Mac alpha**
+> ([ADR-034](docs/adr/034-iphone-mac-first-product-direction.md)). Scope, requirements, and the
+> release gate are in [docs/release-alpha.md](docs/release-alpha.md). The Rust core, storage,
+> feeds, extraction, importers, highlights, and FSRS review are built; the Apple app has the
+> reader, triage, highlights, review, search, organization, and backup, and is gaining feed
+> refresh, save-and-extract, importers, a Mac target, and CloudKit sync. The CLI is kept as a
+> developer tool; the web UI, self-hosted relay, and Obsidian plugin are dormant.
 
 ---
 
-## Why "Pergamon"?
+## Why "kento"?
 
-The [Library of Pergamon](https://en.wikipedia.org/wiki/Library_of_Pergamon) was the
-second-greatest library of the ancient world — rivaling Alexandria itself. Built in the
-3rd century BCE in the city of Pergamon (modern-day Bergama, Turkey), it housed over
-200,000 scrolls and became a center for scholarship, curation, and the preservation of
-knowledge.
+*Kentō* (見当) are the two small marks a Japanese woodblock printer carves into the block: an
+L-shaped corner (*kagi kentō*) and a straight edge (*hikitsuke kentō*). The printer sets each
+sheet against them, so every pass lands in exactly the same place and every colour lines up.
+In everyday Japanese the word also means your bearings: *kentō o tsukeru*, to get a sense of
+where you are.
 
-When Egypt banned the export of papyrus to undermine Pergamon's growing collection, the
-scholars of Pergamon didn't give up — they invented **parchment** (_pergamena_ in Latin,
-literally "of Pergamon"), a new writing medium made from animal skin. The very word
-"parchment" descends from the name of this library.
+That is the app's job. Feeds, saved pages, highlights, and reviews arrive in many passes;
+kento makes them line up in one place, and keeps your bearings in what you have read.
 
-The name captures what this project is about:
-
-- **Curation over consumption** — Pergamon's librarians didn't just collect scrolls; they
-  organized, annotated, and preserved them for future scholars. This app doesn't just
-  save links — it extracts, archives, tags, and resurfaces knowledge.
-- **Resilience and ownership** — When the supply of papyrus was cut off, Pergamon
-  invented its own medium rather than depend on a foreign power. When cloud services
-  shut down (see: Omnivore, Google Reader), your data should survive. Everything lives
-  locally, in formats you control.
-- **A personal library** — Pergamon was a working library, not a showroom. No social
-  features, no followers, no feeds of feeds. Just you and your collection.
-- **Short enough for a CLI** — eight characters, distinctive, no namespace conflicts.
-  `pergamon feed add` rolls off the keyboard.
+The name is written in lowercase everywhere, like the other
+[kafkade apps](https://github.com/kafkade/brand). The project was called *pergamon* until
+December 2026; it was renamed because a reading app with that name already ships on the App
+Store. The repository, crates (`pergamon-*`), and CLI binary keep the old name until their
+own rename lands.
 
 ---
 
@@ -72,15 +59,15 @@ The name captures what this project is about:
 - **Import everything.** Bring your Inoreader feeds, Raindrop bookmarks, Readwise
   highlights, Pocket saves, and Kindle clippings. Years of curation should transfer in
   minutes.
-- **CLI/TUI-first.** A fast, keyboard-driven terminal interface powered by ratatui.
-  Web and iOS come later — built on the same Rust core.
+- **iPhone and Mac first.** A native SwiftUI app on both, built on a shared Rust core.
+  The CLI/TUI stays as a developer tool.
 - **Retain, don't just save.** Built-in spaced repetition resurfaces your highlights so
   knowledge sticks — not just accumulates.
 - **Open source.** Apache-2.0 licensed. Contributions welcome.
 
 ## Features
 
-### Implemented
+### Implemented (Rust core and CLI)
 
 - 📡 RSS/Atom/JSON Feed subscription with conditional GET, feed health tracking, and folder management
 - 📑 Read-later with full article extraction, offline reading, and TUI reader with vim-style keybindings
@@ -101,13 +88,17 @@ The name captures what this project is about:
 - 🏗️ TUI with vim-style keybindings for reading, triage, highlighting, and reviewing
 - ⚙️ Configuration file (TOML), shell completions (bash/zsh/fish/PowerShell)
 
-### Planned
+### In the alpha (iPhone + Mac)
 
-- 📧 Newsletter ingestion (IMAP, `.eml` import)
-- 🤖 Smart collections, content rules, and analytics
-- 🌐 Web interface (Axum + WASM)
-- 📱 iOS client (SwiftUI via UniFFI)
-- 🔄 Cross-device sync server
+See [docs/release-alpha.md](docs/release-alpha.md) for the requirements and their status:
+feed subscribe and refresh on device, save-and-extract from the share sheet, importers in the
+app, a native Mac target, and opt-in end-to-end-encrypted sync through your own iCloud.
+
+### Dormant
+
+The web interface, the self-hosted sync relay and managed hosting, the Obsidian plugin, and
+the Phase 8 ideas (newsletters, browser extension, AI) stay in the repository but are paused
+until the alpha is in daily use.
 
 ## Architecture
 
@@ -122,11 +113,16 @@ pergamon/
 │   ├── pergamon-extract/    # Article extraction, PDF parsing, HTML sanitization
 │   ├── pergamon-import/     # Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
 │   ├── pergamon-export/     # Exporters (OPML, JSON, CSV, Markdown, Obsidian)
-│   ├── pergamon-cli/        # CLI + TUI binary (clap + ratatui)
-│   ├── pergamon-server/     # Axum web server + admin diagnostics (AGPL-3.0)
-│   └── pergamon-sync-server/ # E2E-encrypted multi-device sync server (AGPL-3.0)
+│   ├── pergamon-cli/        # CLI + TUI developer tool (clap + ratatui)
+│   ├── pergamon-server/     # Axum web server + admin diagnostics (AGPL-3.0, dormant)
+│   ├── pergamon-sync-server/ # E2E-encrypted multi-device sync server (AGPL-3.0, dormant)
+│   ├── pergamon-crypto/     # Client end-to-end encryption (zero I/O)
+│   ├── pergamon-keystore/   # Encrypted key store
+│   ├── pergamon-sync/       # Client sync engine
+│   └── pergamon-uniffi/     # UniFFI facade for the Apple app
 ├── apps/
-│   └── obsidian-plugin/     # Obsidian community plugin (TypeScript)
+│   ├── ios/                 # SwiftUI app, PergamonKit, share extension
+│   └── obsidian-plugin/     # Obsidian community plugin (TypeScript, dormant)
 └── docs/
     ├── roadmap.md           # Full product roadmap
     └── adr/                 # Architecture Decision Records
@@ -136,7 +132,8 @@ pergamon/
 
 | Component | Choice |
 |-----------|--------|
-| **Language** | Rust |
+| **Language** | Rust (core), Swift (app) |
+| **Apple app** | SwiftUI, UniFFI, XcodeGen |
 | **Database** | SQLite with FTS5 |
 | **CLI** | clap v4 |
 | **TUI** | ratatui + crossterm |
@@ -145,9 +142,31 @@ pergamon/
 | **Spaced repetition** | FSRS-5 (pure Rust implementation) |
 | **HTTP** | reqwest (rustls) |
 
-## Self-hosting with Docker
+## Developer CLI
 
-Run the pergamon web server in a container with persistent storage:
+The `pergamon` CLI and TUI cover every core feature and are kept building as a developer
+tool. They are not released during the alpha. Point them only at a scratch library, never at
+the app's live library.
+
+```sh
+pergamon feed add https://example.com/feed.xml  # Subscribe to a feed
+pergamon feed refresh                            # Fetch new articles
+pergamon read                                    # Open the TUI reader
+pergamon save https://example.com/article        # Save for later
+pergamon search "distributed systems"            # Full-text search everything
+pergamon highlight add <id> --quote "key idea"   # Capture a highlight
+pergamon review start                            # Spaced repetition session
+pergamon import opml ~/subscriptions.opml        # Bring your feeds
+pergamon import kindle ~/My\ Clippings.txt       # Bring your Kindle highlights
+pergamon export backup -o library.zip            # Full backup
+```
+
+## Self-hosting with Docker (dormant)
+
+The web server and sync relay are dormant during the alpha; their image workflows are in
+`.github/dormant-workflows/`. You can still build and run them locally.
+
+Run the web server in a container with persistent storage:
 
 ```sh
 docker compose up -d
@@ -167,22 +186,25 @@ docker compose -f docker-compose.sync-server.yml up -d
 
 ## Documentation
 
-- **[Product Roadmap](docs/roadmap.md)** — full phased roadmap with milestones
+- **[Alpha scope and release gate](docs/release-alpha.md)** — what the iPhone + Mac alpha includes
+- **[Product Roadmap](docs/roadmap.md)** — long-term vision and history
 - **[Architecture Decision Records](docs/adr/)** — ADRs covering core design choices
+- **[Apple app](apps/ios/README.md)** — building and running the SwiftUI app
 - **[Docker / self-hosting guide](docs/docker.md)** — run the web server with Docker
 - **[Sync server self-hosting guide](docs/sync-server.md)** — run the E2EE sync server with Docker
 
 ## Related Projects
 
-Pergamon is part of the [kafkade](https://github.com/kafkade) ecosystem of local-first
-personal tools:
+kento is part of the [kafkade](https://github.com/kafkade) family of private, local-first
+apps:
 
 | Project | Purpose |
 |---------|---------|
-| [toku](https://github.com/kafkade/toku) | Personal book manager |
-| [kora](https://github.com/kafkade/kora) | Terminal audio player |
-| [tock](https://github.com/kafkade/tock) | Productivity engine (tasks, habits, time) |
+| [brega](https://github.com/kafkade/brega) | Tasks, habits, and capacity |
+| [toku](https://github.com/kafkade/toku) | A private personal library |
+| [fond](https://github.com/kafkade/fond) | Recipes and cooking |
 | [ldgr](https://github.com/kafkade/ldgr) | Zero-knowledge personal finance |
+| [rook](https://github.com/kafkade/rook) | A training journal |
 
 ## License
 
