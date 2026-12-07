@@ -6,8 +6,8 @@
 [advisories]
 # Both advisories reach the build only through `opaque-ke 4.0.1` (latest stable;
 # upstream has only 4.1/5.0 pre-releases), which is used solely by the dormant
-# relay auth: the `pergamon-sync` `auth` feature, `pergamon-server`, and
-# `pergamon-sync-server`. None of it ships in the iPhone + Mac alpha (ADR-034).
+# relay auth: the `kento-sync` `auth` feature, `kento-server`, and
+# `kento-sync-server`. None of it ships in the iPhone + Mac alpha (ADR-034).
 #
 #   RUSTSEC-2026-0387 - crypto-bigint 0.5.5 (via elliptic-curve / voprf):
 #                       timing variability in operations meant to be constant-time

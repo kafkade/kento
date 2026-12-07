@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ----------------------------------------------------------------------
-# pergamon sync server (AGPL-3.0) — a blind, end-to-end-encrypted relay.
+# kento sync server (AGPL-3.0) — a blind, end-to-end-encrypted relay.
 # It stores ciphertext and opaque onboarding artifacts only; it never sees
 # plaintext. See docs/sync-server.md and docs/adr/026-sync-server-deployment.md.
 # ----------------------------------------------------------------------
@@ -22,8 +22,8 @@ COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/build/target \
     set -eux; \
-    cargo build --release -p pergamon-sync-server; \
-    cp target/release/pergamon-sync-server /usr/local/bin/pergamon-sync-server
+    cargo build --release -p kento-sync-server; \
+    cp target/release/kento-sync-server /usr/local/bin/kento-sync-server
 
 # ----------------------------------------------------------------------
 # Runtime stage: minimal Debian image with only the binary and CA certs.
@@ -33,8 +33,8 @@ FROM debian:bookworm-slim
 
 # AGPL-3.0: the image ships an AGPL-licensed binary. If you run a modified
 # version as a network service you must offer its source to your users.
-LABEL org.opencontainers.image.title="pergamon-sync-server" \
-      org.opencontainers.image.description="pergamon sync server — a blind, end-to-end-encrypted multi-device sync relay. Stores ciphertext only." \
+LABEL org.opencontainers.image.title="kento-sync-server" \
+      org.opencontainers.image.description="kento sync server — a blind, end-to-end-encrypted multi-device sync relay. Stores ciphertext only." \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/kafkade/pergamon"
 
@@ -43,31 +43,31 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as an unprivileged user (UID/GID 1000).
-RUN groupadd -g 1000 pergamon \
-    && useradd -u 1000 -g pergamon -m -s /usr/sbin/nologin pergamon
+RUN groupadd -g 1000 kento \
+    && useradd -u 1000 -g kento -m -s /usr/sbin/nologin kento
 
-COPY --from=builder /usr/local/bin/pergamon-sync-server /usr/local/bin/pergamon-sync-server
+COPY --from=builder /usr/local/bin/kento-sync-server /usr/local/bin/kento-sync-server
 
 # Ship the AGPL-3.0 license text alongside the binary (source-availability).
-COPY --from=builder /build/crates/pergamon-sync-server/LICENSE /usr/share/doc/pergamon-sync-server/LICENSE
+COPY --from=builder /build/crates/kento-sync-server/LICENSE /usr/share/doc/kento-sync-server/LICENSE
 
 # Data directory for the SQLite database, owned by the app user.
 # Mount a volume here in Compose / `docker run` for persistence.
-RUN mkdir -p /data && chown pergamon:pergamon /data
+RUN mkdir -p /data && chown kento:kento /data
 
-USER pergamon
+USER kento
 
 EXPOSE 8787
 
 # Bind to all interfaces inside the container (the binary defaults to
 # 127.0.0.1 for native installs). Data lives under /data.
-ENV PERGAMON_SYNC_HOST=0.0.0.0 \
-    PERGAMON_SYNC_PORT=8787 \
-    PERGAMON_SYNC_DATA_DIR=/data \
+ENV KENTO_SYNC_HOST=0.0.0.0 \
+    KENTO_SYNC_PORT=8787 \
+    KENTO_SYNC_DATA_DIR=/data \
     RUST_LOG=info
 
 # Built-in health probe avoids needing curl/wget in the image.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-    CMD ["pergamon-sync-server", "health-check", "--url", "http://127.0.0.1:8787/health"]
+    CMD ["kento-sync-server", "health-check", "--url", "http://127.0.0.1:8787/health"]
 
-CMD ["pergamon-sync-server"]
+CMD ["kento-sync-server"]

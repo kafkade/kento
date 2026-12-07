@@ -45,12 +45,12 @@ before WP-3a starts.
 > **⚠️ WP-3a implementation status (issue
 > [#189](https://github.com/kafkade/pergamon/issues/189)):** a first
 > implementation of the server-side OPAQUE identity primitives now exists in the
-> AGPL `pergamon-sync-server` crate (`src/auth/`) with an Apache-2.0 client
-> helper in `pergamon-sync` (`auth` feature). It is a **reviewable first
+> AGPL `kento-sync-server` crate (`src/auth/`) with an Apache-2.0 client
+> helper in `kento-sync` (`auth` feature). It is a **reviewable first
 > implementation, NOT production-ready**: OPAQUE auth is **NOT YET EXTERNALLY
 > SECURITY-REVIEWED — do not deploy to production until the external-review
 > checklist ([§1.11](#111-external-review-checklist)) is
-> signed off.** The auth routes are gated behind `PERGAMON_SYNC_MODE=multitenant`
+> signed off.** The auth routes are gated behind `KENTO_SYNC_MODE=multitenant`
 > and are not mounted in the default `blind` mode, so existing self-host
 > deployments are unaffected.
 
@@ -344,7 +344,7 @@ Before WP-3a ships, an independent reviewer must confirm:
 
 ### 2.1 Where authentication sits
 
-Today `crates/pergamon-sync-server/src/routes/mod.rs` wires every route with
+Today `crates/kento-sync-server/src/routes/mod.rs` wires every route with
 **no middleware and no auth layer**, and each `{account_id}` path parameter is
 taken from the URL with **no ownership check** — correct for a single-account
 blind relay, unsafe for multi-tenant hosting. The control plane adds an **axum
@@ -429,7 +429,7 @@ columns**; the only coupling is the middleware asserting the authenticated
 
 ### 2.4 Concurrency and scaling (`state.rs`)
 
-`crates/pergamon-sync-server/src/state.rs` today is a single global
+`crates/kento-sync-server/src/state.rs` today is a single global
 `Arc<Mutex<SyncStore>>` — one process-wide lock serializing every tenant's every
 request. That is the WP-3e
 ([#201](https://github.com/kafkade/pergamon/issues/201)) bottleneck. The target:
@@ -560,7 +560,7 @@ plane stays AGPL (ADR-029 Decision 5).
 3. **Self-hosted single-tenant vs managed multi-tenant: one binary + flag, or
    divergent builds?**
    *Recommended default:* **one binary with a config flag** (e.g.
-   `PERGAMON_SYNC_MODE=blind|multitenant`) that gates the auth middleware and
+   `KENTO_SYNC_MODE=blind|multitenant`) that gates the auth middleware and
    auth store. *Trade-off:* one binary keeps the AGPL story and CI simple and
    lets a self-hoster run the same code kafkade operates (ADR-029 direction A);
    divergent builds risk drift and a bait-and-switch perception. A self-hoster in
@@ -639,7 +639,7 @@ resistance or a claim that the legacy v1 surface has been externally certified.
 The new signature is Ed25519 over the following existing length-prefix framing:
 
 ```text
-"pergamon/v2/auth/content-binding-pop"
+"kento/v2/auth/content-binding-pop"
 || lp(server_instance_id)
 || lp(operation_id) || lp(challenge_id) || lp(nonce[32])
 || lp(auth_tenant_id) || lp(content_account_id)
@@ -708,7 +708,7 @@ WAL/SHM and OPRF setup together while stopped.
 
 ### Client adoption, errors and verification
 
-Apache `pergamon-sync::account_binding` exposes shared platform-neutral flows;
+Apache `kento-sync::account_binding` exposes shared platform-neutral flows;
 `HttpAuth` is the optional blocking adapter. Core create/attach/join guards
 stay zero-I/O. Local V15 stores only nonsecret pending/active intent and receipt;
 session bundles are stored in the unlocked keyring/encrypted key file.

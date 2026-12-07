@@ -8,7 +8,7 @@
 
 ADR-022 (#121) fixed the sync **wire contract**, ADR-023 (#122) fixed **conflict
 resolution**, and ADR-024 (#125) fixed the **key hierarchy and device
-lifecycle**. The resulting engine (`pergamon-sync`, #126/#127) exposes only
+lifecycle**. The resulting engine (`kento-sync`, #126/#127) exposes only
 one-shot `push`, `pull`, and `sync` operations, driven manually through the CLI
 `sync-remote` commands.
 
@@ -28,9 +28,9 @@ deciding:
 
 ## Decision
 
-### 1. A pure scheduler core in `pergamon-sync`
+### 1. A pure scheduler core in `kento-sync`
 
-The heart is two pure, clock-free, I/O-free types in `pergamon-sync::schedule`:
+The heart is two pure, clock-free, I/O-free types in `kento-sync::schedule`:
 
 - **`BackoffPolicy`** — exponential backoff with equal jitter, capped. `ceiling
   = base × multiplier^retry`, clamped to `max`; `delay(retry, rand01)` draws
@@ -41,8 +41,8 @@ The heart is two pure, clock-free, I/O-free types in `pergamon-sync::schedule`:
   succeeded, otherwise `backoff.delay(consecutive_failures - 1, rand01)`.
   `record_success` resets; `record_failure` deepens.
 
-This lives in `pergamon-sync` (an already I/O-adjacent client crate), **not**
-`pergamon-core`, which stays strictly zero-I/O per ADR-001. The policy itself is
+This lives in `kento-sync` (an already I/O-adjacent client crate), **not**
+`kento-core`, which stays strictly zero-I/O per ADR-001. The policy itself is
 pure, but keeping it beside the engine keeps the dependency direction clean.
 
 ### 2. Offline tolerance = retryable error classification
@@ -57,7 +57,7 @@ running. Fatal errors stop the loop (long-lived hosts) or surface as an error
 ### 3. Two host shapes over one core
 
 - **Long-lived hosts** (CLI `sync-remote daemon`, web server worker) use
-  `pergamon_sync::run_forever`: a blocking loop that runs a round, updates the
+  `kento_sync::run_forever`: a blocking loop that runs a round, updates the
   scheduler, reports via an observer callback, then sleeps for the scheduled
   delay via an **injectable** `Sleeper`. The production `Sleeper` is an mpsc
   `ChannelSleeper` whose paired `SyncControl` lets callers `trigger()` an
@@ -73,21 +73,21 @@ running. Fatal errors stop the loop (long-lived hosts) or surface as an error
   the OS scheduler gets a principled next-wake hint. The iOS refresh interval
   floor is 15 minutes (`BGAppRefreshTask`), so that is the healthy cadence.
 
-### 4. Shared `pergamon-keystore` crate (Apache-2.0)
+### 4. Shared `kento-keystore` crate (Apache-2.0)
 
 The encrypted-key-file / OS-keyring `DeviceKeyStore` moved out of
-`pergamon-cli` into a new Apache-2.0 crate, `pergamon-keystore`, so the AGPL
-`pergamon-server` can unlock account keys without a license conflict. The
+`kento-cli` into a new Apache-2.0 crate, `kento-keystore`, so the AGPL
+`kento-server` can unlock account keys without a license conflict. The
 `keyring` (OS keychain) backend is gated behind a default feature: the CLI
 enables it; the server depends on the crate with `default-features = false` and
 uses only the encrypted-file backend, unlocked from a key-file path plus a
-passphrase supplied via `--sync-key-passphrase` / `PERGAMON_SYNC_KEY_PASSPHRASE`.
+passphrase supplied via `--sync-key-passphrase` / `KENTO_SYNC_KEY_PASSPHRASE`.
 iOS does not use this crate at all: Swift holds the account root key in the iOS
 keychain and passes its bytes to `configure_sync(...)`, keeping the FFI narrow.
 
 ### 5. Server worker uses a dedicated database connection
 
-The web server's background worker opens its **own** `pergamon-storage`
+The web server's background worker opens its **own** `kento-storage`
 `Database` connection to the same SQLite file rather than sharing the request
 handlers' `Mutex<Database>`. SQLite runs in WAL mode with `busy_timeout`, so
 concurrent writers on separate connections are safe, and a network-bound sync

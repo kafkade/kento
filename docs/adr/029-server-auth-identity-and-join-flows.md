@@ -12,7 +12,7 @@ a 256-bit CSPRNG secret — plus an independent, random 128-bit `account_id` tha
 is **not derived from the ARK**. There is no email, no username, and no
 server-side identity record beyond that opaque handle and whatever ciphertext
 the account uploads. Every content key derives from the ARK
-(`ACK_e = HKDF(ARK, "pergamon/v1/account-content" ‖ epoch)`, per-event keys,
+(`ACK_e = HKDF(ARK, "kento/v1/account-content" ‖ epoch)`, per-event keys,
 convergent blob keys), and the ARK **never leaves a device except as
 ciphertext**. A second device obtains the ARK only via **SAS enrollment from an
 existing trusted device** or via a **recovery package** (a Secret Key /
@@ -261,8 +261,8 @@ say so bluntly.
 ### Decision 5 — The AGPL hosting/licensing boundary
 
 The multi-tenant auth/quota/billing **control plane** that the blind relay
-intentionally lacks raises a licensing question. `pergamon-server` /
-`pergamon-sync-server` are AGPL-3.0 **specifically to discourage proprietary
+intentionally lacks raises a licensing question. `kento-server` /
+`kento-sync-server` are AGPL-3.0 **specifically to discourage proprietary
 hosted offerings** (ADR-008), and AGPL §13 requires offering Corresponding
 Source to remote users of a **modified** covered program. Two directions exist;
 they are presented honestly, **not** as two clean options.

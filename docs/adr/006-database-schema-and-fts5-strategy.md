@@ -6,17 +6,17 @@
 
 ## Context
 
-pergamon is local-first, offline-capable, and designed around a CLI/TUI workflow. Its storage layer must therefore be easy to install, easy to back up, portable across operating systems, and powerful enough to support full-text search across titles, authors, article bodies, and tags. Because pergamon replaces multiple content tools, search quality is not optional; it is a primary interaction model.
+kento is local-first, offline-capable, and designed around a CLI/TUI workflow. Its storage layer must therefore be easy to install, easy to back up, portable across operating systems, and powerful enough to support full-text search across titles, authors, article bodies, and tags. Because kento replaces multiple content tools, search quality is not optional; it is a primary interaction model.
 
-SQLite is the natural fit for a single-user local application, but the exact schema and indexing strategy matter. One major design question is where to store full article bodies. Storing body text in separate filesystem files would reduce database size, but it would complicate search, backup, portability, and consistency. FTS5 works best when the searchable text is already in SQLite. pergamon also needs deterministic migrations and a reliable path strategy across Linux, macOS, and Windows.
+SQLite is the natural fit for a single-user local application, but the exact schema and indexing strategy matter. One major design question is where to store full article bodies. Storing body text in separate filesystem files would reduce database size, but it would complicate search, backup, portability, and consistency. FTS5 works best when the searchable text is already in SQLite. kento also needs deterministic migrations and a reliable path strategy across Linux, macOS, and Windows.
 
 At the same time, not everything belongs in the database. Binary assets such as images and favicons can increase DB churn, complicate compaction, and are less important to the core search experience than text. Those files are better handled separately with stable addressing.
 
-pergamon also needs predictable SQLite capabilities across platforms, especially FTS5. Depending on system SQLite would introduce packaging and compatibility variability that is unacceptable for a cross-platform Rust tool.
+kento also needs predictable SQLite capabilities across platforms, especially FTS5. Depending on system SQLite would introduce packaging and compatibility variability that is unacceptable for a cross-platform Rust tool.
 
 ## Decision
 
-pergamon will use SQLite via `rusqlite` with bundled SQLite enabled to guarantee FTS5 support across platforms.
+kento will use SQLite via `rusqlite` with bundled SQLite enabled to guarantee FTS5 support across platforms.
 
 The database will:
 
@@ -31,8 +31,8 @@ Binary assets such as images and favicons will use content-addressed filesystem 
 Schema migrations will use `refinery` with embedded SQL and will auto-run on startup. Database locations will follow platform conventions:
 
 - Linux: XDG data directory
-- macOS: `~/Library/Application Support/pergamon/`
-- Windows: `%APPDATA%\pergamon\`
+- macOS: `~/Library/Application Support/kento/`
+- Windows: `%APPDATA%\kento\`
 
 ## Consequences
 
@@ -55,5 +55,5 @@ Schema migrations will use `refinery` with embedded SQL and will auto-run on sta
 
 - **Store article bodies as filesystem files and index paths only**: rejected because it complicates FTS5, backup, and portability.
 - **Use system SQLite instead of bundled SQLite**: rejected because FTS5 availability and behavior would vary by platform.
-- **Adopt a heavier local database such as PostgreSQL**: rejected because pergamon is single-user, local-first, and should not require a service dependency.
+- **Adopt a heavier local database such as PostgreSQL**: rejected because kento is single-user, local-first, and should not require a service dependency.
 - **Store images and favicons inside SQLite blobs**: rejected because binary assets are better managed as content-addressed files and are not primary search data.

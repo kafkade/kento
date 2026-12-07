@@ -1,19 +1,35 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/pergamon-core",
-    "crates/pergamon-storage",
-    "crates/pergamon-feed",
-    "crates/pergamon-extract",
-    "crates/pergamon-import",
-    "crates/pergamon-export",
-    "crates/pergamon-crypto",
-    "crates/pergamon-keystore",
-    "crates/pergamon-sync",
-    "crates/pergamon-cli",
-    "crates/pergamon-server",
-    "crates/pergamon-sync-server",
-    "crates/pergamon-uniffi",
+    "crates/kento-core",
+    "crates/kento-storage",
+    "crates/kento-feed",
+    "crates/kento-extract",
+    "crates/kento-import",
+    "crates/kento-export",
+    "crates/kento-crypto",
+    "crates/kento-keystore",
+    "crates/kento-sync",
+    "crates/kento-cli",
+    "crates/kento-server",
+    "crates/kento-sync-server",
+    "crates/kento-uniffi",
+]
+# The iPhone + Mac alpha set (ADR-034, docs/release-alpha.md). Plain `cargo build`,
+# `cargo test`, and `cargo clippy` cover only these, and so does the gating CI. The
+# developer CLI and the dormant server crates build only on demand, with `-p` or
+# `--workspace`; CI does not build them.
+default-members = [
+    "crates/kento-core",
+    "crates/kento-storage",
+    "crates/kento-feed",
+    "crates/kento-extract",
+    "crates/kento-import",
+    "crates/kento-export",
+    "crates/kento-crypto",
+    "crates/kento-keystore",
+    "crates/kento-sync",
+    "crates/kento-uniffi",
 ]
 
 [workspace.package]
@@ -23,21 +39,21 @@ rust-version = "1.95"
 license = "Apache-2.0"
 repository = "https://github.com/kafkade/pergamon"
 homepage = "https://github.com/kafkade/pergamon"
-authors = ["The pergamon authors"]
+authors = ["The kento authors"]
 
 # Shared dependency versions. Members opt in via `dep = { workspace = true }`.
 [workspace.dependencies]
-pergamon-core = { path = "crates/pergamon-core", version = "1.0.0" }
-pergamon-storage = { path = "crates/pergamon-storage", version = "1.0.0" }
-pergamon-feed = { path = "crates/pergamon-feed", version = "1.0.0" }
-pergamon-extract = { path = "crates/pergamon-extract", version = "1.0.0" }
-pergamon-import = { path = "crates/pergamon-import", version = "1.0.0" }
-pergamon-export = { path = "crates/pergamon-export", version = "1.0.0" }
-pergamon-crypto = { path = "crates/pergamon-crypto", version = "1.0.0" }
-pergamon-keystore = { path = "crates/pergamon-keystore", version = "1.0.0", default-features = false }
-pergamon-sync = { path = "crates/pergamon-sync", version = "1.0.0" }
+kento-core = { path = "crates/kento-core", version = "1.0.0" }
+kento-storage = { path = "crates/kento-storage", version = "1.0.0" }
+kento-feed = { path = "crates/kento-feed", version = "1.0.0" }
+kento-extract = { path = "crates/kento-extract", version = "1.0.0" }
+kento-import = { path = "crates/kento-import", version = "1.0.0" }
+kento-export = { path = "crates/kento-export", version = "1.0.0" }
+kento-crypto = { path = "crates/kento-crypto", version = "1.0.0" }
+kento-keystore = { path = "crates/kento-keystore", version = "1.0.0", default-features = false }
+kento-sync = { path = "crates/kento-sync", version = "1.0.0" }
 
-pergamon-server = { path = "crates/pergamon-server", version = "1.0.0" }
+kento-server = { path = "crates/kento-server", version = "1.0.0" }
 
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net"] }

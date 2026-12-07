@@ -30,16 +30,16 @@ The roadmap below assumes a **local-first, CLI/TUI-first knowledge ingestion sys
 
 | # | Clarifying question | Recommended path | Why this path | Complexity | Status | Risk if wrong |
 |---|---|---|---|---|---|---|
-| 1 | What is pergamon’s core job? | **Be the canonical local library for personal reading inputs and derived knowledge.** | It keeps the product coherent: ingestion, search, annotation, review, and resurfacing all belong to one system. | 🟢 | [Validated] | If pergamon becomes “everything PKM,” scope explodes and quality drops. |
+| 1 | What is kento’s core job? | **Be the canonical local library for personal reading inputs and derived knowledge.** | It keeps the product coherent: ingestion, search, annotation, review, and resurfacing all belong to one system. | 🟢 | [Validated] | If kento becomes “everything PKM,” scope explodes and quality drops. |
 | 2 | Who is the first release for? | **Power users leaving Inoreader + Readwise + Reader + Raindrop.** | They feel the pain sharply enough to tolerate a CLI/TUI-first v1 and provide high-quality feedback. | 🟢 | [Validation Required] | If the real audience is casual users, CLI-first sequencing is wrong. |
 | 3 | What is the development model? | **Solo-developer, milestone-driven, 3–5 meaningful deliverables per phase.** | This matches kafkade project DNA and prevents architectural overreach. | 🟢 | [Validated] | Overscoped phases will stall the project before cross-platform reuse pays off. |
-| 4 | What is the license split? | **Apache-2.0 for all client/core crates; AGPL-3.0 for `pergamon-server`.** | This mirrors the ldgr/tock pattern and keeps server-side improvements open. | 🟢 | [Validated] | License churn later is painful and can fracture contributions. |
+| 4 | What is the license split? | **Apache-2.0 for all client/core crates; AGPL-3.0 for `kento-server`.** | This mirrors the ldgr/tock pattern and keeps server-side improvements open. | 🟢 | [Validated] | License churn later is painful and can fracture contributions. |
 | 5 | What platforms ship first? | **Desktop CLI + ratatui TUI first; iOS second; web third; no native desktop GUI pre-1.0.** | The desktop terminal is the fastest way to validate the data model and workflows. | 🟡 | [Validated] | If mobile capture is more critical than expected, adoption may lag until sync/iOS arrive. |
 | 6 | Which content types are in scope? | **RSS/Atom feeds, web articles, email newsletters, PDFs, Kindle highlights.** | These are the user-confirmed replacement targets and form a coherent ingestion graph. | 🟢 | [Validated] | Adding more types early dilutes the ingestion architecture. |
 | 7 | Which content types are explicitly out of scope? | **No podcast playback, no social features, no collaborative libraries.** | Podcast playback belongs in kora; social features violate the product’s personal/local-first identity. | 🟢 | [Validated] | If ignored, the roadmap sprawls into unrelated product categories. |
 | 8 | What is the canonical unit of saved content? | **A `document` with a stable identity, optional source subscription, optional raw blobs, and derived annotations/cards.** | One model must cover feed items, articles, newsletters, PDFs, and Kindle-derived book excerpts. | 🟡 | [Validation Required] | If identity is per-source instead of per-document, deduplication becomes messy. |
 | 9 | How should feed support work? | **Support RSS/Atom ingestion plus OPML import/export from day one.** | RSS/Atom covers the real standard surface; OPML is required for migration from Inoreader. | 🟢 | [Validation Required] | Without OPML, “replace Inoreader” is not credible. |
-| 10 | How should newsletters be ingested? | **Read-only IMAP sync plus `.eml` import; no hosted inbound email service.** | It preserves local-first values and avoids running an always-on mail gateway. | 🟡 | [Validation Required] | Some users may want “send to pergamon” convenience; that can come later via plugin/forwarder. |
+| 10 | How should newsletters be ingested? | **Read-only IMAP sync plus `.eml` import; no hosted inbound email service.** | It preserves local-first values and avoids running an always-on mail gateway. | 🟡 | [Validation Required] | Some users may want “send to kento” convenience; that can come later via plugin/forwarder. |
 | 11 | What is the PDF policy? | **Support local PDFs and web-captured PDFs with text-layer extraction; no OCR in v1.** | Text PDFs cover the majority of useful research/document workflows without pulling in OCR complexity. | 🟡 | [Validated] | Researchers with scanned PDFs will hit the ceiling quickly. |
 | 12 | How should Kindle highlights enter the system? | **Import from `My Clippings.txt` and exported Kindle notebook formats; no Kindle cloud scraping or DRM-adjacent behavior.** | It is legally cleaner, deterministic, and aligned with open-source/local-first ethics. | 🟡 | [Validation Required] | If Kindle exports are too lossy, some users will keep Readwise longer. |
 | 13 | How should reader mode work? | **Store raw HTML snapshot plus normalized extracted article text and structure.** | Keeping both original and normalized forms preserves reprocessing options and offline reading quality. | 🔴 | [Validation Required] | If only extracted text is stored, fidelity suffers; if only raw HTML is stored, search and reading are poor. |
@@ -47,14 +47,14 @@ The roadmap below assumes a **local-first, CLI/TUI-first knowledge ingestion sys
 | 15 | What is the read-later workflow? | **A triage queue: `inbox -> later/reference -> reading -> archived/discarded`.** | Users replacing Reader/Raindrop need more than storage; they need flow control. | 🟡 | [Validation Required] | If state is too simple, the queue becomes a pile instead of a workflow. |
 | 16 | Is spaced repetition truly core? | **Yes: highlights and notes can become review cards, and resurfacing is a first-class workflow.** | This is the clearest Readwise replacement wedge and a durable differentiator. | 🔴 | [Validated] | If SRS is bolted on later, data model and annotation history will need painful redesign. |
 | 17 | Should AI be required for summarization/cards? | **No mandatory AI dependency; deterministic extraction and manual/templated card generation first.** | Core knowledge retention must work offline and remain reproducible. | 🟡 | [Validation Required] | If users expect AI summaries immediately, some may see v1 as less magical than incumbents. |
-| 18 | What is the Obsidian direction? | **pergamon is the source of truth; the Obsidian plugin mirrors/export-syncs selected content into a vault. One-way first.** | Bidirectional editing is seductive but creates hard conflict semantics too early. | 🟡 | [Validated] | If heavy Obsidian users expect true two-way sync, they may see the first integration as limited. |
+| 18 | What is the Obsidian direction? | **kento is the source of truth; the Obsidian plugin mirrors/export-syncs selected content into a vault. One-way first.** | Bidirectional editing is seductive but creates hard conflict semantics too early. | 🟡 | [Validated] | If heavy Obsidian users expect true two-way sync, they may see the first integration as limited. |
 | 19 | How should search work? | **SQLite + FTS5 for canonical local search, with field filters and saved queries layered above it.** | It fits the stack, stays portable, and keeps search available offline on every platform. | 🟢 | [Validated] | If search semantics differ by platform, user trust collapses. |
-| 20 | What is the encryption stance? | **End-to-end encrypt sync payloads and remote blobs; keep local DB plaintext by default, relying on OS disk encryption initially.** | pergamon needs local search and multi-platform simplicity more than full local vault complexity on day one. | 🔴 | [Validated] | Some privacy-maximalist users may insist on local at-rest encryption from the start. |
+| 20 | What is the encryption stance? | **End-to-end encrypt sync payloads and remote blobs; keep local DB plaintext by default, relying on OS disk encryption initially.** | kento needs local search and multi-platform simplicity more than full local vault complexity on day one. | 🔴 | [Validated] | Some privacy-maximalist users may insist on local at-rest encryption from the start. |
 | 21 | What is the sync architecture? | **SQLite remains canonical; local mutations emit batched sync events and snapshots in the ldgr/tock style.** | This preserves local-first behavior while avoiding full event-sourcing complexity. | 🔴 | [Validated] | If the event model is underspecified, cross-device conflict handling will become brittle. |
 | 22 | How should conflicts be resolved? | **Hybrid policy: append-only events merge automatically; concurrent edits to the same note/card body create a conflict inbox item.** | Knowledge data is less strict than finance, but silent note loss is unacceptable. | 🔴 | [Validation Required] | Too much automatic merge loses trust; too much manual review kills usability. |
 | 23 | Where should content live? | **Metadata, normalized text, annotations, cards, and FTS indexes in SQLite; raw HTML/PDF/email blobs in a content-addressed blob store.** | This gives portable search plus efficient storage of large immutable binaries. | 🟡 | [Validated] | If binaries are shoved into SQLite, backups and sync become unnecessarily heavy. |
 | 24 | What storage budget should the system target? | **Desktop target: 10k documents + 2k PDFs + 100k annotations within a managed 5 GB default blob budget; mobile defaults to a much smaller cache.** | It is ambitious enough for power users without forcing object storage or complex tiering early. | 🟡 | [Validation Required] | If real-world libraries exceed this quickly, cache/retention controls must arrive sooner. |
-| 25 | What architectural conventions must pergamon inherit from sibling projects? | **Zero-I/O core, clap v4, ratatui TUI, SQLite+FTS5, UniFFI for iOS, WASM for web, Axum sync server, strict local-first boundaries.** | Reusing proven project DNA lowers maintenance cost and keeps the portfolio internally coherent. | 🟢 | [Validated] | Deviating without a compelling reason increases long-term cognitive load and tooling drift. |
+| 25 | What architectural conventions must kento inherit from sibling projects? | **Zero-I/O core, clap v4, ratatui TUI, SQLite+FTS5, UniFFI for iOS, WASM for web, Axum sync server, strict local-first boundaries.** | Reusing proven project DNA lowers maintenance cost and keeps the portfolio internally coherent. | 🟢 | [Validated] | Deviating without a compelling reason increases long-term cognitive load and tooling drift. |
 
 ---
 
@@ -86,7 +86,7 @@ The personas below are deliberately opinionated. They are not marketing archetyp
   - Saved articles get fragmented across multiple services.
   - Collections/tags in bookmark tools are divorced from feed context.
   - Export is possible but not pleasant; ownership is partial, not total.
-- **Switching trigger**: `pergamon import opml subscriptions.opml` followed by a usable TUI inbox, reliable unread/archive semantics, and first-class saved-item organization.
+- **Switching trigger**: `kento import opml subscriptions.opml` followed by a usable TUI inbox, reliable unread/archive semantics, and first-class saved-item organization.
 - **What “done” looks like for Nadiya**:
   - Feeds sync locally and efficiently.
   - She can save an item from a feed into a collection without losing source metadata.
@@ -108,7 +108,7 @@ The personas below are deliberately opinionated. They are not marketing archetyp
   - Bookmark apps are good for reference, but weak for actual reading flow.
   - Archiving and resurfacing are separate systems.
   - “Save” is easy; “find again and act on it” is not.
-- **Switching trigger**: pergamon offers a clear queue model—**inbox, later, reference, reading, archived, discarded**—plus strong keyboard-first triage in the TUI.
+- **Switching trigger**: kento offers a clear queue model—**inbox, later, reference, reading, archived, discarded**—plus strong keyboard-first triage in the TUI.
 - **What “done” looks like for Marco**:
   - Saved links and extracted articles live in the same library.
   - “Reference” and “read later” are different intents, not the same pile.
@@ -130,12 +130,12 @@ The personas below are deliberately opinionated. They are not marketing archetyp
   - Readwise export often feels like a firehose, not a curated knowledge bridge.
   - Bidirectional note systems become fragile when schemas drift.
   - She wants stable links and metadata, not magic sync that occasionally corrupts.
-- **Switching trigger**: A high-quality Obsidian plugin that mirrors selected pergamon documents, annotations, and review metadata into the vault with predictable filenames, frontmatter, backlinks, and deep links back to pergamon.
+- **Switching trigger**: A high-quality Obsidian plugin that mirrors selected kento documents, annotations, and review metadata into the vault with predictable filenames, frontmatter, backlinks, and deep links back to kento.
 - **What “done” looks like for Priya**:
-  - pergamon remains the ingestion and review engine.
+  - kento remains the ingestion and review engine.
   - Obsidian remains the synthesis and authorship environment.
   - She can trust stable IDs, stable paths, and deterministic re-exports.
-  - Notes added in Obsidian do not silently mutate pergamon’s canonical content.
+  - Notes added in Obsidian do not silently mutate kento’s canonical content.
 - **Roadmap phase fit**: **Phase 3** starts to matter; **Phase 5** is her full unlock.
 
 ### 4. Elias — The Newsletter Archivist  
@@ -152,7 +152,7 @@ The personas below are deliberately opinionated. They are not marketing archetyp
   - Good issues are hard to resurface later by topic or author.
   - Email clients are not knowledge systems.
   - Saved copies often lose structure or become ugly HTML fragments.
-- **Switching trigger**: Read-only IMAP import that pulls newsletter issues into pergamon as searchable documents with sender/source metadata, tags, collections, and offline readability.
+- **Switching trigger**: Read-only IMAP import that pulls newsletter issues into kento as searchable documents with sender/source metadata, tags, collections, and offline readability.
 - **What “done” looks like for Elias**:
   - Newsletters are separated from transactional mail.
   - Search works across senders, topics, highlights, and extracted text.
@@ -173,7 +173,7 @@ The personas below are deliberately opinionated. They are not marketing archetyp
   - Search across local PDFs and saved articles is fragmented.
   - Highlights are hard to consolidate unless trapped in proprietary viewers.
   - She wants one review pipeline, not one per document type.
-- **Switching trigger**: pergamon can ingest PDFs, extract text where available, preserve originals, and put annotations into the same search/review system as articles and newsletters.
+- **Switching trigger**: kento can ingest PDFs, extract text where available, preserve originals, and put annotations into the same search/review system as articles and newsletters.
 - **What “done” looks like for Mina**:
   - PDFs feel like first-class library items, not attached files.
   - Text-layer extraction enables search, snippets, and card generation.
@@ -242,7 +242,7 @@ The personas below are deliberately opinionated. They are not marketing archetyp
 
 **Status**: [Validated] on the architectural direction; [Validation Required] on the exact crate split below.
 
-pergamon should follow the same hard boundary that makes the rest of the kafkade portfolio maintainable: **the domain core must not perform I/O**. That means no network access, no file reads, no SQLite calls, no platform APIs, and no environment inspection inside `pergamon-core`.
+kento should follow the same hard boundary that makes the rest of the kafkade portfolio maintainable: **the domain core must not perform I/O**. That means no network access, no file reads, no SQLite calls, no platform APIs, and no environment inspection inside `kento-core`.
 
 #### Recommended architecture
 
@@ -254,14 +254,14 @@ pergamon should follow the same hard boundary that makes the rest of the kafkade
                 │               │               │
                 ▼               ▼               ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│                    Application / use-case layer                   │
-│  capture, ingest, triage, annotate, review, search, export       │
-│  implemented in pergamon-core as pure orchestration over ports       │
+│                    Application / use-case layer                    │
+│  capture, ingest, triage, annotate, review, search, export         │
+│  implemented in kento-core as pure orchestration over ports        │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │
                                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│                    pergamon-core (zero I/O domain)                   │
+│                    kento-core (zero I/O domain)                    │
 │  Canonical entities                                                │
 │  - documents, sources, subscriptions, annotations, review cards    │
 │  Pure logic                                                        │
@@ -273,36 +273,36 @@ pergamon should follow the same hard boundary that makes the rest of the kafkade
                 ▼                         ▼
 ┌─────────────────────────────┐  ┌──────────────────────────────────┐
 │ Infrastructure adapters     │  │ Parsing / normalization adapters │
-│ pergamon-db, pergamon-sync,       │  │ pergamon-ingest (XML/HTML/MIME/PDF) │
+│ kento-db, kento-sync,       │  │ kento-ingest (XML/HTML/MIME/PDF) │
 │ blob store, sync transport  │  │ takes bytes/strings, returns     │
-│                             │  │ canonical normalized structs      │
+│                             │  │ canonical normalized structs     │
 └───────────────┬─────────────┘  └──────────────────────────────────┘
                 │
                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│                 Platform I/O and optional network                 │
-│ filesystem, IMAP, HTTP feed fetch, article download, local files, │
-│ keychain access, push scheduling, browser/web bridge              │
+│                 Platform I/O and optional network                  │
+│ filesystem, IMAP, HTTP feed fetch, article download, local files,  │
+│ keychain access, push scheduling, browser/web bridge               │
 └────────────────────────────────────────────────────────────────────┘
 
 Separate deployment target:
 ┌────────────────────────────────────────────────────────────────────┐
-│                    pergamon-server (Axum, AGPL-3.0)                  │
-│ Stores encrypted sync batches and blob chunks; never indexes or   │
-│ interprets user plaintext documents.                              │
+│                    kento-server (Axum, AGPL-3.0)                   │
+│ Stores encrypted sync batches and blob chunks; never indexes or    │
+│ interprets user plaintext documents.                               │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 #### Hard rules
 
-1. **`pergamon-core` is pure domain and policy.**  
+1. **`kento-core` is pure domain and policy.**  
    It may parse/validate already-provided values, but it may not open files, fetch URLs, talk IMAP, or speak SQL.
 
 2. **Parsing can be separate from I/O.**  
    HTML, RSS, Atom, MIME, and PDF parsing should happen in a crate that accepts raw bytes or strings. That crate can still compile to WASM because it does not own transport.
 
 3. **All persistence is behind ports.**  
-   The core should depend on repository traits like `DocumentRepo`, `AnnotationRepo`, `CardRepo`, `BlobCatalog`, and `SyncOutbox`. `pergamon-db` implements those traits.
+   The core should depend on repository traits like `DocumentRepo`, `AnnotationRepo`, `CardRepo`, `BlobCatalog`, and `SyncOutbox`. `kento-db` implements those traits.
 
 4. **All frontends call the same use cases.**  
    The CLI, TUI, iOS app, and web app should all invoke the same capture, archive, annotate, and review policies. Platform variance should be visual, not semantic.
@@ -310,9 +310,9 @@ Separate deployment target:
 5. **The sync server is not an app server.**  
    It stores encrypted payloads, device state, and blobs. It does not run article extraction, FTS indexing, or personalized ranking.
 
-#### Why this matters specifically for pergamon
+#### Why this matters specifically for kento
 
-pergamon is not a single-domain CRUD app. It combines:
+kento is not a single-domain CRUD app. It combines:
 
 - streaming-ish ingestion (feeds and mail),
 - document normalization (HTML/PDF/newsletter extraction),
@@ -324,9 +324,9 @@ pergamon is not a single-domain CRUD app. It combines:
 
 Without strict boundaries, the product will gradually become a CLI wrapper around an increasingly tangled pile of fetchers, parsers, and SQL. The zero-I/O pattern keeps the difficult policy logic—deduplication, queue state, annotation semantics, review scheduling—portable to iOS and web.
 
-#### Recommended domain boundaries inside `pergamon-core`
+#### Recommended domain boundaries inside `kento-core`
 
-At minimum, `pergamon-core` should own:
+At minimum, `kento-core` should own:
 
 - **Document identity**
   - canonical IDs
@@ -361,22 +361,22 @@ Everything above benefits from pure tests and shared reuse. That is the part tha
 #### Recommended workspace layout
 
 ```text
-pergamon/
+kento/
 ├── Cargo.toml
 ├── rust-toolchain.toml
 ├── crates/
-│   ├── pergamon-core/        # Zero-I/O domain: entities, policies, SRS, queries
-│   ├── pergamon-ingest/      # Pure parsers/normalizers for RSS, Atom, HTML, MIME, PDF text
-│   ├── pergamon-db/          # SQLite schema, migrations, repos, FTS5, blob catalog
-│   ├── pergamon-sync/        # Sync event model, batch encryption, snapshot logic
-│   ├── pergamon-export/      # Markdown/JSON/CSV/OPML export, Obsidian payload shaping
-│   ├── pergamon-cli/         # clap v4 binary + ratatui TUI + desktop-side HTTP/IMAP/file I/O
-│   ├── pergamon-server/      # Axum sync/blob server (AGPL-3.0)
-│   └── pergamon-uniffi/      # UniFFI facade for Apple clients
+│   ├── kento-core/           # Zero-I/O domain: entities, policies, SRS, queries
+│   ├── kento-ingest/         # Pure parsers/normalizers for RSS, Atom, HTML, MIME, PDF text
+│   ├── kento-db/             # SQLite schema, migrations, repos, FTS5, blob catalog
+│   ├── kento-sync/           # Sync event model, batch encryption, snapshot logic
+│   ├── kento-export/         # Markdown/JSON/CSV/OPML export, Obsidian payload shaping
+│   ├── kento-cli/            # clap v4 binary + ratatui TUI + desktop-side HTTP/IMAP/file I/O
+│   ├── kento-server/         # Axum sync/blob server (AGPL-3.0)
+│   └── kento-uniffi/         # UniFFI facade for Apple clients
 ├── bindings/
 │   └── swift/
 ├── apps/
-│   ├── ios/               # SwiftUI app using pergamon-uniffi bindings
+│   ├── ios/               # SwiftUI app using kento-uniffi bindings
 │   ├── web/               # WASM web shell + browser storage/sync adapters
 │   └── obsidian/          # Obsidian plugin (TypeScript)
 ├── docs/
@@ -391,19 +391,19 @@ pergamon/
 
 | Component | Responsibility | Why it exists separately |
 |---|---|---|
-| `pergamon-core` | Canonical domain model and product policy | Must stay portable, testable, and shareable across every client |
-| `pergamon-ingest` | Parse raw XML/HTML/MIME/PDF text into normalized structs | Parsing complexity is real, but transport should stay elsewhere |
-| `pergamon-db` | SQLite schema, FTS5, migrations, blob catalog, repository impls | Keeps SQL and storage lifecycle out of the core |
-| `pergamon-sync` | Event batches, snapshots, encryption, conflict metadata | Sync deserves explicit boundaries and tests |
-| `pergamon-export` | Stable external representations: Markdown, JSON, CSV, OPML, Obsidian materialization | Export stability is a product promise |
-| `pergamon-cli` | First-class CLI and ratatui TUI; desktop fetch/import runtime | This is the v1 product surface |
-| `pergamon-server` | Optional remote store for encrypted sync payloads | Must stay isolated for both license and trust reasons |
-| `pergamon-uniffi` | Stable Apple-facing surface over Rust internals | Avoid exposing raw internal crate complexity to Swift |
+| `kento-core` | Canonical domain model and product policy | Must stay portable, testable, and shareable across every client |
+| `kento-ingest` | Parse raw XML/HTML/MIME/PDF text into normalized structs | Parsing complexity is real, but transport should stay elsewhere |
+| `kento-db` | SQLite schema, FTS5, migrations, blob catalog, repository impls | Keeps SQL and storage lifecycle out of the core |
+| `kento-sync` | Event batches, snapshots, encryption, conflict metadata | Sync deserves explicit boundaries and tests |
+| `kento-export` | Stable external representations: Markdown, JSON, CSV, OPML, Obsidian materialization | Export stability is a product promise |
+| `kento-cli` | First-class CLI and ratatui TUI; desktop fetch/import runtime | This is the v1 product surface |
+| `kento-server` | Optional remote store for encrypted sync payloads | Must stay isolated for both license and trust reasons |
+| `kento-uniffi` | Stable Apple-facing surface over Rust internals | Avoid exposing raw internal crate complexity to Swift |
 | `apps/obsidian` | Vault-side integration and affordances | Plugin logic is different enough to justify its own app |
 
 #### Why not fewer crates?
 
-A single crate is tempting in Phase 0, but pergamon is almost guaranteed to need:
+A single crate is tempting in Phase 0, but kento is almost guaranteed to need:
 
 - desktop-only runtime dependencies (`reqwest`, IMAP client, filesystem),
 - browser-specific storage and WASM shims,
@@ -415,7 +415,7 @@ The split above is enough to preserve boundaries without over-fragmenting the co
 
 #### Why not more crates?
 
-You could split `pergamon-core` into smaller subcrates (`pergamon-srs`, `pergamon-query`, `pergamon-domain`), but that is premature. The strongest split is between **portable policy** and **I/O-heavy adapters**. Everything else can wait until compile times or contributor ergonomics justify it.
+You could split `kento-core` into smaller subcrates (`kento-srs`, `kento-query`, `kento-domain`), but that is premature. The strongest split is between **portable policy** and **I/O-heavy adapters**. Everything else can wait until compile times or contributor ergonomics justify it.
 
 ---
 
@@ -425,7 +425,7 @@ You could split `pergamon-core` into smaller subcrates (`pergamon-srs`, `pergamo
 
 #### Canonical persistence model
 
-SQLite should be pergamon’s **single canonical local store** on native platforms. It is the right fit because pergamon needs:
+SQLite should be kento’s **single canonical local store** on native platforms. It is the right fit because kento needs:
 
 - transactional updates across metadata, annotations, and queues,
 - strong local search via FTS5,
@@ -487,7 +487,7 @@ This gives deduplication “for free” at the storage layer and makes backup/sy
 
 #### Why normalized text belongs in SQLite
 
-pergamon is not just an archive; it is a **search and review engine**. Search must remain fast, portable, and reliable offline. That means normalized plaintext should be queryable without reopening raw HTML or PDFs.
+kento is not just an archive; it is a **search and review engine**. Search must remain fast, portable, and reliable offline. That means normalized plaintext should be queryable without reopening raw HTML or PDFs.
 
 The largest mistake here would be to store only raw artifacts and defer extraction at read time. That would make:
 
@@ -513,11 +513,11 @@ Recommended ranking inputs:
 - explicit “saved/reference” boost,
 - reviewability boost for annotated documents.
 
-Ranking policy belongs in `pergamon-core`; index maintenance belongs in `pergamon-db`.
+Ranking policy belongs in `kento-core`; index maintenance belongs in `kento-db`.
 
 #### Recommended storage budget
 
-pergamon should explicitly design for a power-user local library, not a demo dataset.
+kento should explicitly design for a power-user local library, not a demo dataset.
 
 ##### Desktop target budget
 
@@ -529,7 +529,7 @@ pergamon should explicitly design for a power-user local library, not a demo dat
 | Review cards | 25,000 | Small structured rows |
 | Raw blob budget | ~5 GB managed default | User-adjustable retention policy |
 
-This means pergamon should comfortably handle a serious long-term archive on a laptop without external infrastructure.
+This means kento should comfortably handle a serious long-term archive on a laptop without external infrastructure.
 
 ##### Mobile/web budget guidance
 
@@ -562,21 +562,21 @@ That policy matters because not every item deserves permanent raw retention. A s
 | iOS | `aarch64-apple-ios`, `aarch64-apple-ios-sim` | SwiftUI via UniFFI | Native SQLite + app sandbox blobs | Focus on capture, read, highlight, review, sync | Phase 4 |
 | Web | `wasm32-unknown-unknown` | Browser app shell consuming WASM core | Browser SQLite/OPFS or IndexedDB-backed adapter | Must remain local-first; sync is optional, not mandatory | Phase 5 |
 | Sync server | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Axum API | Server-side metadata + encrypted object/blob store | No user plaintext processing | Phase 4 |
-| Obsidian plugin | N/A (TypeScript) | Obsidian plugin API | Files in user vault + pergamon sync/export bridge | Separate from core, but crucial for knowledge workflows | Phase 5 |
+| Obsidian plugin | N/A (TypeScript) | Obsidian plugin API | Files in user vault + kento sync/export bridge | Separate from core, but crucial for knowledge workflows | Phase 5 |
 
 #### Important platform decision
 
-pergamon should **not** build a native desktop GUI before the CLI/TUI is excellent. The CLI/TUI *is* the desktop app through the early roadmap. That keeps platform count sane and ensures the core interaction model is keyboard-first and scriptable.
+kento should **not** build a native desktop GUI before the CLI/TUI is excellent. The CLI/TUI *is* the desktop app through the early roadmap. That keeps platform count sane and ensures the core interaction model is keyboard-first and scriptable.
 
 ---
 
 ### 2.5 Sync strategy (following ldgr/tock pattern)
 
-**Status**: [Validated] that pergamon should have an Axum sync server; [Validation Required] on the exact crypto and conflict details.
+**Status**: [Validated] that kento should have an Axum sync server; [Validation Required] on the exact crypto and conflict details.
 
 #### Recommended sync model
 
-pergamon should use the **ldgr/tock pattern**, adapted for content rather than finance/tasks:
+kento should use the **ldgr/tock pattern**, adapted for content rather than finance/tasks:
 
 - **SQLite is the source of truth.**
 - **Sync is a thin replication layer over canonical local state.**
@@ -592,11 +592,11 @@ This is the right middle ground between:
 #### Sync pipeline
 
 1. User edits local state.
-2. `pergamon-db` commits:
+2. `kento-db` commits:
    - canonical table changes,
    - sync outbox entries,
    - updated entity version metadata.
-3. `pergamon-sync` batches pending outbox rows.
+3. `kento-sync` batches pending outbox rows.
 4. Batch is compressed and encrypted client-side.
 5. Server stores opaque batch and encrypted blob chunks.
 6. Other devices fetch unseen batches.
@@ -605,7 +605,7 @@ This is the right middle ground between:
 
 #### Recommended server role
 
-In the base model, `pergamon-server` is a **blind relay**: it stores ciphertext
+In the base model, `kento-server` is a **blind relay**: it stores ciphertext
 plus opaque onboarding artifacts and performs no content-level authentication —
 an account is a client-side secret, not a server login (ADR-024, ADR-026). It
 should do only the following:
@@ -641,9 +641,9 @@ Authenticated multi-tenant hosting (server-side auth) is introduced later; see t
 | Review events | Append-only | Merge automatically | 🟢 |
 | Blobs | Immutable by hash | Dedup by hash; no logical conflict | 🟢 |
 
-#### Why a hybrid conflict model is right for pergamon
+#### Why a hybrid conflict model is right for kento
 
-Finance needs stricter user review. Personal productivity sometimes tolerates aggressive auto-merge. pergamon sits in between.
+Finance needs stricter user review. Personal productivity sometimes tolerates aggressive auto-merge. kento sits in between.
 
 - If two devices add different tags to the same document, merge automatically.
 - If two devices add separate highlights, merge automatically.
@@ -661,7 +661,7 @@ To match the sibling-project trust model:
 - blob payloads encrypted client-side,
 - server stores ciphertext only.
 
-pergamon does **not** need full client-side field encryption inside local SQLite in v1. The product benefits more from excellent local search, indexing, and portability. OS disk encryption plus E2EE sync is the right first compromise for this domain.
+kento does **not** need full client-side field encryption inside local SQLite in v1. The product benefits more from excellent local search, indexing, and portability. OS disk encryption plus E2EE sync is the right first compromise for this domain.
 
 #### Snapshot strategy
 
@@ -685,7 +685,7 @@ This keeps sync latency acceptable as the library grows.
 
 **Status**: [Validated] on the top-level content set; [Validation Required] on some subtype semantics.
 
-pergamon needs a taxonomy that is broad enough to cover the real inputs, but narrow enough that one library model still makes sense. The goal is not to perfectly model every source’s quirks. The goal is to create a **canonical document graph** that supports search, reading, annotations, and review.
+kento needs a taxonomy that is broad enough to cover the real inputs, but narrow enough that one library model still makes sense. The goal is not to perfectly model every source’s quirks. The goal is to create a **canonical document graph** that supports search, reading, annotations, and review.
 
 #### Recommended canonical taxonomy
 
@@ -698,8 +698,8 @@ pergamon needs a taxonomy that is broad enough to cover the real inputs, but nar
 | **Newsletter issue** | IMAP sync, `.eml` import | `Message-ID` + sender/date fallback | sender, subject, issue date, HTML/text bodies | extracted sections, tags, highlights, cards | 🔴 | [Validated] |
 | **PDF document** | Local file import, web PDF capture | blob hash + stable source URL if any | original PDF, extracted text, title metadata | page anchors, highlights, cards | 🔴 | [Validated] |
 | **Kindle book highlight set** | My Clippings / exported notebook | book identity + highlight anchors | book metadata, highlight text, location, notes | cards, resurfacing, Obsidian exports | 🟡 | [Validated] |
-| **Annotation** | User highlight/note/comment | pergamon ID anchored to document version/page/span | exact excerpt provenance, note body, timestamps | cards, backlinks, review prompts | 🟡 | [Validated] |
-| **Review card** | Manual creation or annotation-derived | pergamon ID | prompt, answer/context, due state, interval data | review history, resurfacing analytics | 🔴 | [Validated] |
+| **Annotation** | User highlight/note/comment | kento ID anchored to document version/page/span | exact excerpt provenance, note body, timestamps | cards, backlinks, review prompts | 🟡 | [Validated] |
+| **Review card** | Manual creation or annotation-derived | kento ID | prompt, answer/context, due state, interval data | review history, resurfacing analytics | 🔴 | [Validated] |
 
 #### Canonical modeling principle
 
@@ -724,7 +724,7 @@ That makes cross-type workflows possible:
    A feed or mailbox is a *source*. An article, issue, or PDF is a *document*. The system must not confuse the two.
 
 2. **Link vs extracted document**  
-   A bookmark can exist before extraction. pergamon must allow fast capture even when full extraction is deferred.
+   A bookmark can exist before extraction. kento must allow fast capture even when full extraction is deferred.
 
 3. **Annotation vs card**  
    A highlight is not automatically a good flashcard. Cards are derived, review-focused artifacts with their own lifecycle.
@@ -769,7 +769,7 @@ An entry may contain:
 
 Some feeds are effectively full-text article feeds. Others are just teasers that require article fetching. Some embed unreadable boilerplate.
 
-**Recommendation**: store the feed payload as ingested, but treat it as a *source hint*, not guaranteed canonical content. If the user saves an item, pergamon should prefer a full extraction pass using the article URL when available.
+**Recommendation**: store the feed payload as ingested, but treat it as a *source hint*, not guaranteed canonical content. If the user saves an item, kento should prefer a full extraction pass using the article URL when available.
 
 ##### 3. HTTP polling behavior matters 🟡
 
@@ -792,7 +792,7 @@ Feed ingestion is not just parsing XML; it is also a fetch policy problem:
 - category structures evolve
 - feeds flip from HTTP to HTTPS or from one CDN URL to another
 
-pergamon should treat source metadata as mutable and content items as durable. A publisher deleting an old feed entry should **not** delete a user-saved document from the local library.
+kento should treat source metadata as mutable and content items as durable. A publisher deleting an old feed entry should **not** delete a user-saved document from the local library.
 
 #### Recommended feed ingestion policy
 
@@ -800,7 +800,7 @@ pergamon should treat source metadata as mutable and content items as durable. A
    Users subscribe to a feed source; entries are ingested into a source-local stream.
 
 2. **Unread state is local state.**  
-   It is not derived from feed contents. It lives in pergamon.
+   It is not derived from feed contents. It lives in kento.
 
 3. **Saving creates a document-level commitment.**  
    When a feed item is saved, it becomes a first-class document/bookmark/article in the main library, independent of future feed churn.
@@ -826,7 +826,7 @@ Use a tolerant Rust feed parser and normalize into a canonical intermediate stru
 - content HTML/text
 - enclosure metadata if present
 
-This intermediate representation should then be passed into `pergamon-core` for dedup and state assignment.
+This intermediate representation should then be passed into `kento-core` for dedup and state assignment.
 
 #### Failure-handling policy
 
@@ -845,7 +845,7 @@ Feed failure is an operational reality, not an exceptional edge case.
 
 **Status**: [Validated] that extraction is core to web/newsletter/PDF support; [Validation Required] on exact extraction stack.
 
-Extraction is the part that makes pergamon more than a bookmark database. It is also one of the highest-risk engineering areas because “reader mode” quality directly shapes trust.
+Extraction is the part that makes kento more than a bookmark database. It is also one of the highest-risk engineering areas because “reader mode” quality directly shapes trust.
 
 #### Recommended extraction philosophy
 
@@ -943,7 +943,7 @@ This gives useful search and review behavior without pretending PDFs are as stru
 
 #### Reprocessing is a product feature
 
-Extraction will improve over time. Therefore pergamon must preserve enough provenance to support safe reprocessing:
+Extraction will improve over time. Therefore kento must preserve enough provenance to support safe reprocessing:
 
 - raw blob hash,
 - parser version,
@@ -960,7 +960,7 @@ That requirement should shape the schema from day one.
 
 **Status**: [Validated] that collections and tags are essential; [Validation Required] on some state semantics.
 
-pergamon should not treat bookmarks as a second-class compatibility layer. If Raindrop replacement is part of the goal, bookmarks need a strong native model.
+kento should not treat bookmarks as a second-class compatibility layer. If Raindrop replacement is part of the goal, bookmarks need a strong native model.
 
 #### Core recommendation
 
@@ -990,7 +990,7 @@ Saved Item
 
 #### Why one primary collection is the right choice
 
-Raindrop-like users want collections, but multiple primary folder placements create messy duplication semantics. pergamon should recommend:
+Raindrop-like users want collections, but multiple primary folder placements create messy duplication semantics. kento should recommend:
 
 - **one primary collection**
 - **many tags**
@@ -1029,7 +1029,7 @@ That distinction is critical. Without it, saved links become an undifferentiated
 
 #### Bookmark capture expectations
 
-To be a credible replacement for Raindrop/Reader-style saving, pergamon eventually needs multiple capture paths:
+To be a credible replacement for Raindrop/Reader-style saving, kento eventually needs multiple capture paths:
 
 - CLI save from URL
 - TUI save from feed item
@@ -1061,7 +1061,7 @@ Collections should be complemented by saved queries such as:
 - PDFs with highlights but no cards
 - archived references from one domain
 
-This is how pergamon surpasses “folder + tag” bookmark apps and becomes an actual knowledge operating system.
+This is how kento surpasses “folder + tag” bookmark apps and becomes an actual knowledge operating system.
 
 ---
 
@@ -1069,7 +1069,7 @@ This is how pergamon surpasses “folder + tag” bookmark apps and becomes an a
 
 **Status**: [Validated] that cross-source dedup is required; [Validation Required] on exact thresholds and merge UI.
 
-This is one of pergamon’s most important architectural problems because the same thing can appear through multiple paths:
+This is one of kento’s most important architectural problems because the same thing can appear through multiple paths:
 
 - an RSS item,
 - its canonical web article,
@@ -1078,11 +1078,11 @@ This is one of pergamon’s most important architectural problems because the sa
 - a PDF mirror of the same paper,
 - and notes/highlights referencing it later.
 
-pergamon must not become a duplicate swamp.
+kento must not become a duplicate swamp.
 
 #### Recommended identity stack
 
-pergamon should use **layered identity**, in this order:
+kento should use **layered identity**, in this order:
 
 1. **Source-native identity**  
    Example: feed GUID, Atom ID, email `Message-ID`, Kindle highlight location, imported source row ID.
@@ -1098,7 +1098,7 @@ pergamon should use **layered identity**, in this order:
 
 #### Canonical URL normalization policy
 
-For web content, pergamon should normalize aggressively but predictably:
+For web content, kento should normalize aggressively but predictably:
 
 - lowercase host
 - strip default ports
@@ -1107,7 +1107,7 @@ For web content, pergamon should normalize aggressively but predictably:
 - preserve meaningful path/query components
 - ignore fragment identifiers unless explicitly content-bearing
 
-This logic belongs in `pergamon-core`, not scattered across frontends.
+This logic belongs in `kento-core`, not scattered across frontends.
 
 #### Auto-merge vs suggest-only
 
@@ -1135,7 +1135,7 @@ Silent false-positive merges are far more damaging than a few extra duplicate su
 | Newsletter | `Message-ID` | sender + subject + date | auto-merge when exact |
 | PDF | raw blob hash | DOI/ISBN/title heuristics | auto-merge hash matches; otherwise suggest |
 | Kindle highlights | book identity + location range | excerpt text fingerprint | auto-merge when exact |
-| Annotation | pergamon local ID | excerpt fingerprint | no automatic merge across conflicting note bodies |
+| Annotation | kento local ID | excerpt fingerprint | no automatic merge across conflicting note bodies |
 
 #### Versioning vs deduplication
 
@@ -1147,7 +1147,7 @@ Examples:
 - a PDF replaced with a new revision,
 - a saved page re-fetched with corrected content.
 
-Therefore pergamon should distinguish between:
+Therefore kento should distinguish between:
 
 - **logical document identity**
 - **materialized content version**
@@ -1156,7 +1156,7 @@ This is why `documents` and `document_versions` should be separate.
 
 #### User-visible behavior recommendation
 
-Users should be able to understand why pergamon thinks two items are the same. The merge/suggestion UI should explain:
+Users should be able to understand why kento thinks two items are the same. The merge/suggestion UI should explain:
 
 - matching canonical URL,
 - matching source ID,
@@ -1176,10 +1176,10 @@ These are not “maybe later” features unless explicitly revisited. They are b
 #### Product non-goals
 
 - ⛔ **No podcast playback or audio queue management**  
-  Kora owns that space. pergamon may index podcast newsletters or transcripts later, but it should not become an audio player.
+  Kora owns that space. kento may index podcast newsletters or transcripts later, but it should not become an audio player.
 
 - ⛔ **No social graph, collaboration, followers, comments, or shared collections**  
-  pergamon is personal infrastructure, not a social reading network.
+  kento is personal infrastructure, not a social reading network.
 
 - ⛔ **No hosted inbound email address as a required architecture piece**  
   Newsletter capture should work from user-controlled mailboxes and imports first.
@@ -1188,7 +1188,7 @@ These are not “maybe later” features unless explicitly revisited. They are b
   Text-layer PDFs only. OCR is a separate complexity class and should not delay a coherent release.
 
 - ⛔ **No browser-engine-in-the-app ambition**  
-  pergamon should not attempt to become a full browser or email client. It stores normalized readable content and references to originals.
+  kento should not attempt to become a full browser or email client. It stores normalized readable content and references to originals.
 
 - ⛔ **No DRM circumvention or Kindle cloud scraping**  
   Imports must stay on the right side of legal and ethical boundaries.
@@ -1197,25 +1197,25 @@ These are not “maybe later” features unless explicitly revisited. They are b
   The core product must remain useful offline and without paid model APIs.
 
 - ⛔ **No full two-way Obsidian editing in the first integration**  
-  Obsidian should not be allowed to mutate pergamon’s canonical document bodies/annotations until conflict semantics are battle-tested.
+  Obsidian should not be allowed to mutate kento’s canonical document bodies/annotations until conflict semantics are battle-tested.
 
 - ⛔ **No server-side search/indexing of user plaintext**  
   The sync server stores encrypted payloads; personal search remains on-device.
 
 - ⛔ **No attempt to replace full note-taking apps**  
-  pergamon owns ingestion, reading, annotation, and resurfacing. Long-form synthesis can stay in Obsidian or other tools.
+  kento owns ingestion, reading, annotation, and resurfacing. Long-form synthesis can stay in Obsidian or other tools.
 
 #### Architectural red lines
 
-- ⛔ **Do not let `pergamon-core` absorb networking or filesystem APIs.**
+- ⛔ **Do not let `kento-core` absorb networking or filesystem APIs.**
 - ⛔ **Do not store every raw artifact directly inside SQLite blobs.**
 - ⛔ **Do not make sync mandatory for normal use.**
 - ⛔ **Do not couple the first Obsidian plugin to undocumented internal schemas.**
 - ⛔ **Do not treat bookmarks, articles, PDFs, and highlights as unrelated silos.**
 
-#### What pergamon should be instead
+#### What kento should be instead
 
-pergamon should be:
+kento should be:
 
 - a **personal ingestion engine**,
 - a **searchable document library**,
@@ -1223,7 +1223,7 @@ pergamon should be:
 - a **review/resurfacing system**,
 - and a **local-first bridge into deeper knowledge workflows**.
 
-That scope is already substantial. If pergamon executes it well, it will be more coherent—and more durable—than trying to become every adjacent tool at once.
+That scope is already substantial. If kento executes it well, it will be more coherent—and more durable—than trying to become every adjacent tool at once.
 
 ---
 
@@ -1275,7 +1275,7 @@ The MVP reader should optimize for **speed, clarity, and keyboard flow**:
 
 That is enough to replace a surprising amount of Readwise Reader usage.
 
-**Recommendation**: do not attempt a full browser inside the TUI. pergamon should render **normalized article text**, not chase pixel-perfect web fidelity. When extraction fails, the fallback should be explicit: open original URL in system browser, but keep the item and metadata in pergamon.
+**Recommendation**: do not attempt a full browser inside the TUI. kento should render **normalized article text**, not chase pixel-perfect web fidelity. When extraction fails, the fallback should be explicit: open original URL in system browser, but keep the item and metadata in kento.
 
 ### 4.3 — Bookmark Management / Raindrop Replacement
 
@@ -1289,7 +1289,7 @@ That is enough to replace a surprising amount of Readwise Reader usage.
 | Full-text search | Search titles, URLs, notes, and extracted text | Ranking by recency, saved queries, related-item suggestions | 🟡 | [Validated] |
 | URL normalization | Basic canonical URL matching | Redirect tracing, UTM stripping, duplicate merge suggestions | 🟡 | [Validated] |
 
-**Decision**: pergamon should model bookmarks as **content items first**, not as a separate silo. A bookmark may start as a simple URL, then gain extracted text, highlights, tags, a collection, and an Obsidian note. That lifecycle is the whole point of the product.
+**Decision**: kento should model bookmarks as **content items first**, not as a separate silo. A bookmark may start as a simple URL, then gain extracted text, highlights, tags, a collection, and an Obsidian note. That lifecycle is the whole point of the product.
 
 **Recommendation**:
 
@@ -1311,7 +1311,7 @@ That is enough to replace a surprising amount of Readwise Reader usage.
 
 **Decision**: use **FSRS** as the long-term scheduler and do not ship SM-2 as a “starter algorithm.” SM-2 would create migration debt for a feature area where users care deeply about trust and consistency.
 
-**Important scope cut**: not every highlight should become a card. Readwise-style automatic resurfacing often becomes noise when the highlight stream is too broad. pergamon should make the default posture:
+**Important scope cut**: not every highlight should become a card. Readwise-style automatic resurfacing often becomes noise when the highlight stream is too broad. kento should make the default posture:
 
 - highlights are stored,
 - highlights can be searched and exported,
@@ -1338,7 +1338,7 @@ That keeps the review queue meaningful.
 | Search syntax | Simple query string + filters | Unified query language across CLI, TUI, export, and smart collections | 🟡 | [Validated] |
 | Discovery / related items | None | “Related content,” resurfacing by tag/link similarity, source clustering | 🔴 | [Validation Required] |
 
-**Decision**: pergamon should treat search as a **core product surface**, not a utility feature. Replacing Readwise and Raindrop requires the user to trust that anything they saved can be found later.
+**Decision**: kento should treat search as a **core product surface**, not a utility feature. Replacing Readwise and Raindrop requires the user to trust that anything they saved can be found later.
 
 **Recommendation**:
 
@@ -1357,7 +1357,7 @@ That keeps the review queue meaningful.
 | Archive | Archive/unarchive any content item | Auto-archive policies, archival reports, “cold storage” views | 🟢 | [Validated] |
 | Bulk organization | Batch tag/add/remove/archive via query | Rules engine, macros, ingestion-time filing | 🟡 | [Validated] |
 
-**Decision**: pergamon should have exactly four universal organization primitives:
+**Decision**: kento should have exactly four universal organization primitives:
 
 - **tags** for meaning,
 - **collections** for curation,
@@ -1375,7 +1375,7 @@ That restraint matters. A local-first tool becomes unmaintainable if it grows fi
 | PDF import | Import local PDF into library with metadata shell | Watched folders, bulk import, duplicate detection by hash | 🟢 | [Validated] |
 | Text extraction | Extract searchable text when possible | Better layout reconstruction, page-local anchors, OCR pipeline | 🔴 | [Validated] |
 | Metadata extraction | Title/author/pages from embedded metadata if present | DOI/ISBN detection, heuristic metadata cleanup, external enrichment | 🟡 | [Validated] |
-| PDF reading flow | Open metadata + extracted text in pergamon; open original PDF externally | Native/mobile viewers, page thumbnails, inline page jump | 🔴 | [Validation Required] |
+| PDF reading flow | Open metadata + extracted text in kento; open original PDF externally | Native/mobile viewers, page thumbnails, inline page jump | 🔴 | [Validation Required] |
 | PDF highlights/annotations | Manual note/highlight records attached to PDF | Import external PDF annotations where format permits | 🔴 | [Validation Required] |
 | Kindle Clippings | Parse `My Clippings.txt` and attach highlights to matching content | Better matching against books/PDFs/articles and location reconciliation | 🟡 | [Validated] |
 
@@ -1391,7 +1391,7 @@ That restraint matters. A local-first tool becomes unmaintainable if it grows fi
 
 ## Section 5: Obsidian Integration
 
-The Obsidian integration should exist to make pergamon a better **capture and resurfacing engine**, not to turn Obsidian into a second database. pergamon remains the source of truth for ingestion, organization, and review state; Obsidian becomes the user’s preferred long-form note environment.
+The Obsidian integration should exist to make kento a better **capture and resurfacing engine**, not to turn Obsidian into a second database. kento remains the source of truth for ingestion, organization, and review state; Obsidian becomes the user’s preferred long-form note environment.
 
 ### 5.1 — Integration Architecture
 
@@ -1407,7 +1407,7 @@ This is the simplest architecture because it avoids:
 
 **Proposed architecture**:
 
-1. **pergamon owns the canonical SQLite database**.
+1. **kento owns the canonical SQLite database**.
 2. The **Obsidian desktop plugin opens that database in read-only mode**.
 3. The plugin queries a small, stable set of **read-optimized SQL views** (for example `obsidian_export_items`, `obsidian_export_annotations`, `obsidian_export_collections`).
 4. The plugin materializes or refreshes markdown notes in the vault using configurable templates.
@@ -1416,8 +1416,8 @@ This is the simplest architecture because it avoids:
 **Why this is the right choice**:
 
 - It preserves **local-first simplicity**.
-- It lets Obsidian reflect live pergamon state without inventing another sync protocol.
-- It keeps the business logic in pergamon rather than re-implementing it in TypeScript.
+- It lets Obsidian reflect live kento state without inventing another sync protocol.
+- It keeps the business logic in kento rather than re-implementing it in TypeScript.
 - It fits the solo-maintainer reality: fewer moving parts, fewer support failures.
 
 **Constraint note**:
@@ -1425,7 +1425,7 @@ This is the simplest architecture because it avoids:
 - **Desktop Obsidian**: this approach is strong and practical. [Validated]
 - **Mobile Obsidian plugin parity**: weaker and likely partial; mobile can rely on generated markdown notes rather than live DB access. [Validation Required]
 
-**Implementation detail**: the plugin should never write directly into pergamon’s operational tables. If pull-back is supported, it should write to markdown files and let pergamon import from those files on explicit user action.
+**Implementation detail**: the plugin should never write directly into kento’s operational tables. If pull-back is supported, it should write to markdown files and let kento import from those files on explicit user action.
 
 ### 5.2 — Sync Scope
 
@@ -1495,9 +1495,9 @@ highlight_count: 6
 
 ## Notes
 
-<!-- pergamon:user-start -->
+<!-- kento:user-start -->
 User-written notes live here.
-<!-- pergamon:user-end -->
+<!-- kento:user-end -->
 ```
 
 **Design rules**:
@@ -1506,7 +1506,7 @@ User-written notes live here.
 - Frontmatter should contain only **stable metadata**, not volatile UI state.
 - The body should separate:
   - source-derived content,
-  - pergamon-derived highlights,
+  - kento-derived highlights,
   - user-editable note space.
 
 **Template system**:
@@ -1522,14 +1522,14 @@ User-written notes live here.
 
 ### 5.4 — Sync Direction
 
-**Recommendation**: make the integration **one-way push from pergamon to Obsidian**, with an explicit **manual pull-back** command.
+**Recommendation**: make the integration **one-way push from kento to Obsidian**, with an explicit **manual pull-back** command.
 
 That means:
 
-- **pergamon is authoritative for**:
+- **kento is authoritative for**:
   - canonical metadata,
   - source URLs,
-  - tags/collections if managed in pergamon,
+  - tags/collections if managed in kento,
   - read/archive/star state,
   - highlight storage,
   - FSRS review state.
@@ -1545,14 +1545,14 @@ That means:
 - Triggered by command, not background watched sync.
 - Pull only from known notes containing `folio_id`.
 - Import only allowed fields:
-  - note body inside `pergamon:user-start` markers,
+  - note body inside `kento:user-start` markers,
   - optional appended tags in a dedicated `obsidian_tags` field,
   - optional edited summary block if explicitly enabled.
-- Never let Obsidian silently overwrite core pergamon metadata.
+- Never let Obsidian silently overwrite core kento metadata.
 
 This keeps the system understandable:
 
-- pergamon ingests and organizes.
+- kento ingests and organizes.
 - Obsidian synthesizes.
 - Pull-back is possible, but never magical.
 
@@ -1577,13 +1577,13 @@ The phases below assume a rough progression:
 | 5 | **Digest mode** | A daily or weekly “what’s worth reading?” queue is higher value than a giant unread count. | Phase 3 | 🟢 |
 | 6 | **Snooze / resurface later** | Not every saved item belongs in FSRS; sometimes “show me this again in 10 days” is enough. | Phase 3 | 🟢 |
 | 7 | **Reading heatmap / streaks** | Useful motivation and a clear replacement for Reader-style reading stats. | Phase 3 | 🟡 |
-| 8 | **Batch actions by query** | `pergamon tag add ai --query 'source:hn unread:true'` is core CLI power-user value. | Phase 3 | 🟢 |
+| 8 | **Batch actions by query** | `kento tag add ai --query 'source:hn unread:true'` is core CLI power-user value. | Phase 3 | 🟢 |
 | 9 | **Annotation promotion pipeline** | Turn a highlight into a card, note, collection item, or Obsidian export target in one action. | Phase 4 | 🟡 |
 | 10 | **Duplicate highlight consolidation** | Merge the same quote imported from Kindle, web article, and PDF into one knowledge object. | Phase 4 | 🟡 |
 | 11 | **Dead-link / content rot audit** | Periodically check whether original URLs still resolve and whether snapshots are missing. | Phase 4 | 🟡 |
 | 12 | **Related-item graph** | Show “more items like this” from shared tags, links, feeds, or recurring highlights. | Phase 4 | 🟡 |
 | 13 | **Local web clipper / share target** | Browser helper or OS share extension makes capture frictionless without requiring a hosted service. | Phase 5 | 🟡 |
-| 14 | **`pergamon doctor` integrity checks** | Find orphaned assets, broken FTS indexes, duplicate URLs, and failed imports. | Phase 2 | 🟢 |
+| 14 | **`kento doctor` integrity checks** | Find orphaned assets, broken FTS indexes, duplicate URLs, and failed imports. | Phase 2 | 🟢 |
 | 15 | **Quiet hours / source throttling** | Mute noisy feeds or batch refresh low-priority sources so the inbox stays sane. | Phase 5 | 🟡 |
 
 These are not “nice extras.” Several of them are exactly the kinds of small-but-sticky features that turn a personal tool into a daily habit.
@@ -1601,9 +1601,9 @@ Moonshots should remain **strictly optional** and should never distort the core 
 - **Bring Your Own Key** for cloud APIs,
 - **Bring Your Own Model** for local runtimes like Ollama or LM Studio.
 
-pergamon should not operate a hosted inference service.
+kento should not operate a hosted inference service.
 
-**Good AI use cases for pergamon**:
+**Good AI use cases for kento**:
 
 - article summarization,
 - suggested tags,
@@ -1613,7 +1613,7 @@ pergamon should not operate a hosted inference service.
 - digest prioritization,
 - turning highlights into draft flashcards.
 
-**Bad AI use cases for pergamon**:
+**Bad AI use cases for kento**:
 
 - opaque automatic rewriting of source material,
 - silent metadata mutation,
@@ -1622,7 +1622,7 @@ pergamon should not operate a hosted inference service.
 
 **Architecture recommendation**:
 
-- Put AI behind a separate crate, e.g. `pergamon-ai`.
+- Put AI behind a separate crate, e.g. `kento-ai`.
 - Keep it outside the zero-I/O core.
 - AI outputs must be stored as **derived artifacts with provenance**, including:
   - model/provider,
@@ -1668,7 +1668,7 @@ This is a high-value moonshot because newsletters are now a major reading source
 2. **Read-only IMAP folder sync second** — practical, but needs provider-specific testing. [Validation Required]
 3. **No hosted forwarding address** — rejected.
 
-That last point matters. A hosted ingestion mailbox would drag pergamon toward a cloud service business. It is the wrong fit.
+That last point matters. A hosted ingestion mailbox would drag kento toward a cloud service business. It is the wrong fit.
 
 **Canonical model**:
 
@@ -1738,7 +1738,7 @@ This matches the project DNA:
 - sync and access-control edge cases,
 - a second major UI surface to maintain.
 
-If pergamon is already winning in CLI/TUI + local DB mode, the self-hosted web UI becomes a multiplier. If not, it becomes a distraction.
+If kento is already winning in CLI/TUI + local DB mode, the self-hosted web UI becomes a multiplier. If not, it becomes a distraction.
 
 **Phase**: **Phase 6+**.
 
@@ -1757,47 +1757,47 @@ Direct DB coupling would make all four apps harder to evolve independently.
 
 | App | Best Integration | Why It Matters | Phase | Complexity | Validation |
 |---|---|---|---|---|---|
-| **tock** | Create tasks/reminders from content; link tasks back to pergamon items | “Read this later,” “follow up,” and “turn this into a project” are natural flows | Phase 5 | 🟡 | [Validated] |
-| **toku** | Share book metadata, PDFs, Kindle highlights, and reading notes | Books and long-form documents overlap heavily with pergamon’s PDF/highlight layer | Phase 6 | 🟡 | [Validated] |
+| **tock** | Create tasks/reminders from content; link tasks back to kento items | “Read this later,” “follow up,” and “turn this into a project” are natural flows | Phase 5 | 🟡 | [Validated] |
+| **toku** | Share book metadata, PDFs, Kindle highlights, and reading notes | Books and long-form documents overlap heavily with kento’s PDF/highlight layer | Phase 6 | 🟡 | [Validated] |
 | **kora** | Ingest podcast episode metadata/transcripts/highlights; deep-link audio playback | Podcasts are a natural adjacent source of information and annotations | Phase 6 | 🔴 | [Validation Required] |
 
 **Detailed direction**:
 
-#### pergamon ↔ tock
+#### kento ↔ tock
 
 This is the clearest early integration.
 
-- `tock add --from pergamon:<id>` should create a task linked to saved content.
-- pergamon can expose “Create task” actions for any item.
+- `tock add --from kento:<id>` should create a task linked to saved content.
+- kento can expose “Create task” actions for any item.
 - Daily review items could optionally generate tasks rather than cards.
 
 This fits both products without over-coupling them.
 
-#### pergamon ↔ toku
+#### kento ↔ toku
 
-Toku owns the **book domain**; pergamon owns **information capture**.
+Toku owns the **book domain**; kento owns **information capture**.
 The right split is:
 
 - Toku tracks editions, reading progress, shelves, and book metadata.
-- pergamon stores article excerpts, PDFs, clippings, quotes, and research highlights.
+- kento stores article excerpts, PDFs, clippings, quotes, and research highlights.
 
 A good integration would let a Toku book record link to:
 
-- imported Kindle clippings in pergamon,
+- imported Kindle clippings in kento,
 - PDF notes associated with the book,
 - Obsidian notes derived from those highlights.
 
-#### pergamon ↔ kora
+#### kento ↔ kora
 
 This is more speculative but potentially powerful.
-If kora eventually supports podcasts robustly, pergamon could ingest:
+If kora eventually supports podcasts robustly, kento could ingest:
 
 - episode metadata,
 - transcripts,
 - bookmarked timestamps,
 - quote/highlight snippets.
 
-That would turn pergamon into the knowledge layer for spoken content without forcing kora to become a note-taking app.
+That would turn kento into the knowledge layer for spoken content without forcing kora to become a note-taking app.
 
 **Rule**: every cross-app feature should still work if the sibling app is absent. Integrations must be additive, never foundational.
 
@@ -2291,7 +2291,7 @@ CREATE INDEX idx_import_run_items_run
 
 ## Section 9: Import & Export
 
-Import/export is not a supporting feature for pergamon. It is one of the main reasons the product should exist at all. The user is replacing several existing tools; migration quality is part of the product promise.
+Import/export is not a supporting feature for kento. It is one of the main reasons the product should exist at all. The user is replacing several existing tools; migration quality is part of the product promise.
 
 ### 9.1 — Import Source Matrix
 
@@ -2321,7 +2321,7 @@ Import/export is not a supporting feature for pergamon. It is one of the main re
 4. Kindle clippings
 5. Raindrop / Readwise / Reader migrations
 
-That ordering gets pergamon usable fast while still targeting the services it replaces.
+That ordering gets kento usable fast while still targeting the services it replaces.
 
 **Important import truth**: Readwise and Reader are strategically important, but their exact export/API surfaces should be treated as **validation gates**, not assumptions.
 
@@ -2370,7 +2370,7 @@ Provenance should exist at two levels:
 - **record-level** via `external_refs`
 - **field-level** via `content_field_provenance`
 
-That allows pergamon to answer:
+That allows kento to answer:
 
 - where an item came from,
 - which field was set by which importer,
@@ -2392,7 +2392,7 @@ Rollback should be explicit and auditable.
 
 That enables:
 
-- `pergamon import undo <run-id>`
+- `kento import undo <run-id>`
 - removal of created items,
 - restoration of updated items from `before_snapshot_json`,
 - clear user-visible summaries after rollback
@@ -2432,18 +2432,18 @@ Exports should be both **human-usable** and **lossless**.
 
 **Recommended commands**:
 
-- `pergamon export opml`
-- `pergamon export bookmarks-html`
-- `pergamon export json --query 'tag:ai archived:true'`
-- `pergamon export markdown --collection Research`
-- `pergamon export backup`
+- `kento export opml`
+- `kento export bookmarks-html`
+- `kento export json --query 'tag:ai archived:true'`
+- `kento export markdown --collection Research`
+- `kento export backup`
 
 ### 9.4 — Canonical Lossless Export Format
 
 **Recommendation**: a single **ZIP archive containing JSON documents plus content assets**.
 
 ```text
-pergamon-export-2026-03-18.zip
+kento-export-2026-03-18.zip
 ├── manifest.json
 ├── schema-version.txt
 ├── content_items.json
@@ -2493,7 +2493,7 @@ pergamon-export-2026-03-18.zip
 
 **Round-trip promise**:
 
-`pergamon export backup` → `pergamon import backup` should restore:
+`kento export backup` → `kento import backup` should restore:
 
 - the same content items,
 - the same tags/collections,
@@ -2506,17 +2506,17 @@ That round-trip guarantee is the real moat for a personal data product.
 
 **At-rest security and key material**:
 
-The canonical archive `pergamon export backup` writes is an **unencrypted ZIP of
+The canonical archive `kento export backup` writes is an **unencrypted ZIP of
 JSON**: anyone who can read the file can read the whole library, so it must be
 stored securely. It also **excludes all key material** — the account root key,
 device keys, and recovery blobs live only in the OS keychain / encrypted key
 file, never in a backup. A content archive therefore **cannot on its own restore
 an encrypted / sync-enabled account**. Two opt-in mechanisms close the gap:
 
-- `pergamon export backup --encrypt` wraps the same canonical ZIP in a
+- `kento export backup --encrypt` wraps the same canonical ZIP in a
   passphrase-protected container (Argon2id + XChaCha20-Poly1305, from
-  `PERGAMON_BACKUP_PASSPHRASE`); `import backup` auto-detects and decrypts it.
-- `pergamon device-key export-package` writes a passphrase-protected **key
+  `KENTO_BACKUP_PASSPHRASE`); `import backup` auto-detects and decrypts it.
+- `kento device-key export-package` writes a passphrase-protected **key
   package** that wraps the account root key, so a full recovery is possible from
   a client alone. Keep it separate from the content backup.
 
@@ -2524,7 +2524,7 @@ an encrypted / sync-enabled account**. Two opt-in mechanisms close the gap:
 `manifest.json` should include:
 
 - export timestamp,
-- pergamon version,
+- kento version,
 - schema version,
 - item counts by content type,
 - asset counts and checksums,
@@ -2535,7 +2535,7 @@ A short example:
 
 ```json
 {
-  "format": "pergamon-backup",
+  "format": "kento-backup",
   "schema_version": 1,
   "generated_at": "2026-03-18T12:00:00Z",
   "folio_version": "0.4.0",
@@ -2548,7 +2548,7 @@ A short example:
 }
 ```
 
-**Final export decision**: pergamon should optimize for **open restoration**, not just “download your data.” A backup the user cannot understand or re-import is not good enough for a sovereignty-first product.
+**Final export decision**: kento should optimize for **open restoration**, not just “download your data.” A backup the user cannot understand or re-import is not good enough for a sovereignty-first product.
 
 ---
 
@@ -2559,62 +2559,62 @@ A short example:
 
 ### 10.1 RSS Readers
 
-| Product | What it does well | Where it breaks for pergamon’s target user | Strategic takeaway |
+| Product | What it does well | Where it breaks for kento’s target user | Strategic takeaway |
 |---|---|---|---|
-| **Inoreader** | Best-in-class filters, rules, newsletter ingestion, mature mobile/web UX | Cloud-first, expensive at higher tiers, weak ownership story, no unified highlights/bookmarks/retention loop | pergamon should not chase enterprise feed ops; it should win on ownership, portability, and integration depth. **[Validated]** |
-| **Feedly** | Polished UX, good source discovery, strong team/news use cases | SaaS-first, weak local-first story, not a personal knowledge system | Feedly is a workflow tool; pergamon should be a personal archive. **[Validated]** |
-| **Miniflux** | Excellent self-hosted RSS reader, focused scope, fast, sane defaults | Narrow scope: not a bookmark manager, not a highlight/review engine, limited capture ecosystem | Miniflux proves focused RSS can be durable; pergamon should borrow its restraint, not its narrowness. **[Validated]** |
-| **FreshRSS** | Flexible self-hosted RSS, many extensions, free | Admin-heavy, inconsistent UX, weak “collected knowledge” layer | Self-hosting alone is not the product. pergamon must feel cohesive out of the box. **[Validated]** |
-| **Newsboat** | Powerful terminal RSS, scriptable, beloved by power users | Text-only, manual setup, no reader-mode pipeline, no bookmark/highlight unification | Newsboat validates CLI-first demand. pergamon can inherit that audience with a richer library model. **[Validated]** |
-| **NetNewsWire** | Clean Apple-native RSS, offline-friendly, elegant reading | Apple-only, no unified bookmarks/highlights, limited knowledge export | Native polish matters, but pergamon must stay cross-platform and library-centric. **[Validated]** |
+| **Inoreader** | Best-in-class filters, rules, newsletter ingestion, mature mobile/web UX | Cloud-first, expensive at higher tiers, weak ownership story, no unified highlights/bookmarks/retention loop | kento should not chase enterprise feed ops; it should win on ownership, portability, and integration depth. **[Validated]** |
+| **Feedly** | Polished UX, good source discovery, strong team/news use cases | SaaS-first, weak local-first story, not a personal knowledge system | Feedly is a workflow tool; kento should be a personal archive. **[Validated]** |
+| **Miniflux** | Excellent self-hosted RSS reader, focused scope, fast, sane defaults | Narrow scope: not a bookmark manager, not a highlight/review engine, limited capture ecosystem | Miniflux proves focused RSS can be durable; kento should borrow its restraint, not its narrowness. **[Validated]** |
+| **FreshRSS** | Flexible self-hosted RSS, many extensions, free | Admin-heavy, inconsistent UX, weak “collected knowledge” layer | Self-hosting alone is not the product. kento must feel cohesive out of the box. **[Validated]** |
+| **Newsboat** | Powerful terminal RSS, scriptable, beloved by power users | Text-only, manual setup, no reader-mode pipeline, no bookmark/highlight unification | Newsboat validates CLI-first demand. kento can inherit that audience with a richer library model. **[Validated]** |
+| **NetNewsWire** | Clean Apple-native RSS, offline-friendly, elegant reading | Apple-only, no unified bookmarks/highlights, limited knowledge export | Native polish matters, but kento must stay cross-platform and library-centric. **[Validated]** |
 
-**Decision:** pergamon should position against **Inoreader’s breadth** and **Newsboat’s ergonomics** at the same time. That means: strong feeds, local ownership, keyboard-first workflows, and a canonical item model that can later absorb bookmarks, highlights, and review without becoming a bolt-on mess. **[Validated]**
+**Decision:** kento should position against **Inoreader’s breadth** and **Newsboat’s ergonomics** at the same time. That means: strong feeds, local ownership, keyboard-first workflows, and a canonical item model that can later absorb bookmarks, highlights, and review without becoming a bolt-on mess. **[Validated]**
 
 ### 10.2 Read Later
 
-| Product | What it does well | Where it breaks for pergamon’s target user | Strategic takeaway |
+| Product | What it does well | Where it breaks for kento’s target user | Strategic takeaway |
 |---|---|---|---|
-| **Readwise Reader** | Strong ingestion breadth, email-to-reader, highlights, read-later + RSS blend | Closed SaaS, weak local ownership, subscription-first, tied to Readwise ecosystem | This is the closest modern benchmark. pergamon should match the integrated workflow, then beat it on ownership and openness. **[Validated]** |
-| **Pocket** | Frictionless capture, mainstream brand, simple read-later mental model | Lightweight organization, weak export story, limited knowledge retention, cloud dependency | “Save it for later” is not enough anymore. pergamon must turn capture into a durable library. **[Validated]** |
+| **Readwise Reader** | Strong ingestion breadth, email-to-reader, highlights, read-later + RSS blend | Closed SaaS, weak local ownership, subscription-first, tied to Readwise ecosystem | This is the closest modern benchmark. kento should match the integrated workflow, then beat it on ownership and openness. **[Validated]** |
+| **Pocket** | Frictionless capture, mainstream brand, simple read-later mental model | Lightweight organization, weak export story, limited knowledge retention, cloud dependency | “Save it for later” is not enough anymore. kento must turn capture into a durable library. **[Validated]** |
 | **Instapaper** | Mature reading UX, dependable text extraction, annotations | Narrow scope, aging product energy, weak graph to bookmarks/RSS/knowledge reuse | Good reading UX is table stakes, not a moat. **[Validated]** |
-| **Omnivore** *(shut down)* | Was the clearest “reader + highlights + API + open-source leaning” option | Market fragility; users learned that hosted convenience can disappear fast | Omnivore’s shutdown is pergamon’s clearest market opening. Reliability and exportability are not side features; they are the product. **[Validated]** |
-| **Wallabag** | Self-hosted, privacy-friendly, article saving works | Rougher UX, fragmented polish, weaker knowledge loop | pergamon should learn from Wallabag’s ownership story but avoid self-host-first UX debt. **[Validated]** |
+| **Omnivore** *(shut down)* | Was the clearest “reader + highlights + API + open-source leaning” option | Market fragility; users learned that hosted convenience can disappear fast | Omnivore’s shutdown is kento’s clearest market opening. Reliability and exportability are not side features; they are the product. **[Validated]** |
+| **Wallabag** | Self-hosted, privacy-friendly, article saving works | Rougher UX, fragmented polish, weaker knowledge loop | kento should learn from Wallabag’s ownership story but avoid self-host-first UX debt. **[Validated]** |
 | **Hoarder** | Modern self-hosted saving, media support, promising organization model | More “save everything” than “read deeply,” weaker review/annotation story | Capture alone is not differentiation. Retrieval and resurfacing must be first-class. **[Validated]** |
 
-**Decision:** pergamon should define its read-later layer as **“owned reader mode plus downstream reuse”**, not just saving URLs. The win condition is not “saved page fidelity”; it is “this page becomes part of my long-term personal corpus.” **[Validated]**
+**Decision:** kento should define its read-later layer as **“owned reader mode plus downstream reuse”**, not just saving URLs. The win condition is not “saved page fidelity”; it is “this page becomes part of my long-term personal corpus.” **[Validated]**
 
 ### 10.3 Bookmark Managers
 
-| Product | What it does well | Where it breaks for pergamon’s target user | Strategic takeaway |
+| Product | What it does well | Where it breaks for kento’s target user | Strategic takeaway |
 |---|---|---|---|
-| **Raindrop.io** | Best bookmark UX, polished collections, media previews, cross-platform | SaaS-first, limited deep reading/retention flow, weaker local-first story | Raindrop is the UX bar for bookmark organization. pergamon should match the information architecture, not the visual curation emphasis. **[Validated]** |
-| **Pinboard** | Durable, simple, fast, power-user credibility | Sparse UX, aging product, no reader/highlight/review integration | pergamon can inherit Pinboard’s trust while feeling contemporary. **[Validated]** |
+| **Raindrop.io** | Best bookmark UX, polished collections, media previews, cross-platform | SaaS-first, limited deep reading/retention flow, weaker local-first story | Raindrop is the UX bar for bookmark organization. kento should match the information architecture, not the visual curation emphasis. **[Validated]** |
+| **Pinboard** | Durable, simple, fast, power-user credibility | Sparse UX, aging product, no reader/highlight/review integration | kento can inherit Pinboard’s trust while feeling contemporary. **[Validated]** |
 | **LinkAce** | Self-hosted bookmarks with decent tagging and lists | Admin burden, weaker capture ergonomics, smaller ecosystem | Self-hosting is attractive to power users, but defaults must be better than a hobby admin panel. **[Validated]** |
 | **Shiori** | Lightweight self-hosted archival/bookmark blend | Narrower organization model, less polish, small ecosystem | Good inspiration for local archive semantics, not enough for the whole product. **[Validated]** |
-| **Linkding** | Fast, clean, self-hosted bookmark manager | Focused on storage, not reading or long-term learning | Useful benchmark for “simple and reliable,” but pergamon must go beyond CRUD. **[Validated]** |
+| **Linkding** | Fast, clean, self-hosted bookmark manager | Focused on storage, not reading or long-term learning | Useful benchmark for “simple and reliable,” but kento must go beyond CRUD. **[Validated]** |
 
-**Decision:** pergamon should replace Raindrop and Pinboard by emphasizing **capture quality + canonical URL identity + search + export + reuse**, not public collections, social discovery, or heavy visual dashboards. **[Validated]**
+**Decision:** kento should replace Raindrop and Pinboard by emphasizing **capture quality + canonical URL identity + search + export + reuse**, not public collections, social discovery, or heavy visual dashboards. **[Validated]**
 
 ### 10.4 Highlight & Knowledge Management
 
-| Product | What it does well | Where it breaks for pergamon’s target user | Strategic takeaway |
+| Product | What it does well | Where it breaks for kento’s target user | Strategic takeaway |
 |---|---|---|---|
-| **Readwise** | Best resurfacing loop, spaced repetition adjacent, broad import ecosystem | Closed cloud workflow, expensive, highlights not fully user-owned in practice | pergamon should copy the retention loop, not the lock-in. **[Validated]** |
+| **Readwise** | Best resurfacing loop, spaced repetition adjacent, broad import ecosystem | Closed cloud workflow, expensive, highlights not fully user-owned in practice | kento should copy the retention loop, not the lock-in. **[Validated]** |
 | **Matter** *(sunset)* | Beautiful reading and highlighting experience | Product instability proved polish without durability is not enough | Sunset risk is now a competitive talking point: local-first products age better than VC experiments. **[Validated]** |
-| **Glasp** | Social highlighting and web annotation | Social-first, public-by-default feel, not a private archive | pergamon should explicitly reject social mechanics. Private curation is the point. **[Validated]** |
-| **Hypothesis** | Excellent annotation on the open web, strong academic use | Web annotation first, personal library second, not an integrated ingestion system | Annotation alone is insufficient. pergamon needs source ingestion, storage, resurfacing, and export in one loop. **[Validated]** |
+| **Glasp** | Social highlighting and web annotation | Social-first, public-by-default feel, not a private archive | kento should explicitly reject social mechanics. Private curation is the point. **[Validated]** |
+| **Hypothesis** | Excellent annotation on the open web, strong academic use | Web annotation first, personal library second, not an integrated ingestion system | Annotation alone is insufficient. kento needs source ingestion, storage, resurfacing, and export in one loop. **[Validated]** |
 
-**Decision:** pergamon’s highlight system should be **source-agnostic, exportable, and reviewable**. Highlights are not vanity artifacts; they are inputs to future retrieval, spaced repetition, and note workflows. **[Validated]**
+**Decision:** kento’s highlight system should be **source-agnostic, exportable, and reviewable**. Highlights are not vanity artifacts; they are inputs to future retrieval, spaced repetition, and note workflows. **[Validated]**
 
 ### 10.5 Unified / Adjacent Competitors
 
-| Product | What it gets right | Why it still leaves room for pergamon | Strategic takeaway |
+| Product | What it gets right | Why it still leaves room for kento | Strategic takeaway |
 |---|---|---|---|
-| **Omnivore** *(was)* | Unified RSS/read-later/highlights came closest to the target shape | Shutdown destroyed trust; self-host story never fully became the center of the product | pergamon should inherit the problem statement, then solve the trust problem. **[Validated]** |
+| **Omnivore** *(was)* | Unified RSS/read-later/highlights came closest to the target shape | Shutdown destroyed trust; self-host story never fully became the center of the product | kento should inherit the problem statement, then solve the trust problem. **[Validated]** |
 | **Logseq** | Local-first knowledge graph, block-based capture, daily notes workflow | Ingestion is fragmented; readers still need separate RSS/save/highlight systems | Logseq is downstream thinking, not upstream ingestion. **[Validated]** |
-| **Obsidian + plugins** | Flexible, huge plugin ecosystem, strong local ownership, strong notes UX | Plugin stacks are brittle, ingestion is fragmented, too much user assembly required | pergamon should be the ingestion engine; Obsidian should stay the note workspace. **[Validated]** |
+| **Obsidian + plugins** | Flexible, huge plugin ecosystem, strong local ownership, strong notes UX | Plugin stacks are brittle, ingestion is fragmented, too much user assembly required | kento should be the ingestion engine; Obsidian should stay the note workspace. **[Validated]** |
 
-**Decision:** pergamon should not try to become a full PKM editor. It should become the **canonical ingestion and resurfacing layer** that feeds tools like Obsidian cleanly. That is a sharper and more defensible product boundary. **[Validated]**
+**Decision:** kento should not try to become a full PKM editor. It should become the **canonical ingestion and resurfacing layer** that feeds tools like Obsidian cleanly. That is a sharper and more defensible product boundary. **[Validated]**
 
 ### 10.6 Differentiation Analysis
 
@@ -2623,7 +2623,7 @@ A short example:
 ```text
                            High data ownership / local-first
                                          ↑
-                    Newsboat •           │        pergamon ●
+                    Newsboat •           │        kento ●
                     Miniflux •           │        Obsidian+plugins ◐
                     NetNewsWire •        │
                     Linkding •           │
@@ -2636,29 +2636,29 @@ A short example:
                            Low ownership / cloud dependence
 ```
 
-#### pergamon’s differentiation thesis
+#### kento’s differentiation thesis
 
 1. **Unified without becoming bloated.**  
-   pergamon unifies **feeds, read-later, bookmarks, highlights, and review** around one item model instead of five loosely connected products. **[Validated]**
+   kento unifies **feeds, read-later, bookmarks, highlights, and review** around one item model instead of five loosely connected products. **[Validated]**
 
 2. **Local-first by default, not as a premium mode.**  
-   Nearly every incumbent treats local ownership as secondary, optional, or nonexistent. pergamon makes owned storage the default and hosted sync an optional convenience. **[Validated]**
+   Nearly every incumbent treats local ownership as secondary, optional, or nonexistent. kento makes owned storage the default and hosted sync an optional convenience. **[Validated]**
 
 3. **CLI/TUI-first as a feature, not a constraint.**  
-   No serious competitor combines modern terminal ergonomics with long-form reading, capture, organization, and resurfacing. That gives pergamon a real wedge with power users. **[Validated]**
+   No serious competitor combines modern terminal ergonomics with long-form reading, capture, organization, and resurfacing. That gives kento a real wedge with power users. **[Validated]**
 
 4. **Obsidian-native downstream integration instead of “all notes live here.”**  
-   Obsidian wins the note-editing layer. pergamon should win the ingestion layer and export excellent materials into the user’s vault. **[Validated]**
+   Obsidian wins the note-editing layer. kento should win the ingestion layer and export excellent materials into the user’s vault. **[Validated]**
 
 #### Why now
 
 - **Users are tired of paying for four separate tools.** Inoreader + Readwise + Reader + Raindrop is a real cost stack with overlapping mental models. **[Validated]**
 - **VC-backed fragility changed buyer psychology.** Omnivore’s shutdown and Matter’s sunset shifted “can I export?” from edge concern to purchase criterion. **[Validated]**
 - **The Rust/SQLite/WASM/UniFFI toolchain is finally good enough.** A solo developer can now credibly ship a cross-platform, local-first stack without abandoning performance or portability. **[Validated]**
-- **AI raises the value of owned corpora.** If personal knowledge systems become retrieval and synthesis layers, the upstream archive matters more than ever. pergamon can own that archive without making AI the wedge. **[Validated]**
+- **AI raises the value of owned corpora.** If personal knowledge systems become retrieval and synthesis layers, the upstream archive matters more than ever. kento can own that archive without making AI the wedge. **[Validated]**
 - **Algorithmic feeds pushed power users back toward deliberate reading.** RSS, bookmarking, and private archives are resurging precisely because public feeds are noisier. **[Validated]**
 
-**Bottom line:** pergamon is not “open-source Pocket” or “self-hosted Readwise.” It is a **portable personal ingestion system** for people who want one owned library instead of four rented silos. **[Validated]**
+**Bottom line:** kento is not “open-source Pocket” or “self-hosted Readwise.” It is a **portable personal ingestion system** for people who want one owned library instead of four rented silos. **[Validated]**
 
 ---
 
@@ -2670,16 +2670,16 @@ A short example:
 
 | Scope | License | Why |
 |---|---|---|
-| `pergamon-core`, CLI, TUI, WASM bindings, iOS bindings, Obsidian plugin, docs, tests | **Apache-2.0** | Contributor-friendly, explicit patent grant, commercially compatible, ideal for libraries and client apps. |
-| `pergamon-server` (Axum sync server) | **AGPL-3.0** | Prevents a hosted sync fork from becoming a closed SaaS while keeping the protocol open. |
+| `kento-core`, CLI, TUI, WASM bindings, iOS bindings, Obsidian plugin, docs, tests | **Apache-2.0** | Contributor-friendly, explicit patent grant, commercially compatible, ideal for libraries and client apps. |
+| `kento-server` (Axum sync server) | **AGPL-3.0** | Prevents a hosted sync fork from becoming a closed SaaS while keeping the protocol open. |
 | Protocol docs / export specs | **Apache-2.0** | Encourages ecosystem adapters and importer/exporter tooling. |
 
-**Why this split is right for pergamon:**
+**Why this split is right for kento:**
 
-- pergamon’s real moat should be **product quality and trust**, not a hostile license on the client. **[Validated]**
+- kento’s real moat should be **product quality and trust**, not a hostile license on the client. **[Validated]**
 - The only part with real “service capture” risk is the **networked sync server**; AGPL is a precise response to that risk. **[Validated]**
 - Apache-2.0 keeps the core reusable for side tools, experiments, and integrations, including future importer tooling. **[Validated]**
-- This matches kafkade’s existing architecture philosophy and avoids introducing a new legal model just for pergamon. **[Validated]**
+- This matches kafkade’s existing architecture philosophy and avoids introducing a new legal model just for kento. **[Validated]**
 
 **Guardrail:** keep the server boundary clean. Do not move AGPL-only code into shared crates that the CLI, iOS, or web clients need. If a crate is shared, it should remain Apache-2.0. **[Validated]**
 
@@ -2695,14 +2695,14 @@ Core components:
 - **`CONTRIBUTING.md`.**  
   Include:
   - workspace layout and crate boundaries
-  - zero-I/O rule for `pergamon-core`
+  - zero-I/O rule for `kento-core`
   - test/lint commands
   - fixture-driven importer expectations
   - licensing guidance for server vs non-server code  
   **[Validated]**
 
 - **`CODE_OF_CONDUCT.md` + `SECURITY.md`.**  
-  Use Contributor Covenant and a clear security disclosure path. Security matters more than average because pergamon will store sensitive reading and annotation history. **[Validated]**
+  Use Contributor Covenant and a clear security disclosure path. Security matters more than average because kento will store sensitive reading and annotation history. **[Validated]**
 
 - **ADR workflow.**  
   Any change to sync, item identity, storage schema, Obsidian contract, or cross-platform boundaries should go through an ADR. This is especially important for a solo developer project that wants outside help without architecture drift. **[Validated]**
@@ -2730,14 +2730,14 @@ Core components:
 | Premium feature lockouts | Artificial monetization | Reject. It undermines the project’s trust story. |
 | Ads / data monetization | Misaligned | Reject entirely. |
 
-**Why this model fits pergamon:**
+**Why this model fits kento:**
 
 - The core promise is **ownership**. A hard SaaS paywall would contradict that from day one. **[Validated]**
 - Managed sync is a legitimate paid convenience because it saves users time without taking their data hostage. **[Validated]**
 - Sponsors create a sustainability layer before the product needs support operations. **[Validated]**
 - Self-hosting must remain first-class. If managed sync exists, export and self-host must stay excellent. **[Validated]**
 
-**Commercial stance:** pergamon should be **open-source software with optional hosting**, not an “open core” feature maze. **[Validated]**
+**Commercial stance:** kento should be **open-source software with optional hosting**, not an “open core” feature maze. **[Validated]**
 
 ---
 
@@ -2747,7 +2747,7 @@ Core components:
 
 | Component | Recommendation | Why this is the right call |
 |---|---|---|
-| **Core domain** | Rust workspace with **zero-I/O `pergamon-core`** | Keeps parsing, identity, retention logic, and conflict rules testable and portable to CLI, web, and iOS. **[Validated]** |
+| **Core domain** | Rust workspace with **zero-I/O `kento-core`** | Keeps parsing, identity, retention logic, and conflict rules testable and portable to CLI, web, and iOS. **[Validated]** |
 | **CLI** | `clap v4` | Best-in-class argument model, completions, manpage support, and consistency with kafkade project DNA. **[Validated]** |
 | **TUI** | `ratatui` + `crossterm` | Mature Rust terminal UI stack; enough control for inbox, reader, review queue, and search flows. **[Validated]** |
 | **Long-form text rendering** | `termimad` | Best balance of readable markdown-ish rendering inside a terminal without inventing a custom renderer too early. **[Validation Required]** |
@@ -2771,15 +2771,15 @@ Core components:
 
 #### Feed parsing: **`feed-rs`**  
 
-This is the correct choice for pergamon because the first problem to solve is *trustworthy normalized ingestion*, not squeezing out exotic parser edge cases via a custom implementation. `feed-rs` gets you to “real feeds work” quickly and keeps the complexity in `pergamon-core` where it belongs. **[Validated]**
+This is the correct choice for kento because the first problem to solve is *trustworthy normalized ingestion*, not squeezing out exotic parser edge cases via a custom implementation. `feed-rs` gets you to “real feeds work” quickly and keeps the complexity in `kento-core` where it belongs. **[Validated]**
 
 #### Reader extraction: **`readability` crate**  
 
-This is the right default because pergamon needs reader mode early to be credible as a Reader/Pocket replacement. The risk is not correctness; it is **quality variance** on ugly pages, newsletters, and JS-heavy sites. The product answer is not “build our own extractor”; it is “use `readability`, then fall back cleanly to original content when extraction is bad.” **[Validation Required]**
+This is the right default because kento needs reader mode early to be credible as a Reader/Pocket replacement. The risk is not correctness; it is **quality variance** on ugly pages, newsletters, and JS-heavy sites. The product answer is not “build our own extractor”; it is “use `readability`, then fall back cleanly to original content when extraction is bad.” **[Validation Required]**
 
 #### Spaced repetition: **FSRS**  
 
-If pergamon is going to replace Readwise’s resurfacing loop, it should not settle for a simplistic scheduler. FSRS gives pergamon a modern retention engine and future-proofs review data instead of locking the product into a weak heuristic. **[Validated]**
+If kento is going to replace Readwise’s resurfacing loop, it should not settle for a simplistic scheduler. FSRS gives kento a modern retention engine and future-proofs review data instead of locking the product into a weak heuristic. **[Validated]**
 
 #### HTML sanitization: **`ammonia`**  
 
@@ -2810,7 +2810,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 | Sanitization fidelity | `ammonia` removes unsafe markup without destroying readability | code blocks, lists, links, and images survive in 90%+ of extraction fixtures | 🟢 | **[Validation Required]** |
 | Terminal reading UX | `termimad` + `ratatui` are pleasant for long-form reading | 10-minute reading session is comfortable in 100x30 and 140x40 terminals | 🟡 | **[Validation Required]** |
 | Search performance | SQLite + FTS5 can carry the corpus | <100 ms query latency on 100k items / 1M highlight rows on a laptop | 🟢 | **[Validated]** |
-| FSRS integration | Review queue semantics fit pergamon highlights | create/review/reschedule loop works deterministically across 1k test cards | 🟢 | **[Validated]** |
+| FSRS integration | Review queue semantics fit kento highlights | create/review/reschedule loop works deterministically across 1k test cards | 🟢 | **[Validated]** |
 | WASM footprint | Web build stays reasonable | core WASM bundle <2 MB compressed for first web feature slice | 🔴 | **[Validation Required]** |
 | UniFFI bridge | Shared Rust core is viable on iOS | demo SwiftUI app can list/search/open locally stored items via UniFFI | 🟡 | **[Validation Required]** |
 | Obsidian export contract | export format is stable enough for a plugin | exported Markdown + JSON index re-import cleanly into a sample vault | 🟡 | **[Validation Required]** |
@@ -2831,7 +2831,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Deliverables**
 
-1. Cargo workspace with `pergamon-core`, `pergamon-cli`, and storage crate boundaries. **[Validated]**
+1. Cargo workspace with `kento-core`, `kento-cli`, and storage crate boundaries. **[Validated]**
 2. Feed subscription + fetch pipeline using `feed-rs`, ETag, and Last-Modified support. **[Validated]**
 3. SQLite schema + FTS5 index for items, feeds, read state, and extracted content. **[Validated]**
 4. TUI inbox + basic article reader using `ratatui` + `termimad`. **[Validation Required]**
@@ -2839,9 +2839,9 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Acceptance criteria for top 3**
 
-- `pergamon feed add <url>` followed by `pergamon sync` ingests 10 representative feeds with stable item identity.  
-- `pergamon list` can display and filter a 1,000-item corpus with no visible lag.  
-- `pergamon open <item>` renders readable extracted content on a representative test corpus with acceptable fidelity.  
+- `kento feed add <url>` followed by `kento sync` ingests 10 representative feeds with stable item identity.  
+- `kento list` can display and filter a 1,000-item corpus with no visible lag.  
+- `kento open <item>` renders readable extracted content on a representative test corpus with acceptable fidelity.  
 
 **Dependencies**
 
@@ -2870,13 +2870,13 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 ### Phase 1: Minimum Usable Reader (MVP) ✅
 
 **Theme:** *“I can replace my daily reading stack.”*  
-**Goal:** ship a credible local-first replacement for core RSS reading plus basic read-later and bookmark capture. This is the first phase where pergamon must become part of the maintainer’s daily routine. **[Validated]**
+**Goal:** ship a credible local-first replacement for core RSS reading plus basic read-later and bookmark capture. This is the first phase where kento must become part of the maintainer’s daily routine. **[Validated]**
 
 **Deliverables**
 
 1. OPML import, feed folders, source muting, and bulk feed management. **[Validated]**
 2. Reader TUI with unread/star/archive/save-later flows and keyboard-first triage. **[Validated]**
-3. `pergamon save <url>` for manual bookmark/read-later capture with extraction and dedupe. **[Validated]**
+3. `kento save <url>` for manual bookmark/read-later capture with extraction and dedupe. **[Validated]**
 4. Full-text search across title, source, tags, and extracted text. **[Validated]**
 5. Encrypted/local backup export and restore flow. **[Validated]**
 
@@ -2884,7 +2884,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 - Importing a 100-feed OPML file preserves titles and URLs with >95% fidelity and completes in one obvious flow.  
 - A user can process 500 unread items in the TUI without needing the mouse or leaving the keyboard.  
-- `pergamon save https://example.com/article` dedupes canonical duplicates and stores title, domain, excerpt, and extracted text.  
+- `kento save https://example.com/article` dedupes canonical duplicates and stores title, domain, excerpt, and extracted text.  
 
 **Dependencies**
 
@@ -2914,12 +2914,12 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 ### Phase 2: Bookmark Manager (Raindrop Replacement) ✅
 
 **Theme:** *“Everything I save lands in one organized library.”*  
-**Goal:** turn pergamon from “reader with save support” into a real bookmark manager that can absorb a Raindrop or Pinboard export and stay pleasant to organize over time. **[Validated]**
+**Goal:** turn kento from “reader with save support” into a real bookmark manager that can absorb a Raindrop or Pinboard export and stay pleasant to organize over time. **[Validated]**
 
 **Deliverables**
 
 1. Collections, tags, archive semantics, and bulk refile actions for saved links. **[Validated]**
-2. Import/export for Netscape bookmarks, Raindrop export, and pergamon backup. **[Validation Required]**
+2. Import/export for Netscape bookmarks, Raindrop export, and kento backup. **[Validation Required]**
 3. Metadata enrichment: Open Graph fields, content type, author, favicon, and domain normalization. **[Validated]**
 4. Duplicate detection and merge suggestions across imported libraries. **[Validation Required]**
 5. Link health checks and “dead link” detection as a maintenance tool. **[Validation Required]**
@@ -2958,21 +2958,21 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 ### Phase 3: Knowledge Retention (Highlights, FSRS, Kindle, Readwise Import) ✅
 
 **Theme:** *“Saved things become remembered things.”*  
-**Goal:** add the retention loop that turns pergamon from archive to personal learning system: highlights, notes, resurfacing, and migration paths from Readwise/Kindle workflows. **[Validated]**
+**Goal:** add the retention loop that turns kento from archive to personal learning system: highlights, notes, resurfacing, and migration paths from Readwise/Kindle workflows. **[Validated]**
 
 **Deliverables**
 
 1. Unified highlight and note model across reader selections, imported clippings, and imported exports. **[Implemented]**
 2. Review queue and spaced repetition scheduling using FSRS. **[Implemented]**
 3. Kindle **My Clippings** import and Readwise export import. **[Implemented]**
-4. Inline highlighting inside pergamon's reader flows. **[Implemented]**
+4. Inline highlighting inside kento's reader flows. **[Implemented]**
 5. Retention stats: due count, review completion, resurfaced highlights, source breakdown. **[Implemented]**
 
 **Acceptance criteria for top 3**
 
 - Importing 10,000 highlights preserves source, author/title context, original text, and timestamps for supported formats.  
-- `pergamon review` produces deterministic due counts and FSRS rescheduling for the same test history on every platform.  
-- Highlights created inside pergamon appear in the review queue and export cleanly to Markdown/JSON.  
+- `kento review` produces deterministic due counts and FSRS rescheduling for the same test history on every platform.  
+- Highlights created inside kento appear in the review queue and export cleanly to Markdown/JSON.  
 
 **Dependencies**
 
@@ -3001,12 +3001,12 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 ### Phase 4: Obsidian & Polish ✅
 
-**Theme:** *“pergamon becomes my ingestion engine.”*  
-**Goal:** connect pergamon cleanly to Obsidian, add rule-based organization, and polish the product enough that it feels like a stable daily system instead of a powerful prototype. **[Validated]**
+**Theme:** *“kento becomes my ingestion engine.”*  
+**Goal:** connect kento cleanly to Obsidian, add rule-based organization, and polish the product enough that it feels like a stable daily system instead of a powerful prototype. **[Validated]**
 
 **Deliverables**
 
-1. Official Obsidian plugin for browsing pergamon items, inserting references, and importing highlights into notes. **[Validation Required]**
+1. Official Obsidian plugin for browsing kento items, inserting references, and importing highlights into notes. **[Validation Required]**
 2. Stable Markdown/JSON export contracts with frontmatter, slugs, backlinks, and provenance. **[Validated]**
 3. Smart collections and saved searches driven by a query/rule DSL. **[Validated]**
 4. Content rules for auto-tagging, auto-archiving, muting, and source-based triage. **[Validated]**
@@ -3014,7 +3014,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Acceptance criteria for top 3**
 
-- An Obsidian user can insert a pergamon item or highlight into a note with stable metadata and source links.  
+- An Obsidian user can insert a kento item or highlight into a note with stable metadata and source links.  
 - Smart collections recompute deterministically and match the same results in CLI, TUI, and exports.  
 - Content rules can auto-tag/archive new items based on source, domain, title, or feed without manual intervention.  
 
@@ -3026,7 +3026,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Risks**
 
-- Plugin scope creep turns pergamon into a note editor. **Mitigation:** keep the plugin thin and file-oriented. **[Validated]**
+- Plugin scope creep turns kento into a note editor. **Mitigation:** keep the plugin thin and file-oriented. **[Validated]**
 - Bidirectional sync temptation creates conflict hell. **Mitigation:** start with export/insert flows, not shared editing. **[Validated]**
 
 **Cut line**
@@ -3046,7 +3046,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 ### Phase 5: Web Interface (Axum + Web UI + Docker) ✅
 
 **Theme:** *“The library is available anywhere with a browser.”*  
-**Goal:** ship a deployable web interface for browsing, reading, searching, and organizing the pergamon library without abandoning the Rust core or the local-first philosophy. **[Validation Required]**
+**Goal:** ship a deployable web interface for browsing, reading, searching, and organizing the kento library without abandoning the Rust core or the local-first philosophy. **[Validation Required]**
 
 **Deliverables**
 
@@ -3058,7 +3058,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Acceptance criteria for top 3**
 
-- A self-hosted user can run pergamon web with Docker in under 10 minutes from documented setup.  
+- A self-hosted user can run kento web with Docker in under 10 minutes from documented setup.  
 - Search and navigation remain responsive on a 50k-item library in normal desktop browsers.  
 - Items created or modified on the web obey the same schema, dedupe rules, and export shape as CLI/TUI flows.  
 
@@ -3104,7 +3104,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 **Acceptance criteria for top 3**
 
 - Shared Rust logic compiles into an XCFramework and is consumed from Swift without manual unsafe glue.  
-- A user can save a page from the iOS share sheet into pergamon in under five seconds.  
+- A user can save a page from the iOS share sheet into kento in under five seconds.  
 - Reader mode, search, and review queue work offline after initial sync/import.  
 
 **Dependencies**
@@ -3181,7 +3181,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 ### Phase 8: Moonshots (AI, Email Newsletter, Browser Extension, Cross-App) ⛔
 
 **Theme:** *“Make the corpus work for me.”*  
-**Goal:** only after the core system is stable, add high-upside convenience features that compound the value of the archive without changing pergamon’s product identity. **[Validation Required]**
+**Goal:** only after the core system is stable, add high-upside convenience features that compound the value of the archive without changing kento’s product identity. **[Validation Required]**
 
 **Deliverables**
 
@@ -3193,7 +3193,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 **Acceptance criteria for top 3**
 
-- The browser extension can capture page URL, title, selection, and tags into pergamon in one action.  
+- The browser extension can capture page URL, title, selection, and tags into kento in one action.  
 - AI features are disabled by default or strictly privacy-bounded; no plaintext leaves the user’s device without explicit opt-in.  
 - Weekly digests are useful enough to keep users in the product loop without feeling like a growth hack.  
 
@@ -3238,7 +3238,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 | 7 | UniFFI sample app | iOS path is technically open | sample SwiftUI view lists and opens items from Rust bindings | 🟢 | **[Validated]** (spike #29; see `docs/spikes/uniffi-ios-findings.md`) |
 | 8 | Obsidian export loop | plugin scope can stay thin | sample export inserts cleanly into a test vault with stable links | 🟡 | **[Validation Required]** |
 
-**Rule:** do not start broad UI work until spikes 1–4 are green. pergamon’s first job is trustworthy ingestion and readable output. **[Validated]**
+**Rule:** do not start broad UI work until spikes 1–4 are green. kento’s first job is trustworthy ingestion and readable output. **[Validated]**
 
 ### 14.2 First 10 Epics
 
@@ -3251,9 +3251,9 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 | 5 | TUI inbox and article reader | list/filter/open/read/archive/star works keyboard-first | L | Epics 2–4 | 🟡 |
 | 6 | Search and filter layer | FTS5 search, source filters, unread/starred filters all work consistently | M | Epics 2–5 | 🟢 |
 | 7 | OPML import + backup export | import feed sets and produce restoreable backups | M | Epics 2–3 | 🟢 |
-| 8 | URL save / bookmark capture | `pergamon save` ingests a URL with dedupe and metadata extraction | M | Epics 2, 4, 6 | 🟡 |
+| 8 | URL save / bookmark capture | `kento save` ingests a URL with dedupe and metadata extraction | M | Epics 2, 4, 6 | 🟡 |
 | 9 | Collections, tags, and bulk actions | organize saved items and feeds efficiently in the TUI | M | Epics 5–8 | 🟡 |
-| 10 | Fixture corpus + dogfood migration | real exports/feeds captured; maintainer can use pergamon daily for primary feeds | M | Epics 3–9 | 🟢 |
+| 10 | Fixture corpus + dogfood migration | real exports/feeds captured; maintainer can use kento daily for primary feeds | M | Epics 3–9 | 🟢 |
 
 **Priority order:** 1 → 2 → 3 → 4 → 5 is the real MVP chain. Epics 7–10 can overlap once the schema and basic reader exist. **[Validated]**
 
@@ -3261,7 +3261,7 @@ Predictable, portable, well-maintained, and aligned with the rest of the Rust ec
 
 | Task | Priority | Why it matters | Status |
 |---|---|---|---|
-| Validate crates.io / GitHub namespace availability for `pergamon` | P0 | Name lock should happen early | **[Validation Required]** |
+| Validate crates.io / GitHub namespace availability for `kento` | P0 | Name lock should happen early | **[Validation Required]** |
 | Build a representative feed corpus (blogs, news, newsletters, podcasts, mixed encodings) | P0 | Prevent parser optimism | **[Validated]** |
 | Test `readability` on real “bad pages” | P0 | Reader quality is a make-or-break wedge | **[Validation Required]** |
 | Verify Netscape bookmark, Raindrop export, and Pinboard export field fidelity | P0 | Bookmark replacement credibility depends on this | **[Validation Required]** |
@@ -3303,7 +3303,7 @@ Phase 0: First Feed
 Phase 1: Minimum Usable Reader
   ├─ OPML import
   ├─ Inbox / reader triage
-  ├─ pergamon save <url>
+  ├─ kento save <url>
   ├─ Search / filters
   └─ Backup export
           │
@@ -3354,7 +3354,7 @@ Phase 8: Moonshots
 **Phase 0 → Phase 1 → Phase 2 → Phase 3 → Phase 4 → (Phase 5 and Phase 6 in parallel) → Phase 7**. **[Validated]**
 
 **Why that path matters:**  
-If pergamon cannot first win **single-device daily use**, sync and platform work become expensive ways to move an unproven product around. The product should be undeniably useful on one machine before it becomes available on every machine. **[Validated]**
+If kento cannot first win **single-device daily use**, sync and platform work become expensive ways to move an unproven product around. The product should be undeniably useful on one machine before it becomes available on every machine. **[Validated]**
 
 **Parallelizable work**
 
@@ -3382,7 +3382,7 @@ These can move alongside the main path without destabilizing it. **[Validated]**
 | Sync correctness | typed merge policies and encrypted multi-device state | local-only and manual export/import until sync is mature | delayed multi-device adoption | **Delay sync rather than ship data loss.** **[Validated]** |
 | AI integration | privacy-bounded on-device / BYO-model assist | defer AI entirely | less hype, more focus | **Defer unless it clearly compounds the owned corpus.** **[Validated]** |
 
-**Decision:** pergamon should systematically choose **boring, trustworthy compromises** over impressive-but-fragile ones. Every compromise above preserves the product’s core story: owned library, durable exports, readable content, and no surprise lock-in. **[Validated]**
+**Decision:** kento should systematically choose **boring, trustworthy compromises** over impressive-but-fragile ones. Every compromise above preserves the product’s core story: owned library, durable exports, readable content, and no surprise lock-in. **[Validated]**
 
 ---
 
@@ -3429,8 +3429,8 @@ rejected by the owner for sounding like other words. kento has unrelated App Sto
 
 | Metric | Target | Why it matters | Status |
 |---|---|---|---|
-| Maintainer fully migrates primary feeds into pergamon | by end of Phase 1 | Dogfooding is the strongest early validation | **[Validated]** |
-| Maintainer uses `pergamon` daily for 14 consecutive days | Phase 1 gate | Replaces aspirational roadmap progress with actual behavior | **[Validated]** |
+| Maintainer fully migrates primary feeds into kento | by end of Phase 1 | Dogfooding is the strongest early validation | **[Validated]** |
+| Maintainer uses `kento` daily for 14 consecutive days | Phase 1 gate | Replaces aspirational roadmap progress with actual behavior | **[Validated]** |
 | 100+ GitHub stars | by Phase 4 | Awareness signal, not vanity goal | **[Validation Required]** |
 | 1,000+ release downloads | by Phase 5 | Indicates real curiosity beyond the maintainer circle | **[Validation Required]** |
 | 25+ active Obsidian plugin users | by Phase 4/5 | Confirms the ingestion-to-notes boundary is valuable | **[Validation Required]** |
@@ -3472,12 +3472,12 @@ If the answer is no, vanity metrics do not matter. **[Validated]**
 | 2 | **Reader extraction quality is not good enough to displace incumbent readers** | Medium | High | Treat extraction as a gate in Phase 0; keep strong fallback behavior; collect a real fixture corpus early. **[Validation Required]** |
 | 3 | **Bookmark and import fidelity are too weak to justify migration pain** | Medium | High | Preserve provenance, build dry-run previews, and test against real OPML/bookmark/Readwise exports. **[Validated]** |
 | 4 | **Sync arrives too early and consumes the roadmap** | High | Critical | Make single-device value the gating criterion; do not start Phase 7 before daily use is proven across one-device flows. **[Validated]** |
-| 5 | **Obsidian integration turns into a second product and destabilizes the source of truth** | Medium | High | Keep the plugin thin and export-oriented; pergamon remains the canonical ingestion store. **[Validated]** |
-| 6 | **Web/iOS shells force bad compromises in `pergamon-core`** | Medium | High | Protect the zero-I/O boundary and stable domain API; let shell UX differ before the model diverges. **[Validated]** |
+| 5 | **Obsidian integration turns into a second product and destabilizes the source of truth** | Medium | High | Keep the plugin thin and export-oriented; kento remains the canonical ingestion store. **[Validated]** |
+| 6 | **Web/iOS shells force bad compromises in `kento-core`** | Medium | High | Protect the zero-I/O boundary and stable domain API; let shell UX differ before the model diverges. **[Validated]** |
 | 7 | **Open-source sustainability is weaker than expected** | Medium | Medium | Start with GitHub Sponsors; only add managed sync when support burden is justified; keep self-host and export strong. **[Validated]** |
 | 8 | **AI/browser-extension moonshots distract from the trust-based wedge** | High | Medium | Keep Phase 8 explicitly deferred; no AI feature ships if it weakens the privacy/ownership story. **[Validated]** |
 
-**Meta-risk:** the biggest threat is not technical impossibility; it is **loss of discipline**. pergamon is feasible if it behaves like a sharp product with a strong sequence, not like a category manifesto trying to ship in one release. **[Validated]**
+**Meta-risk:** the biggest threat is not technical impossibility; it is **loss of discipline**. kento is feasible if it behaves like a sharp product with a strong sequence, not like a category manifesto trying to ship in one release. **[Validated]**
 
 ---
 
@@ -3487,7 +3487,7 @@ If the answer is no, vanity metrics do not matter. **[Validated]**
 
 | # | Decision | Recommendation | Why | Status |
 |---|---|---|---|---|
-| 1 | Core architecture boundary | **Zero-I/O `pergamon-core`; all HTTP/filesystem/platform I/O in adapters** | Preserves testability, WASM viability, and clean cross-platform reuse | **Decided [Validated]** |
+| 1 | Core architecture boundary | **Zero-I/O `kento-core`; all HTTP/filesystem/platform I/O in adapters** | Preserves testability, WASM viability, and clean cross-platform reuse | **Decided [Validated]** |
 | 2 | Canonical local store | **SQLite + FTS5** | Best fit for local-first, portable search-heavy workloads | **Decided [Validated]** |
 | 3 | Feed parsing library | **`feed-rs`** | Fastest path to reliable normalized ingestion | **Decided [Validated]** |
 | 4 | Reader extraction pipeline | **`readability` + raw-source fallback** | Good enough to ship quickly without custom extraction debt | **Decided [Validation Required]** |
@@ -3496,18 +3496,18 @@ If the answer is no, vanity metrics do not matter. **[Validated]**
 | 7 | Bookmark identity model | **raw URL + canonical URL + provenance metadata** | Enables safe dedupe without destructive merges | **Decided [Validated]** |
 | 8 | Highlight data model | **source-agnostic highlight/note schema linked to canonical items** | Avoids per-source fragmentation later | **Decided [Validated]** |
 | 9 | Review scheduler | **FSRS** | Modern retention model; better than inventing a custom heuristic | **Decided [Validated]** |
-| 10 | Obsidian integration style | **export/plugin-first, not vault-as-source-of-truth** | Keeps pergamon as ingestion engine and avoids sync chaos | **Decided [Validated]** |
+| 10 | Obsidian integration style | **export/plugin-first, not vault-as-source-of-truth** | Keeps kento as ingestion engine and avoids sync chaos | **Decided [Validated]** |
 | 11 | Web app architecture | **Axum server + server-rendered HTML (Askama) + HTMX** | Maximizes Rust reuse and deployment simplicity for a solo-developer self-hosted app (ADR-016) | **Decided [Validated]** |
 | 12 | iOS architecture | **SwiftUI consuming Rust via UniFFI** | Best blend of native UX and shared business logic | **Decided [Validated]** |
 | 13 | Sync protocol | **encrypted blobs/events with typed merge policies; server never sees plaintext** | Matches local-first trust model while enabling optional hosting | **Deferred to Phase 7 [Validation Required]** |
 | 14 | License / commercialization model | **Apache-2.0 for app/core, AGPL-3.0 for server, Sponsors + optional managed sync** | Maximizes openness while protecting the hosted server boundary | **Decided [Validated]** |
-| 15 | Product and binary name | **pergamon** | Precise meaning, terminal-friendly, portfolio-fit inside kafkade | **Decided [Validated]** |
+| 15 | Product and binary name | **kento** | Precise meaning, terminal-friendly, portfolio-fit inside kafkade | **Decided [Validated]** |
 
 **Open questions that still deserve explicit validation**
 
-- Is `readability` strong enough on the actual corpus pergamon users will save? **[Validation Required]**
+- Is `readability` strong enough on the actual corpus kento users will save? **[Validation Required]**
 - ~~Does the web shell need more TypeScript than planned, or can the Rust/WASM boundary stay thin?~~ Resolved by ADR-016: no TypeScript, no client-side WASM in Phase 5. Server-rendered HTML + HTMX. **[Validated]**
 - Can the iOS share extension ingest enough metadata to feel magical without building a background service? **[Validation Required]**
 - How aggressive should sync auto-merge be for tags, notes, and read state before the product starts surprising users? **[Validation Required]**
 
-**Closing decision:** pergamon should be built as a **disciplined local-first ingestion system**, not as a generalized PKM platform or a feature race against every incumbent at once. That is the roadmap’s core strategic choice. **[Validated]**
+**Closing decision:** kento should be built as a **disciplined local-first ingestion system**, not as a generalized PKM platform or a feature race against every incumbent at once. That is the roadmap’s core strategic choice. **[Validated]**

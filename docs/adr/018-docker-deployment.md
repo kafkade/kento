@@ -6,9 +6,9 @@
 
 ## Context
 
-ADR-016 decided that the Phase 5 web interface is an Axum server (`pergamon-web`) that renders HTML with HTMX, compiles templates and assets into a single binary, and requires no frontend build pipeline. ADR-017 decided that the web app uses a single owner password with Argon2id hashing, server-side sessions in SQLite, and runs plain HTTP behind a reverse proxy for TLS.
+ADR-016 decided that the Phase 5 web interface is an Axum server (`kento-web`) that renders HTML with HTMX, compiles templates and assets into a single binary, and requires no frontend build pipeline. ADR-017 decided that the web app uses a single owner password with Argon2id hashing, server-side sessions in SQLite, and runs plain HTTP behind a reverse proxy for TLS.
 
-The Phase 5 acceptance criterion requires: "A self-hosted user can run pergamon web with Docker in under 10 minutes from documented setup."
+The Phase 5 acceptance criterion requires: "A self-hosted user can run kento web with Docker in under 10 minutes from documented setup."
 
 This ADR defines how Docker packaging, data persistence, configuration, and server lifecycle work to meet that goal.
 
@@ -25,7 +25,7 @@ Key constraints:
 
 The Docker image uses a two-stage build:
 
-1. **Builder stage** (`rust:<version>-bookworm`): Compiles the `pergamon-web` binary in release mode. The Rust version matches the workspace's `rust-toolchain.toml` pin.
+1. **Builder stage** (`rust:<version>-bookworm`): Compiles the `kento-web` binary in release mode. The Rust version matches the workspace's `rust-toolchain.toml` pin.
 2. **Runtime stage** (`debian:bookworm-slim`): Contains only the compiled binary and minimal runtime dependencies.
 
 Runtime packages required:
@@ -41,9 +41,9 @@ Build cache optimization:
 
 ### Container user: non-root
 
-The official image runs as an unprivileged `pergamon` user (UID 1000, GID 1000). The data directory is created and owned by this user during the image build.
+The official image runs as an unprivileged `kento` user (UID 1000, GID 1000). The data directory is created and owned by this user during the image build.
 
-Running as non-root reduces the blast radius if the web application is compromised. This is important because `pergamon-web` is a network-facing service that renders personal content.
+Running as non-root reduces the blast radius if the web application is compromised. This is important because `kento-web` is a network-facing service that renders personal content.
 
 For bind-mounted host directories, the host directory must be writable by UID 1000, or the container must be started with a matching `--user` flag.
 
@@ -53,9 +53,9 @@ All persistent state lives under a single `/data` directory:
 
 ```text
 /data/
-├── pergamon.db          SQLite database (content, sessions, config)
-├── pergamon.db-wal      SQLite WAL file (present when using WAL mode)
-├── pergamon.db-shm      SQLite shared-memory file (present when using WAL mode)
+├── kento.db             SQLite database (content, sessions, config)
+├── kento.db-wal         SQLite WAL file (present when using WAL mode)
+├── kento.db-shm         SQLite shared-memory file (present when using WAL mode)
 └── exports/             Backup export staging area
 ```
 
@@ -68,13 +68,13 @@ The web server enables SQLite WAL (Write-Ahead Logging) mode on startup. WAL pro
 - Concurrent readers do not block the writer, and the writer does not block readers. This matters because the web server handles multiple simultaneous HTTP requests.
 - Better write performance for the typical append-heavy workload (saving articles, logging reviews).
 
-WAL mode creates two sidecar files (`pergamon.db-wal` and `pergamon.db-shm`) alongside the main database file. These are part of the live database state.
+WAL mode creates two sidecar files (`kento.db-wal` and `kento.db-shm`) alongside the main database file. These are part of the live database state.
 
 Backup implications:
 
-- **Application-level backup** (`export backup`) reads a consistent snapshot of the library and produces a self-contained ZIP. This is the recommended backup method while the container is running. The archive is a **plaintext ZIP of JSON that excludes all key material** (account root key, device keys), so store it securely; pass `--encrypt` (`PERGAMON_BACKUP_PASSPHRASE`) for an at-rest-encrypted archive, and use `device-key export-package` to wrap the account root key for full recovery.
+- **Application-level backup** (`export backup`) reads a consistent snapshot of the library and produces a self-contained ZIP. This is the recommended backup method while the container is running. The archive is a **plaintext ZIP of JSON that excludes all key material** (account root key, device keys), so store it securely; pass `--encrypt` (`KENTO_BACKUP_PASSPHRASE`) for an at-rest-encrypted archive, and use `device-key export-package` to wrap the account root key for full recovery.
 - **Volume-level backup** (copying `/data`) requires stopping the container first to ensure WAL is checkpointed and sidecar files are consistent.
-- **Copying only `pergamon.db` while the container is running is unsafe.** The WAL file may contain uncommitted data.
+- **Copying only `kento.db` while the container is running is unsafe.** The WAL file may contain uncommitted data.
 
 WAL mode requires a local filesystem. Network filesystem mounts (NFS, SMB/CIFS) are unsupported because they do not provide the locking guarantees SQLite requires.
 
@@ -86,16 +86,16 @@ Environment variables are the primary configuration mechanism for Docker deploym
 
 | Variable | Default | Description |
 |---|---|---|
-| `PERGAMON_BIND` | `0.0.0.0:3000` | Socket bind address |
-| `PERGAMON_DATA_DIR` | `/data` | Data directory for database and exports |
-| `PERGAMON_LOG_LEVEL` | `info` | Log level: error, warn, info, debug, trace |
-| `PERGAMON_LOG_FORMAT` | `json` | Log format: `json` (machine-readable) or `pretty` (human-readable) |
-| `PERGAMON_PASSWORD_HASH` | — | Pre-computed Argon2id hash for headless setup (ADR-017) |
-| `PERGAMON_TRUSTED_PROXIES` | — | CIDR ranges for trusted reverse proxies (ADR-017) |
-| `PERGAMON_COOKIE_SECURE` | `false` | Force `Secure` cookie flag (ADR-017) |
-| `PERGAMON_DISABLE_SETUP` | `false` | Refuse to start if no password is configured (ADR-017) |
+| `KENTO_BIND` | `0.0.0.0:3000` | Socket bind address |
+| `KENTO_DATA_DIR` | `/data` | Data directory for database and exports |
+| `KENTO_LOG_LEVEL` | `info` | Log level: error, warn, info, debug, trace |
+| `KENTO_LOG_FORMAT` | `json` | Log format: `json` (machine-readable) or `pretty` (human-readable) |
+| `KENTO_PASSWORD_HASH` | — | Pre-computed Argon2id hash for headless setup (ADR-017) |
+| `KENTO_TRUSTED_PROXIES` | — | CIDR ranges for trusted reverse proxies (ADR-017) |
+| `KENTO_COOKIE_SECURE` | `false` | Force `Secure` cookie flag (ADR-017) |
+| `KENTO_DISABLE_SETUP` | `false` | Refuse to start if no password is configured (ADR-017) |
 
-**Bind address reconciliation with ADR-017:** ADR-017 specifies that `pergamon-web` listens on `127.0.0.1:3000` by default. Inside a Docker container, binding to localhost makes the server unreachable from outside the container. The Docker image sets `PERGAMON_BIND=0.0.0.0:3000` as its default. Native (non-Docker) installations retain the `127.0.0.1:3000` default in the binary. The `PERGAMON_BIND` variable overrides both.
+**Bind address reconciliation with ADR-017:** ADR-017 specifies that `kento-web` listens on `127.0.0.1:3000` by default. Inside a Docker container, binding to localhost makes the server unreachable from outside the container. The Docker image sets `KENTO_BIND=0.0.0.0:3000` as its default. Native (non-Docker) installations retain the `127.0.0.1:3000` default in the binary. The `KENTO_BIND` variable overrides both.
 
 No configuration file is used for the server. Environment variables are the standard configuration interface for containerized applications and are sufficient for a single-container, single-user deployment.
 
@@ -127,19 +127,19 @@ This endpoint:
 - Verifies that the HTTP server is accepting requests and the database is accessible.
 - Does not expose sensitive configuration, user data, or internal state.
 
-The `pergamon-web` binary includes a `health-check` subcommand that performs an HTTP GET to the health endpoint using standard library networking. This avoids installing `curl` or `wget` in the minimal runtime image.
+The `kento-web` binary includes a `health-check` subcommand that performs an HTTP GET to the health endpoint using standard library networking. This avoids installing `curl` or `wget` in the minimal runtime image.
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-  CMD ["pergamon-web", "health-check", "--url", "http://127.0.0.1:3000/health"]
+  CMD ["kento-web", "health-check", "--url", "http://127.0.0.1:3000/health"]
 ```
 
 ### Logging: tracing with structured output
 
 Logging uses the `tracing` ecosystem with `tracing-subscriber`.
 
-- **JSON format** by default (`PERGAMON_LOG_FORMAT=json`). JSON logs are machine-parseable and integrate with log aggregation tools (Loki, ELK, CloudWatch).
-- **Pretty format** available for development and interactive debugging (`PERGAMON_LOG_FORMAT=pretty`).
+- **JSON format** by default (`KENTO_LOG_FORMAT=json`). JSON logs are machine-parseable and integrate with log aggregation tools (Loki, ELK, CloudWatch).
+- **Pretty format** available for development and interactive debugging (`KENTO_LOG_FORMAT=pretty`).
 - **Request logging** via `tower-http::trace`, logging method, path, status code, and latency for each request.
 - **Startup banner** logged at INFO level: version, bind address, data directory, setup status (configured or awaiting setup), and number of migrations applied.
 
@@ -147,7 +147,7 @@ Log output goes to stdout. Docker captures stdout as container logs, accessible 
 
 ### Database migrations on startup
 
-`pergamon-storage` runs embedded migrations automatically when `Database::open()` is called. The web server inherits this behavior.
+`kento-storage` runs embedded migrations automatically when `Database::open()` is called. The web server inherits this behavior.
 
 - Migrations are applied in order on every startup.
 - Already-applied migrations are skipped.
@@ -174,15 +174,15 @@ Two backup strategies are supported:
 
 **Application-level backup (recommended while running):**
 
-The `pergamon` CLI binary is included in the Docker image alongside `pergamon-web`. This avoids duplicating backup/restore logic in the web binary. The archive is a plaintext ZIP of JSON that excludes key material (see the WAL note above); use `export backup --encrypt` for an at-rest-encrypted archive and `device-key export-package` to wrap the account root key for full recovery.
+The `kento` CLI binary is included in the Docker image alongside `kento-web`. This avoids duplicating backup/restore logic in the web binary. The archive is a plaintext ZIP of JSON that excludes key material (see the WAL note above); use `export backup --encrypt` for an at-rest-encrypted archive and `device-key export-package` to wrap the account root key for full recovery.
 
 ```sh
 # Create a backup (use -o/--output for the destination)
-docker exec pergamon pergamon export backup --output /data/exports/backup.zip
+docker exec kento kento export backup --output /data/exports/backup.zip
 
 # Restore from backup (stop the web server first)
 docker compose stop
-docker exec pergamon pergamon import backup /data/exports/backup.zip
+docker exec kento kento import backup /data/exports/backup.zip
 docker compose start
 ```
 
@@ -190,7 +190,7 @@ docker compose start
 
 ```sh
 docker compose stop
-cp -a /var/lib/docker/volumes/pergamon-data/_data /backup/pergamon-$(date +%F)
+cp -a /var/lib/docker/volumes/kento-data/_data /backup/kento-$(date +%F)
 docker compose start
 ```
 
@@ -218,37 +218,37 @@ Versioned image tags (e.g., `0.7.0`, `0.7`, `0`) are the recommended production 
 
 ```yaml
 services:
-  pergamon:
-    image: ghcr.io/kafkade/pergamon-web:0.7
+  kento:
+    image: ghcr.io/kafkade/kento-web:0.7
     ports:
       - "3000:3000"
     volumes:
-      - pergamon-data:/data
+      - kento-data:/data
     environment:
-      PERGAMON_PASSWORD_HASH: ${PERGAMON_PASSWORD_HASH}
-      PERGAMON_LOG_LEVEL: info
+      KENTO_PASSWORD_HASH: ${KENTO_PASSWORD_HASH}
+      KENTO_LOG_LEVEL: info
     restart: unless-stopped
 
 volumes:
-  pergamon-data:
+  kento-data:
 ```
 
-The password hash is referenced via `${PERGAMON_PASSWORD_HASH}` from a `.env` file or shell environment. The `.env` file should not be committed to version control, as it contains the password hash.
+The password hash is referenced via `${KENTO_PASSWORD_HASH}` from a `.env` file or shell environment. The `.env` file should not be committed to version control, as it contains the password hash.
 
-For interactive setup (no pre-configured password), omit `PERGAMON_PASSWORD_HASH`. The server will start in setup mode and print a setup token to the logs (see ADR-017).
+For interactive setup (no pre-configured password), omit `KENTO_PASSWORD_HASH`. The server will start in setup mode and print a setup token to the logs (see ADR-017).
 
 ### Docker Compose with Caddy (TLS)
 
 ```yaml
 services:
-  pergamon:
-    image: ghcr.io/kafkade/pergamon-web:0.7
+  kento:
+    image: ghcr.io/kafkade/kento-web:0.7
     volumes:
-      - pergamon-data:/data
+      - kento-data:/data
     environment:
-      PERGAMON_PASSWORD_HASH: ${PERGAMON_PASSWORD_HASH}
-      PERGAMON_TRUSTED_PROXIES: "172.16.0.0/12"
-      PERGAMON_COOKIE_SECURE: "true"
+      KENTO_PASSWORD_HASH: ${KENTO_PASSWORD_HASH}
+      KENTO_TRUSTED_PROXIES: "172.16.0.0/12"
+      KENTO_COOKIE_SECURE: "true"
     restart: unless-stopped
 
   caddy:
@@ -262,15 +262,15 @@ services:
     restart: unless-stopped
 
 volumes:
-  pergamon-data:
+  kento-data:
   caddy-data:
 ```
 
 With `Caddyfile`:
 
 ```text
-pergamon.example.com {
-    reverse_proxy pergamon:3000
+kento.example.com {
+    reverse_proxy kento:3000
 }
 ```
 
@@ -287,7 +287,7 @@ LICENSE
 
 ### Image registry
 
-Official images, if published, will use GitHub Container Registry under the repository owner's namespace: `ghcr.io/kafkade/pergamon-web`. Image signing and release automation are implementation details decided during CI setup, not in this ADR.
+Official images, if published, will use GitHub Container Registry under the repository owner's namespace: `ghcr.io/kafkade/kento-web`. Image signing and release automation are implementation details decided during CI setup, not in this ADR.
 
 ## Consequences
 
@@ -323,4 +323,4 @@ Official images, if published, will use GitHub Container Registry under the repo
 
 - **Built-in TLS in the application:** Rejected because TLS certificate management (renewal, ACME, storage) is complex and already well-solved by reverse proxies. Adding it to the application increases maintenance burden without meaningful benefit for the typical self-hosted deployment.
 
-- **Embedding backup/restore in the web binary:** Rejected in favor of including the existing CLI binary. The CLI already implements `export backup` and `import backup` with full test coverage. Duplicating this in `pergamon-web` would create maintenance burden and divergence risk.
+- **Embedding backup/restore in the web binary:** Rejected in favor of including the existing CLI binary. The CLI already implements `export backup` and `import backup` with full test coverage. Duplicating this in `kento-web` would create maintenance burden and divergence risk.

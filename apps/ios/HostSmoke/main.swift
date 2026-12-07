@@ -1,7 +1,7 @@
-// Host (macOS) smoke test for the pergamon UniFFI facade.
+// Host (macOS) smoke test for the kento UniFFI facade.
 //
 // Compiled and run by `scripts/smoke-macos.sh`. It links the macOS build of
-// `pergamon-uniffi` and exercises the generated Swift bindings end-to-end
+// `kento-uniffi` and exercises the generated Swift bindings end-to-end
 // (including the `Library` handle and the throwing `item(id:)` error path),
 // which is a fast inner-loop check that the FFI contract works before the
 // heavier iOS Simulator build. The file must be named `main.swift` so Swift
@@ -9,7 +9,7 @@
 
 import Foundation
 
-print("pergamon-core via UniFFI → version \(libraryVersion())")
+print("kento-core via UniFFI → version \(libraryVersion())")
 
 let library = Library()
 let items = library.items()
@@ -39,10 +39,10 @@ do {
         let arch = try library.archive(id: first.id)
         print("archive → status=\(arch.status) read=\(arch.readAtMillis != nil)")
     }
-    // Exercise the ADR-019 error mapping: malformed ids throw PergamonError.
+    // Exercise the ADR-019 error mapping: malformed ids throw KentoError.
     _ = try library.item(id: "not-a-uuid")
     print("item(bogus) → unexpectedly succeeded")
-} catch let error as PergamonError {
+} catch let error as KentoError {
     print("item(bogus) → threw \(error)")
 }
 

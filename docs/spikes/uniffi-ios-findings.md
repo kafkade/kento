@@ -6,7 +6,7 @@
 
 ## Verdict
 
-The iOS path is **technically open**. `pergamon-core` compiles to
+The iOS path is **technically open**. `kento-core` compiles to
 `aarch64-apple-ios` / `aarch64-apple-ios-sim`, UniFFI generates idiomatic Swift
 bindings with no hand-written `unsafe` glue, and a SwiftUI app links the static
 library and runs in the Simulator — listing and opening items that are built
@@ -14,14 +14,14 @@ entirely in Rust. Binary-size overhead is negligible (~0.5 MB stripped for the
 whole app). The two friction points are both one-time setup costs, documented
 below.
 
-![SwiftUI sample app listing items served by pergamon-core via UniFFI](uniffi-ios-app.png)
+![SwiftUI sample app listing items served by kento-core via UniFFI](uniffi-ios-app.png)
 
 ## What was built
 
 | Artifact | Path | Notes |
 |----------|------|-------|
-| UniFFI facade crate | `crates/pergamon-uniffi/` | Narrow Apple-facing surface over `pergamon-core` |
-| iOS build script | `scripts/build-ios.sh` | Rust → static libs → bindings → `PergamonFFI.xcframework` |
+| UniFFI facade crate | `crates/kento-uniffi/` | Narrow Apple-facing surface over `kento-core` |
+| iOS build script | `scripts/build-ios.sh` | Rust → static libs → bindings → `KentoFFI.xcframework` |
 | Host smoke test | `scripts/smoke-macos.sh` + `apps/ios/HostSmoke/main.swift` | Fast inner-loop binding check, no Xcode |
 | SwiftUI app | `apps/ios/` | xcodegen project + inbox list + detail (reader) views |
 
@@ -79,9 +79,9 @@ The facade owns these conversions so Swift never sees an awkward type:
    forbids `unsafe`, but UniFFI's generated FFI glue emits it. The facade crate
    therefore **cannot** use `[lints] workspace = true`; it declares its own
    `[lints]` table that allows `unsafe_code` while keeping the rest strict. This
-   is the right boundary anyway — `pergamon-core` keeps `forbid`, and only the
+   is the right boundary anyway — `kento-core` keeps `forbid`, and only the
    thin FFI crate relaxes it.
-2. **XCFramework module map naming.** UniFFI emits `pergamon_uniffiFFI.modulemap`,
+2. **XCFramework module map naming.** UniFFI emits `kento_uniffiFFI.modulemap`,
    but an XCFramework's Clang module must be named `module.modulemap`. The build
    script renames it when staging headers. (Captured once in `build-ios.sh`.)
 
@@ -105,9 +105,9 @@ Measured on Apple Silicon, `--release` (`lto = "thin"`, `strip = "symbols"`,
 
 | Artifact | Size |
 |----------|------|
-| `libpergamon_uniffi.a` (per arch, static archive) | ~46 MB |
-| `PergamonFFI.xcframework` (device + sim slices) | ~92 MB |
-| **App bundle** (`PergamonSpike.app`, Release, device) | **792 KB** |
+| `libkento_uniffi.a` (per arch, static archive) | ~46 MB |
+| `KentoFFI.xcframework` (device + sim slices) | ~92 MB |
+| **App bundle** (`KentoSpike.app`, Release, device) | **792 KB** |
 | App Mach-O binary (Swift + Rust core, linked) | 782 KB |
 | App Mach-O binary, stripped | **525 KB** |
 
@@ -130,7 +130,7 @@ and regenerated on demand.
 # Full path — build the iOS app:
 ./scripts/build-ios.sh
 cd apps/ios && xcodegen generate
-xcodebuild -project PergamonSpike.xcodeproj -scheme PergamonSpike \
+xcodebuild -project KentoSpike.xcodeproj -scheme KentoSpike \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
@@ -142,8 +142,8 @@ Rust 1.96 · uniffi 0.29.5 · Xcode 26.5 (iOS 26.5 SDK) · Swift 6.3 · xcodegen
 
 ## Recommendations
 
-- **Adopt this structure for Phase 6.** `crates/pergamon-uniffi` as the only
-  crate that relaxes the `unsafe` lint; `pergamon-core` stays zero-I/O and
+- **Adopt this structure for Phase 6.** `crates/kento-uniffi` as the only
+  crate that relaxes the `unsafe` lint; `kento-core` stays zero-I/O and
   `forbid`-clean. Matches the roadmap's planned layout.
 - **Write ADR-019** covering: proc-macro mode (no UDL), the `Uuid`/time mapping
   conventions, the `CoreError` → FFI error-enum mapping, and the object-handle

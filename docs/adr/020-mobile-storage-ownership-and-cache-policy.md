@@ -6,16 +6,16 @@
 
 ## Context
 
-Phase 6 delivers a native SwiftUI iPhone app that reuses `pergamon-core` through
+Phase 6 delivers a native SwiftUI iPhone app that reuses `kento-core` through
 UniFFI (epic #34). ADR-019 (#110) fixed the FFI boundary: Swift reaches the core
-only through the `pergamon-uniffi` facade, and a stateful `Library` handle wraps
+only through the `kento-uniffi` facade, and a stateful `Library` handle wraps
 the on-device SQLite store. What ADR-019 deliberately left open is *where that
 store physically lives on iOS and how it is managed under the platform's
 constraints*. This ADR decides that.
 
 The iOS app is not a single process. Alongside the main app it ships a **share
 extension** (#119) so a user can save a URL or selection from Safari without
-launching pergamon. On Apple platforms an app extension runs in its own process
+launching kento. On Apple platforms an app extension runs in its own process
 with its own sandbox; by default it cannot see the main app's container. Both
 processes must nonetheless read and write **one** canonical library — a URL
 saved from the share sheet has to appear in the app's inbox, and the app's
@@ -70,16 +70,16 @@ The on-device layout mirrors the desktop content-addressed scheme so the core's
 storage code is platform-agnostic:
 
 ```text
-<AppGroup>/Library/Application Support/pergamon/
-├── pergamon.db            # SQLite: metadata, extracted text, FTS5, annotations, cards
-├── pergamon.db-wal        # SQLite write-ahead log (transient)
-├── pergamon.db-shm        # SQLite shared-memory index (transient)
+<AppGroup>/Library/Application Support/kento/
+├── kento.db               # SQLite: metadata, extracted text, FTS5, annotations, cards
+├── kento.db-wal           # SQLite write-ahead log (transient)
+├── kento.db-shm           # SQLite shared-memory index (transient)
 └── blobs/                 # content-addressed raw assets, sharded by hash prefix
     └── ab/
         └── abcd…ef         # <sha256> raw HTML / PDF / MIME blob
 ```
 
-There is exactly one `pergamon.db` and one `blobs/` tree per install. The
+There is exactly one `kento.db` and one `blobs/` tree per install. The
 `Library/Application Support` placement (not `Documents`, not `Caches`) is
 deliberate and interacts with the backup policy in decision 4: it is
 app-managed, non-user-facing storage that the system does not purge arbitrarily,
@@ -124,7 +124,7 @@ the retention policy classes defined in ADR-006:
 Policy on device:
 
 - **The DB is never a cache.** Metadata, normalized/extracted text, annotations,
-  highlights, and review cards always stay in `pergamon.db` and are never
+  highlights, and review cards always stay in `kento.db` and are never
   evicted by cache management. Reading and reviewing therefore work offline even
   after every raw blob has been reclaimed.
 - **Raw blobs default to evictable.** Captured raw HTML and re-fetchable assets
@@ -148,7 +148,7 @@ Policy on device:
 
 The two data classes get opposite backup treatment:
 
-- **The SQLite database is backed up.** `pergamon.db` is small, precious, and
+- **The SQLite database is backed up.** `kento.db` is small, precious, and
   expensive to reconstruct (annotations and review scheduling cannot be
   re-derived from the network). It is **included** in iCloud / device backup.
 - **The blob cache is excluded from backup.** The `blobs/` directory is large and
@@ -156,9 +156,9 @@ The two data classes get opposite backup treatment:
   `URLResourceValues.isExcludedFromBackup = true` on the `blobs/` directory URL
   when the store is initialized. This keeps backups small and fast and avoids
   spending the user's iCloud quota on regenerable bytes.
-- **WAL sidecars are excluded.** `pergamon.db-wal` and `pergamon.db-shm` are
+- **WAL sidecars are excluded.** `kento.db-wal` and `kento.db-shm` are
   transient; they are excluded from backup, and the app checkpoints WAL into the
-  main database at appropriate lifecycle points so a backup of `pergamon.db`
+  main database at appropriate lifecycle points so a backup of `kento.db`
   alone is consistent.
 
 This split — back up the canonical DB, exclude the reconstructable cache — is the
@@ -168,10 +168,10 @@ a content-addressed blob store."
 ### 5. Migration handling on app upgrade
 
 Schema evolution reuses the existing embedded migration runner from ADR-006 /
-`pergamon-storage`; iOS does not get a second migration mechanism.
+`kento-storage`; iOS does not get a second migration mechanism.
 
 - **Stable path across upgrades.** The App Group container path is stable across
-  app updates, so an upgrade opens the same `pergamon.db` and `blobs/` tree the
+  app updates, so an upgrade opens the same `kento.db` and `blobs/` tree the
   previous version wrote. No data moves on upgrade.
 - **The main app owns migration.** Schema migrations run on the main app's first
   launch after an update, inside a transaction, before the UI reads the store.
@@ -243,5 +243,5 @@ Schema evolution reuses the existing embedded migration runner from ADR-006 /
   small and bounded; the main app owns extraction and migration.
 - **An unbounded on-device archive mirroring the desktop budget:** rejected
   because phone storage is scarce and OS-managed; inheriting the ~5 GB desktop
-  budget would make pergamon a poor citizen under storage pressure. Mobile
+  budget would make kento a poor citizen under storage pressure. Mobile
   defaults to a small, user-adjustable, aggressively managed cache.

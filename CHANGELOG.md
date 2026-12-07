@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The product is now called **kento** and is re-baselined to an iPhone + Mac alpha: the scope and release gate are in `docs/release-alpha.md`, and the decision is ADR-034. The CLI stays as an unreleased developer tool; the web UI, the self-hosted sync relay, managed hosting, the Obsidian plugin, and the browser extension are paused. The repository, crates, and the `pergamon` command keep their names for now
+- The product is now called **kento** and is re-baselined to an iPhone + Mac alpha: the scope and release gate are in `docs/release-alpha.md`, and the decision is ADR-034. The CLI stays as an unreleased developer tool; the web UI, the self-hosted sync relay, managed hosting, the Obsidian plugin, and the browser extension are paused. The GitHub repository keeps its name for now
+- **Breaking:** everything in the code is renamed from pergamon to kento (#260): the `kento` command, `kento-*` crates, the `KentoKit` Swift package, `KENTO_*` environment variables (no fallback to the old names), `kento.db` and other data files, the keychain service `com.kafkade.kento.sync`, Docker image and volume names, export fields (`kento_id`, `kento_version`, …), the Obsidian plugin and its default `kento` folder, and every crypto domain label and file magic (`KNTBAK`, `KNTKEY`). Backups, key packages, encrypted sync data, and keys made under the old name can't be read; nothing from before the rename is carried over
 - Release binaries and container images are no longer built on version tags while those surfaces are paused (`release.yml` and `docker.yml` moved to `.github/dormant-workflows/`)
 
 ### Added

@@ -39,7 +39,7 @@ strategy must therefore be **typed by entity — and by field within an entity**
 ### Constraints inherited from prior ADRs
 
 - **ADR-007 / ADR-001 (zero-I/O core):** conflict resolution is pure computation
-  over two entity states plus their clocks. It lives in `pergamon-core` (or the
+  over two entity states plus their clocks. It lives in `kento-core` (or the
   Apache-2.0 client sync crate) as deterministic, table-driven merge functions
   with no I/O, so it is exhaustively unit-testable and reusable across CLI, iOS,
   and web. The server does no merging — it cannot read plaintext (ADR-022).
@@ -250,7 +250,7 @@ hybrid the roadmap asks for: practical, not cavalier.
 - **Most edits never bother the user.** Tags, collections, read state, and new
   highlights merge automatically; the conflict inbox stays small and meaningful.
 - **Deterministic and testable.** Table-driven, per-field strategies over HLC
-  inputs are pure functions in `pergamon-core` — exhaustively unit-testable and
+  inputs are pure functions in `kento-core` — exhaustively unit-testable and
   identical across CLI/iOS/web (ADR-007/ADR-001).
 - **No new wire surface.** Resolution consumes only ADR-022's existing
   `clock`/`version`/`fields`; conflict copies and tombstones are ordinary

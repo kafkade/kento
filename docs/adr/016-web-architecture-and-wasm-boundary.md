@@ -6,7 +6,7 @@
 
 ## Context
 
-pergamon's Phase 5 goal is to ship a self-hosted web interface for browsing, reading, searching, and reviewing the local library from any browser. The WASM spike (#28) confirmed that pergamon-core compiles to a 6.2 KB gzipped WASM module, proving that client-side domain logic in the browser is technically viable.
+kento's Phase 5 goal is to ship a self-hosted web interface for browsing, reading, searching, and reviewing the local library from any browser. The WASM spike (#28) confirmed that kento-core compiles to a 6.2 KB gzipped WASM module, proving that client-side domain logic in the browser is technically viable.
 
 Three architectures were evaluated:
 
@@ -14,13 +14,13 @@ Three architectures were evaluated:
 
 2. **Leptos.** Full Rust SSR plus client-side hydration. Single-language stack with reactive components, but requires trunk or cargo-leptos tooling and a less mature ecosystem.
 
-3. **Axum + WASM core + thin TypeScript shell.** Server provides a JSON API. Client-side TypeScript or React renders the UI and uses WASM-compiled pergamon-core for domain logic. The roadmap's Decision #11 originally recommended this approach, marked [Validation Required].
+3. **Axum + WASM core + thin TypeScript shell.** Server provides a JSON API. Client-side TypeScript or React renders the UI and uses WASM-compiled kento-core for domain logic. The roadmap's Decision #11 originally recommended this approach, marked [Validation Required].
 
 Several constraints inform the decision:
 
 - **Solo developer.** Every additional build tool, language, and framework adds maintenance burden. The web UI must not become a second full-time codebase.
 - **Self-hosted, single-user.** The web app is deployed by the same person who uses it. Multi-user, multi-tenant, and high-availability concerns do not apply.
-- **Server already runs Rust.** The Axum server has native access to pergamon-core, pergamon-storage, and all domain logic. Running that same logic again in the browser via WASM is redundant for a server-backed app.
+- **Server already runs Rust.** The Axum server has native access to kento-core, kento-storage, and all domain logic. Running that same logic again in the browser via WASM is redundant for a server-backed app.
 - **Local-first.** The canonical data store is server-side SQLite. The browser is a view layer, not a storage layer. Content mutation requires server connectivity.
 - **Docker deployment.** Phase 5 ships a single Docker image. Minimizing the build pipeline simplifies both CI and end-user deployment.
 
@@ -45,7 +45,7 @@ The Phase 5 web application will be an Axum HTTP server that renders HTML on the
                            │ HTTP
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                   pergamon-web (Axum)                        │
+│                   kento-web (Axum)                          │
 │                                                             │
 │  Route handlers ──→ application service layer               │
 │  Askama templates ──→ compiled into binary                  │
@@ -54,16 +54,16 @@ The Phase 5 web application will be an Axum HTTP server that renders HTML on the
 └───────┬──────────┬──────────┬──────────┬────────────────────┘
         │          │          │          │
         ▼          ▼          ▼          ▼
-  pergamon-   pergamon-   pergamon-   pergamon-
+  kento-      kento-      kento-      kento-
     core      storage       feed      extract
   (domain)   (SQLite)    (parsing)  (extraction)
 ```
 
 ### How the web app consumes storage
 
-Axum route handlers call Rust application-layer functions that use pergamon-storage directly as a crate dependency. There is no REST API boundary between the web UI and the database. The browser communicates with the server over HTTP using standard links, forms, and HTMX requests. The server returns rendered HTML pages or HTML fragments, not JSON resources.
+Axum route handlers call Rust application-layer functions that use kento-storage directly as a crate dependency. There is no REST API boundary between the web UI and the database. The browser communicates with the server over HTTP using standard links, forms, and HTMX requests. The server returns rendered HTML pages or HTML fragments, not JSON resources.
 
-Domain invariants remain in pergamon-core. Storage operations remain in pergamon-storage. The web crate orchestrates these the same way pergamon-cli does.
+Domain invariants remain in kento-core. Storage operations remain in kento-storage. The web crate orchestrates these the same way kento-cli does.
 
 ### Template and rendering strategy
 
@@ -86,7 +86,7 @@ No JavaScript build pipeline. No npm. No webpack, vite, or esbuild.
 
 ### WASM boundary: Phase 5
 
-In Phase 5, no pergamon-core functions are exposed to the browser via WASM. All domain logic runs server-side in native Rust.
+In Phase 5, no kento-core functions are exposed to the browser via WASM. All domain logic runs server-side in native Rust.
 
 | Concern | Phase 5 location | Rationale |
 |---|---|---|
@@ -101,14 +101,14 @@ In Phase 5, no pergamon-core functions are exposed to the browser via WASM. All 
 
 ### WASM boundary: future candidates
 
-If a future phase requires an offline-capable PWA or standalone client-side web app, the following pergamon-core functions are natural WASM export candidates. These are documented for architectural awareness and are non-binding.
+If a future phase requires an offline-capable PWA or standalone client-side web app, the following kento-core functions are natural WASM export candidates. These are documented for architectural awareness and are non-binding.
 
 - **FSRS review scheduling:** Pure computation over review state. Enables offline review sessions.
 - **Content state machine:** Enables optimistic local state transitions with server reconciliation.
 - **URL canonicalization:** Enables client-side duplicate checking before save.
 - **Tag and collection validation rules:** Enables immediate input validation without a server round-trip.
 
-The WASM spike confirmed that pergamon-core compiles to approximately 6.2 KB gzipped. A future ADR should define the exact WASM API surface, browser storage adapter (OPFS or IndexedDB), and client-server reconciliation strategy if this path is pursued.
+The WASM spike confirmed that kento-core compiles to approximately 6.2 KB gzipped. A future ADR should define the exact WASM API surface, browser storage adapter (OPFS or IndexedDB), and client-server reconciliation strategy if this path is pursued.
 
 ### Progressive enhancement and offline story
 
@@ -121,39 +121,39 @@ The web UI provides progressive enhancement, not offline-first capabilities.
 
 True offline content mutation and sync would require a browser storage adapter and client-side WASM boundary. This is explicitly deferred beyond Phase 5.
 
-### New crate: pergamon-web
+### New crate: kento-web
 
-A new `pergamon-web` crate will be added to the workspace.
+A new `kento-web` crate will be added to the workspace.
 
 - **License:** AGPL-3.0, consistent with the roadmap's guidance that network-facing server surfaces use AGPL to ensure improvements to self-hosted deployments remain open. This extends ADR-008's principle: Apache-2.0 for portable client and library crates, AGPL-3.0 for network-facing server components. The web UI is a network service and follows the same licensing boundary as the future sync server.
 - **Responsibility:** Axum route handlers, Askama templates, static assets, session and auth middleware, and web-specific orchestration.
-- **Not merged with pergamon-server.** The sync server handles encrypted blobs with a "server never sees plaintext" trust model. The web UI reads and renders plaintext library content. These are architecturally distinct services with different security properties and should remain separate crates.
+- **Not merged with kento-server.** The sync server handles encrypted blobs with a "server never sees plaintext" trust model. The web UI reads and renders plaintext library content. These are architecturally distinct services with different security properties and should remain separate crates.
 
 ### Impact on the crate dependency graph
 
 ```text
-pergamon-web (new, AGPL-3.0)
-├── pergamon-core (Apache-2.0)
-├── pergamon-storage (Apache-2.0)
-├── pergamon-feed (Apache-2.0)
-├── pergamon-extract (Apache-2.0)
+kento-web (new, AGPL-3.0)
+├── kento-core (Apache-2.0)
+├── kento-storage (Apache-2.0)
+├── kento-feed (Apache-2.0)
+├── kento-extract (Apache-2.0)
 ├── axum
 ├── askama
 ├── tower / tower-http
 └── [session/auth crate TBD]
 
-pergamon-server (future, AGPL-3.0, sync only)
-├── pergamon-core (Apache-2.0)
+kento-server (future, AGPL-3.0, sync only)
+├── kento-core (Apache-2.0)
 ├── axum
 └── [encrypted blob storage]
 
-pergamon-cli (existing, Apache-2.0)
-├── pergamon-core
-├── pergamon-storage
-├── pergamon-feed
-├── pergamon-extract
-├── pergamon-import
-├── pergamon-export
+kento-cli (existing, Apache-2.0)
+├── kento-core
+├── kento-storage
+├── kento-feed
+├── kento-extract
+├── kento-import
+├── kento-export
 ├── reqwest
 ├── ratatui
 └── clap
@@ -172,7 +172,7 @@ The Apache-2.0 library crates remain unchanged. Only network-facing server crate
 - Docker deployment is a single static binary with embedded templates and assets.
 - Progressive enhancement means the UI works at baseline without JavaScript.
 - Preserves WASM as a future option for offline-capable clients without committing to its complexity now.
-- Separate `pergamon-web` crate keeps the web server cleanly isolated from CLI and sync server concerns.
+- Separate `kento-web` crate keeps the web server cleanly isolated from CLI and sync server concerns.
 
 ### Negative
 
@@ -186,8 +186,8 @@ The Apache-2.0 library crates remain unchanged. Only network-facing server crate
 
 - **Leptos (full Rust SSR + client hydration):** Rejected because the ecosystem is less mature, tooling complexity is higher (trunk or cargo-leptos), SSR hydration debugging is harder, and the solo developer would be locked into a framework with smaller community support. Leptos optimizes for rich client-side interactivity that Phase 5 does not require.
 
-- **Axum + WASM core + thin TypeScript shell:** Rejected for Phase 5 because it introduces a TypeScript and npm build pipeline, a serialization boundary between client and server, and a two-language maintenance burden. The WASM spike (#28) proved this is technically feasible at 6.2 KB gzipped, but for a single-user server-backed web app, running domain logic in the browser is redundant. This architecture remains a valid future option if pergamon needs an offline-capable PWA or standalone client-side web app.
+- **Axum + WASM core + thin TypeScript shell:** Rejected for Phase 5 because it introduces a TypeScript and npm build pipeline, a serialization boundary between client and server, and a two-language maintenance burden. The WASM spike (#28) proved this is technically feasible at 6.2 KB gzipped, but for a single-user server-backed web app, running domain logic in the browser is redundant. This architecture remains a valid future option if kento needs an offline-capable PWA or standalone client-side web app.
 
 - **SPA with JSON REST API:** Rejected because it maximizes client-server separation at the cost of duplicating rendering logic, adding a full JavaScript framework, and requiring API versioning. A server-rendered approach is simpler for a solo developer shipping a self-hosted personal tool.
 
-- **No web interface (keep CLI/TUI only):** Rejected because browser access from any device is a stated Phase 5 goal and expands pergamon's accessibility beyond terminal users.
+- **No web interface (keep CLI/TUI only):** Rejected because browser access from any device is a stated Phase 5 goal and expands kento's accessibility beyond terminal users.

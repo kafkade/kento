@@ -1,17 +1,17 @@
 /**
- * Data bridge: reads the pergamon manifest from the vault.
+ * Data bridge: reads the kento manifest from the vault.
  *
- * The manifest is written by `pergamon export obsidian --vault <path>`
- * and lives at `{folder}/.pergamon/manifest.json`.
+ * The manifest is written by `kento export obsidian --vault <path>`
+ * and lives at `{folder}/.kento/manifest.json`.
  */
 
 import { App, normalizePath } from "obsidian";
-import { PergamonManifest, ManifestItem } from "./types";
+import { KentoManifest, ManifestItem } from "./types";
 
 export class DataBridge {
   private app: App;
   private folderName: string;
-  private manifest: PergamonManifest | null = null;
+  private manifest: KentoManifest | null = null;
 
   constructor(app: App, folderName: string) {
     this.app = app;
@@ -26,11 +26,11 @@ export class DataBridge {
 
   /** Path to the manifest file within the vault. */
   private manifestPath(): string {
-    return normalizePath(`${this.folderName}/.pergamon/manifest.json`);
+    return normalizePath(`${this.folderName}/.kento/manifest.json`);
   }
 
   /** Load or reload the manifest from the vault. */
-  async loadManifest(): Promise<PergamonManifest | null> {
+  async loadManifest(): Promise<KentoManifest | null> {
     const path = this.manifestPath();
     const file = this.app.vault.getAbstractFileByPath(path);
 
@@ -41,24 +41,24 @@ export class DataBridge {
 
     try {
       const content = await this.app.vault.adapter.read(path);
-      this.manifest = JSON.parse(content) as PergamonManifest;
+      this.manifest = JSON.parse(content) as KentoManifest;
 
       if (this.manifest.schema_version !== 1) {
         console.warn(
-          `Pergamon: unsupported manifest schema version ${this.manifest.schema_version}`
+          `kento: unsupported manifest schema version ${this.manifest.schema_version}`
         );
       }
 
       return this.manifest;
     } catch (e) {
-      console.error("Pergamon: failed to read manifest", e);
+      console.error("kento: failed to read manifest", e);
       this.manifest = null;
       return null;
     }
   }
 
   /** Get the currently loaded manifest (may be null). */
-  getManifest(): PergamonManifest | null {
+  getManifest(): KentoManifest | null {
     return this.manifest;
   }
 

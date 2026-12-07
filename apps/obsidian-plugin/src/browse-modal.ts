@@ -1,5 +1,5 @@
 /**
- * Browse modal: fuzzy-search through pergamon items.
+ * Browse modal: fuzzy-search through kento items.
  *
  * Uses Obsidian's built-in FuzzySuggestModal for instant search.
  */
@@ -23,7 +23,7 @@ export class BrowseModal extends FuzzySuggestModal<ManifestItem> {
     this.items = items;
     this.insertFormat = insertFormat;
     this.onChoose = onChoose;
-    this.setPlaceholder("Search pergamon items…");
+    this.setPlaceholder("Search kento items…");
   }
 
   getItems(): ManifestItem[] {

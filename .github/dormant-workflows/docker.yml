@@ -2,8 +2,8 @@ name: Docker
 
 # Builds the Docker images on PRs that touch image-relevant files (build-only, no
 # push) to catch Dockerfile regressions, and publishes versioned images to GHCR on
-# version tags. Two images are built: the web server (`pergamon-web`) and the sync
-# server (`pergamon-sync-server`). This workflow is intentionally standalone and is
+# version tags. Two images are built: the web server (`kento-web`) and the sync
+# server (`kento-sync-server`). This workflow is intentionally standalone and is
 # NOT part of the required status checks in the Terraform-managed branch protection
 # (kafkade/github-infra) — Docker builds are slow and should not gate every PR.
 on:
@@ -47,16 +47,16 @@ jobs:
         include:
           # Phase 5 web server (Apache-2.0 workspace; see ADR-018).
           - name: web
-            image: kafkade/pergamon-web
+            image: kafkade/kento-web
             dockerfile: Dockerfile
             port: 3000
-            description: "pergamon web server — a unified, local-first personal information system (RSS, read-later, bookmarks, spaced repetition)."
+            description: "kento web server — a unified, local-first personal information system (RSS, read-later, bookmarks, spaced repetition)."
           # Phase 7 sync server (AGPL-3.0 blind relay; see ADR-026).
           - name: sync-server
-            image: kafkade/pergamon-sync-server
+            image: kafkade/kento-sync-server
             dockerfile: Dockerfile.sync-server
             port: 8787
-            description: "pergamon sync server — a blind, end-to-end-encrypted multi-device sync relay. Stores ciphertext only."
+            description: "kento sync server — a blind, end-to-end-encrypted multi-device sync relay. Stores ciphertext only."
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,7 +111,7 @@ jobs:
         env:
           IMAGE_REF: ${{ env.REGISTRY }}/${{ matrix.image }}:${{ steps.meta.outputs.version }}
           PORT: ${{ matrix.port }}
-          CONTAINER: pergamon-smoke-${{ matrix.name }}
+          CONTAINER: kento-smoke-${{ matrix.name }}
         run: |
           set -euo pipefail
           echo "Starting container from $IMAGE_REF"

@@ -8,26 +8,26 @@
 
 Epic #36 (moonshot features) adds a browser extension for one-click capture: the
 user is reading a page in their desktop browser and wants to save it — or a
-selection from it — into pergamon without leaving the page. This ADR defines the
+selection from it — into kento without leaving the page. This ADR defines the
 extension's architecture and is the first of three issues in the browser-
 extension track. It blocks #134 (the local capture API endpoint) and #135 (the
 extension implementation), which own concrete endpoint paths, payload schemas,
 and UI.
 
-pergamon is local-first (ADR-001, ADR-016): the canonical store is the user's
+kento is local-first (ADR-001, ADR-016): the canonical store is the user's
 own SQLite database, reached through a local process — either the self-hosted
-`pergamon-server` (Axum, ADR-016/017/018) or the CLI. The extension must not
+`kento-server` (Axum, ADR-016/017/018) or the CLI. The extension must not
 weaken that ownership model. In particular, the multi-device sync stack
 (ADR-022, ADR-026) is a **blind relay** that stores only client-encrypted
 ciphertext; it has no plaintext and no ingestion pipeline, so it is structurally
 incapable of accepting a "save this URL" request. Capture therefore has to reach
-a local pergamon instance, not the cloud.
+a local kento instance, not the cloud.
 
-pergamon already has exactly one ingestion pipeline, exercised by the CLI `save`
+kento already has exactly one ingestion pipeline, exercised by the CLI `save`
 command and reused by web and by the iOS share extension (ADR-021):
 
-1. Fetch the URL (HTTP lives outside `pergamon-core`, ADR-007).
-2. Canonicalize via `pergamon_extract::canonicalize_url` (strip tracking params,
+1. Fetch the URL (HTTP lives outside `kento-core`, ADR-007).
+2. Canonicalize via `kento_extract::canonicalize_url` (strip tracking params,
    normalize scheme/host/port, drop fragment, sort query).
 3. Dedupe via `get_content_item_by_url(canonical)` against the unique-URL index.
 4. Create a `ContentItem` (`status = Inbox`, UUID id, UTC timestamps) with
@@ -48,7 +48,7 @@ Constraints that shape the decision:
 
 - **Solo developer.** One extension codebase for all browsers; no per-browser
   fork and no heavyweight framework/build pipeline.
-- **Local-first ownership.** Captures go to the user's own instance. No pergamon
+- **Local-first ownership.** Captures go to the user's own instance. No kento
   cloud account, no third-party capture service, no telemetry.
 - **Least privilege.** A capture tool needs the current tab's URL, title, and
   optional selection on an explicit user gesture — not the ability to read every
@@ -93,8 +93,8 @@ behavior per browser.
 └─────────────────────┼────────────────────────────────────────────┘
                       │ HTTP over loopback (127.0.0.1 / configured host)
                       ▼
-        pergamon local capture endpoint  (#134)
-   (pergamon-server Axum, or a CLI-hosted local listener)
+        kento local capture endpoint     (#134)
+   (kento-server Axum, or a CLI-hosted local listener)
                       │
                       ▼
         the one ingestion pipeline (ADR-021):
@@ -103,11 +103,11 @@ behavior per browser.
 
 Components:
 
-- **Background service worker** — the only component that talks to pergamon. It
+- **Background service worker** — the only component that talks to kento. It
   owns the capture queue and the paired-instance configuration.
 - **Popup (toolbar action)** — the primary one-click surface: shows the current
   page, a Save button, an inline tag field, and inbox/status feedback.
-- **Context menu** — "Save to pergamon" and "Save selection to pergamon".
+- **Context menu** — "Save to kento" and "Save selection to kento".
 - **Optional keyboard command** — a `commands` shortcut for save.
 - **Options page** — pairing setup: the endpoint URL and the pairing token, plus
   a "Test connection" action.
@@ -136,8 +136,8 @@ you are on when you click Save, and nothing else.
 
 ### Transport: local loopback capture endpoint, never the sync server
 
-The extension sends captures over **HTTP to a local pergamon instance** — the
-`pergamon-server` Axum listener (ADR-016) or a CLI-hosted local listener —
+The extension sends captures over **HTTP to a local kento instance** — the
+`kento-server` Axum listener (ADR-016) or a CLI-hosted local listener —
 default-bound to **loopback** (`127.0.0.1`). The concrete route, method, and
 payload schema are owned by #134; at the contract level:
 
@@ -160,7 +160,7 @@ code, and no notion of "save this URL". Captures reach the cloud, if at all,
 only later — after the local instance ingests them and the normal client-driven
 sync encrypts and relays them. This keeps capture local-first by construction.
 
-For users who run pergamon on another machine on their LAN, the endpoint host is
+For users who run kento on another machine on their LAN, the endpoint host is
 configurable, but the security posture below (token + Origin lock + HTTPS
 expectation off-loopback) still applies, and loopback is the default and
 recommended mode.
@@ -187,9 +187,9 @@ than inventing a new scheme:
   secret, an optional expiry, a human-readable label (e.g. "Browser extension –
   Firefox"), and a last-used timestamp. BLAKE3 (not Argon2id) is correct here:
   the secret is high-entropy random, not a human password (ADR-017).
-- **Minting** happens on the user's own instance — a `pergamon` CLI command or
+- **Minting** happens on the user's own instance — a `kento` CLI command or
   the web settings page — and the token is shown **once**. The user pastes it
-  into the extension's options page. There is no pergamon account and no
+  into the extension's options page. There is no kento account and no
   third-party OAuth; pairing is a local, one-time, copy-paste handshake between
   two things the user already owns.
 - **Presentation.** The extension sends `Authorization: Bearer pgm_<id>.<secret>`
@@ -246,7 +246,7 @@ The local endpoint (#134) enforces, independent of the extension:
   a token once. This is friction compared to a cloud extension, and is the price
   of local-first ownership.
 - **Capture needs the instance reachable eventually:** while the queue absorbs
-  short outages, a user who never runs pergamon gets a growing pending queue and
+  short outages, a user who never runs kento gets a growing pending queue and
   no saved items.
 - **MV3 service-worker ephemerality:** the background context can be torn down
   between events, so all state (queue, config) must live in `storage`, adding
@@ -259,7 +259,7 @@ The local endpoint (#134) enforces, independent of the extension:
 
 ## Rejected Alternatives
 
-- **Extension talks to the sync server / a pergamon cloud service.** Rejected:
+- **Extension talks to the sync server / a kento cloud service.** Rejected:
   the sync relay is blind (ciphertext only, ADR-022/ADR-026) and cannot ingest,
   and a cloud capture service would break local-first ownership and add an
   account and a trusted third party. Capture belongs on the local instance.

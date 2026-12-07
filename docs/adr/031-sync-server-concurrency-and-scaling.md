@@ -6,7 +6,7 @@
 
 ## Context
 
-`pergamon-sync-server` is the AGPL-3.0 blind relay (ADR-022, ADR-026). Until
+`kento-sync-server` is the AGPL-3.0 blind relay (ADR-022, ADR-026). Until
 WP-3e (#201) its entire storage layer was:
 
 ```rust
@@ -147,15 +147,15 @@ Mirrors the existing WP-4 `AbuseConfig` / WP-3d `QuotaConfig` flag+env pattern.
 
 | Flag | Environment variable | Default |
 |---|---|---|
-| `--read-pool-size` | `PERGAMON_READ_POOL_SIZE` | `8` |
-| `--store-checkout-timeout-ms` | `PERGAMON_STORE_CHECKOUT_TIMEOUT_MS` | `5000` |
-| `--max-tenant-concurrency` | `PERGAMON_MAX_TENANT_CONCURRENCY` | `0` = derive (`pool - 1`) |
-| `--no-tenant-concurrency-limit` | `PERGAMON_NO_TENANT_CONCURRENCY_LIMIT` | `false` |
+| `--read-pool-size` | `KENTO_READ_POOL_SIZE` | `8` |
+| `--store-checkout-timeout-ms` | `KENTO_STORE_CHECKOUT_TIMEOUT_MS` | `5000` |
+| `--max-tenant-concurrency` | `KENTO_MAX_TENANT_CONCURRENCY` | `0` = derive (`pool - 1`) |
+| `--no-tenant-concurrency-limit` | `KENTO_NO_TENANT_CONCURRENCY_LIMIT` | `false` |
 
 ## Measured effect
 
-From `crates/pergamon-sync-server/tests/load_concurrency.rs`, run with
-`cargo test -p pergamon-sync-server --release --test load_concurrency -- --ignored --nocapture`.
+From `crates/kento-sync-server/tests/load_concurrency.rs`, run with
+`cargo test -p kento-sync-server --release --test load_concurrency -- --ignored --nocapture`.
 Workload: 8 concurrent tenants × 40 event-page pulls (500 events per page, 2000
 events seeded per tenant) — the hot read path of the ADR-022 protocol. "Before"
 is the same code with `read_pool_size = 1`, which reproduces the pre-WP-3e
@@ -212,7 +212,7 @@ In rough order of cost, and none of it implemented:
 
 ### Backup consequences
 
-WAL means `pergamon-sync.db` alone is **no longer a complete backup**. Recorded
+WAL means `kento-sync.db` alone is **no longer a complete backup**. Recorded
 in ADR-026 and `docs/sync-server.md`; the short version:
 
 - The documented procedure (stop the container → `tar` the whole `/data` → start)

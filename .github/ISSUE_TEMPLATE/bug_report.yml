@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in pergamon
+description: Report a bug in kento
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -11,7 +11,7 @@ body:
     id: component
     attributes:
       label: Component
-      description: Which part of pergamon is affected?
+      description: Which part of kento is affected?
       options:
         - CLI tool
         - TUI reader
@@ -29,7 +29,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: App version or commit hash (`pergamon --version` for CLI)
+      description: App version or commit hash (`kento --version` for CLI)
       placeholder: "0.1.0 or abc1234"
   - type: dropdown
     id: os
@@ -70,7 +70,7 @@ body:
       label: Steps to reproduce
       description: How can we reproduce this behavior?
       placeholder: |
-        1. Run `pergamon ...`
+        1. Run `kento ...`
         2. ...
         3. See error
     validations:

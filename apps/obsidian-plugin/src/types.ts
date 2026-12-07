@@ -1,18 +1,18 @@
 /**
- * Type definitions matching pergamon's export manifest schema.
+ * Type definitions matching kento's export manifest schema.
  *
- * These mirror the Rust types in `crates/pergamon-export/src/manifest.rs`.
+ * These mirror the Rust types in `crates/kento-export/src/manifest.rs`.
  */
 
-/** Top-level manifest written by `pergamon export obsidian`. */
-export interface PergamonManifest {
+/** Top-level manifest written by `kento export obsidian`. */
+export interface KentoManifest {
   /** Schema version for forward compatibility. */
   schema_version: number;
-  /** pergamon version that produced this export. */
-  pergamon_version: string;
+  /** kento version that produced this export. */
+  kento_version: string;
   /** ISO 8601 timestamp of the export. */
   exported_at: string;
-  /** Root folder name within the vault (e.g. "Pergamon"). */
+  /** Root folder name within the vault (e.g. "kento"). */
   root_folder: string;
   /** Total number of exported items. */
   item_count: number;
@@ -22,7 +22,7 @@ export interface PergamonManifest {
 
 /** A single entry in the manifest index. */
 export interface ManifestItem {
-  /** Pergamon UUID of the source content item. */
+  /** kento UUID of the source content item. */
   id: string;
   /** Item type: "highlight-source", "bookmark", "article". */
   item_type: string;
