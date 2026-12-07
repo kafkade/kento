@@ -16,9 +16,9 @@ COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/build/target \
     set -eux; \
-    cargo build --release -p pergamon-server -p pergamon-cli; \
-    cp target/release/pergamon-server /usr/local/bin/pergamon-server; \
-    cp target/release/pergamon /usr/local/bin/pergamon
+    cargo build --release -p kento-server -p kento-cli; \
+    cp target/release/kento-server /usr/local/bin/kento-server; \
+    cp target/release/kento /usr/local/bin/kento
 
 # ----------------------------------------------------------------------
 # Runtime stage: minimal Debian image with only the binaries and CA certs.
@@ -31,29 +31,29 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Run as an unprivileged user (UID/GID 1000).
-RUN groupadd -g 1000 pergamon \
-    && useradd -u 1000 -g pergamon -m -s /usr/sbin/nologin pergamon
+RUN groupadd -g 1000 kento \
+    && useradd -u 1000 -g kento -m -s /usr/sbin/nologin kento
 
-COPY --from=builder /usr/local/bin/pergamon-server /usr/local/bin/pergamon-server
-COPY --from=builder /usr/local/bin/pergamon /usr/local/bin/pergamon
+COPY --from=builder /usr/local/bin/kento-server /usr/local/bin/kento-server
+COPY --from=builder /usr/local/bin/kento /usr/local/bin/kento
 
 # Data directory for the SQLite database and exports, owned by the app user.
 # Mount a volume here in Compose / `docker run` for persistence.
-RUN mkdir -p /data && chown pergamon:pergamon /data
+RUN mkdir -p /data && chown kento:kento /data
 
-USER pergamon
+USER kento
 
 EXPOSE 3000
 
 # Bind to all interfaces inside the container (the binary defaults to
 # 127.0.0.1 for native installs). Data lives under /data.
-ENV PERGAMON_HOST=0.0.0.0 \
-    PERGAMON_PORT=3000 \
-    PERGAMON_DATA_DIR=/data \
+ENV KENTO_HOST=0.0.0.0 \
+    KENTO_PORT=3000 \
+    KENTO_DATA_DIR=/data \
     RUST_LOG=info
 
 # Built-in health probe avoids needing curl/wget in the image.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-    CMD ["pergamon-server", "health-check", "--url", "http://127.0.0.1:3000/health"]
+    CMD ["kento-server", "health-check", "--url", "http://127.0.0.1:3000/health"]
 
-CMD ["pergamon-server"]
+CMD ["kento-server"]

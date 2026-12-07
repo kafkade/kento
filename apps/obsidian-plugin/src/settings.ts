@@ -3,14 +3,14 @@
  */
 
 import { App, PluginSettingTab, Setting } from "obsidian";
-import type PergamonPlugin from "./main";
+import type KentoPlugin from "./main";
 
 /** Insert format options. */
 export type InsertFormat = "wikilink" | "markdown" | "embed";
 
-/** Persisted settings for the Pergamon plugin. */
-export interface PergamonSettings {
-  /** Folder within the vault where pergamon exports notes. */
+/** Persisted settings for the kento plugin. */
+export interface KentoSettings {
+  /** Folder within the vault where kento exports notes. */
   folderName: string;
   /** How to format inserted references. */
   insertFormat: InsertFormat;
@@ -18,16 +18,16 @@ export interface PergamonSettings {
   showRibbonIcon: boolean;
 }
 
-export const DEFAULT_SETTINGS: PergamonSettings = {
-  folderName: "Pergamon",
+export const DEFAULT_SETTINGS: KentoSettings = {
+  folderName: "kento",
   insertFormat: "wikilink",
   showRibbonIcon: true,
 };
 
-export class PergamonSettingTab extends PluginSettingTab {
-  plugin: PergamonPlugin;
+export class KentoSettingTab extends PluginSettingTab {
+  plugin: KentoPlugin;
 
-  constructor(app: App, plugin: PergamonPlugin) {
+  constructor(app: App, plugin: KentoPlugin) {
     super(app, plugin);
     this.plugin = plugin;
   }
@@ -37,17 +37,17 @@ export class PergamonSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     new Setting(containerEl)
-      .setName("Pergamon folder")
+      .setName("kento folder")
       .setDesc(
-        "Folder within the vault where pergamon exports notes. " +
-          "Must match the --folder flag used with `pergamon export obsidian`."
+        "Folder within the vault where kento exports notes. " +
+          "Must match the --folder flag used with `kento export obsidian`."
       )
       .addText((text) =>
         text
-          .setPlaceholder("Pergamon")
+          .setPlaceholder("kento")
           .setValue(this.plugin.settings.folderName)
           .onChange(async (value) => {
-            this.plugin.settings.folderName = value || "Pergamon";
+            this.plugin.settings.folderName = value || "kento";
             this.plugin.dataBridge.setFolderName(
               this.plugin.settings.folderName
             );
@@ -72,7 +72,7 @@ export class PergamonSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Show ribbon icon")
-      .setDesc("Show the Pergamon icon in the left ribbon.")
+      .setDesc("Show the kento icon in the left ribbon.")
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.showRibbonIcon)

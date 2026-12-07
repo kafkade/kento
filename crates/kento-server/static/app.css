@@ -1,0 +1,1384 @@
+/*
+ * kento web UI — overrides on top of Pico CSS.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+:root {
+  --kento-sidebar-width: 16rem;
+  --kento-spacing-tight: 0.4rem;
+}
+
+.sync-page {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.sync-page > p,
+.sync-page header > p,
+.sync-page section > p {
+  max-width: 70ch;
+}
+
+.sync-page h1:focus {
+  outline: none;
+}
+
+body[data-page="sync"] .kbd-hint {
+  display: none;
+}
+
+body[data-page="sync"] .app-nav a[href="/admin/sync-remote"] {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  border-color: var(--pico-primary);
+}
+
+.sync-page section,
+.sync-page details {
+  margin-block: 1.5rem;
+}
+
+.sync-status {
+  border-block: 1px solid var(--pico-muted-border-color);
+  padding-block: 1rem;
+}
+
+.sync-warning,
+.sync-error {
+  padding: 0.8rem;
+  border: 1px solid var(--pico-muted-border-color);
+}
+
+.sync-error {
+  color: var(--pico-del-color);
+}
+
+.sync-summary {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr);
+  gap: 0.4rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-summary dd {
+  margin: 0;
+}
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.sync-actions form {
+  margin: 0;
+}
+
+.sync-identifier {
+  overflow-wrap: anywhere;
+}
+
+.sync-recovery-code {
+  min-height: 6rem;
+  font-family: var(--pico-font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .sync-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-summary dd {
+    margin-bottom: 0.5rem;
+  }
+
+  .sync-actions,
+  .sync-actions form {
+    width: 100%;
+  }
+}
+
+/* ----------------------------------------------------------------- */
+/* Layout: sidebar + main                                            */
+/* ----------------------------------------------------------------- */
+
+body > header.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-background-color);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+body > header.app-header .brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.app-nav a {
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.84rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.app-nav a:hover {
+  background: var(--pico-secondary-background);
+}
+
+body[data-page="inbox"] .app-nav a[href="/inbox"],
+body[data-page="highlights"] .app-nav a[href="/highlights"],
+body[data-page="notes"] .app-nav a[href="/notes"],
+body[data-page="review"] .app-nav a[href="/review"],
+body[data-page="review-stats"] .app-nav a[href="/review/stats"] {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  border-color: var(--pico-primary);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--kento-sidebar-width) 1fr;
+  gap: 0;
+  min-height: calc(100vh - 3.6rem);
+}
+
+.app-sidebar {
+  border-right: 1px solid var(--pico-muted-border-color);
+  padding: 1rem;
+  overflow-y: auto;
+  max-height: calc(100vh - 3.6rem);
+  position: sticky;
+  top: 3.6rem;
+}
+
+.app-main {
+  padding: 1rem 1.5rem;
+  min-width: 0;
+}
+
+/* Responsive: collapse the sidebar on narrow/tablet viewports. */
+@media (max-width: 768px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .app-sidebar {
+    position: static;
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+}
+
+/* ----------------------------------------------------------------- */
+/* Sidebar navigation                                                 */
+/* ----------------------------------------------------------------- */
+
+.app-sidebar nav ul {
+  list-style: none;
+  margin: 0 0 1rem 0;
+  padding: 0;
+}
+
+.app-sidebar nav h6 {
+  margin: 0.8rem 0 0.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+  color: var(--pico-muted-color);
+}
+
+.app-sidebar nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--pico-border-radius);
+  text-decoration: none;
+  color: inherit;
+}
+
+.app-sidebar nav a:hover {
+  background: var(--pico-secondary-background);
+}
+
+.app-sidebar nav a.active {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+}
+
+.app-sidebar nav a .count {
+  font-size: 0.75rem;
+  color: var(--pico-muted-color);
+}
+
+.app-sidebar .folder-feeds {
+  margin-left: 0.6rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Filter / sort bar                                                  */
+/* ----------------------------------------------------------------- */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.filter-bar form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.filter-bar select,
+.filter-bar input {
+  margin: 0;
+  width: auto;
+  padding: 0.3rem 0.5rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Item list                                                          */
+/* ----------------------------------------------------------------- */
+
+ul.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li.item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.7rem 0.5rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+li.item-row.selected {
+  background: var(--pico-secondary-background);
+  outline: 2px solid var(--pico-primary);
+  outline-offset: -2px;
+}
+
+li.item-row.read .item-title a {
+  color: var(--pico-muted-color);
+  font-weight: 400;
+}
+
+li.item-row.unread .item-title a {
+  font-weight: 600;
+}
+
+.item-row .item-favicon {
+  width: 16px;
+  height: 16px;
+  margin-top: 0.2rem;
+  flex: 0 0 16px;
+  object-fit: contain;
+}
+
+.item-row .item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.item-row .item-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.item-row .item-title a {
+  text-decoration: none;
+}
+
+.item-row .item-meta {
+  font-size: 0.78rem;
+  color: var(--pico-muted-color);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+
+.item-row .item-excerpt {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  margin: 0.3rem 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.item-row .item-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+}
+
+.item-row .item-actions button {
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  width: auto;
+}
+
+.item-row .select-box {
+  margin-top: 0.25rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Bulk action bar                                                    */
+/* ----------------------------------------------------------------- */
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bulk-bar button {
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  width: auto;
+  font-size: 0.8rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Pagination                                                         */
+/* ----------------------------------------------------------------- */
+
+nav.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+nav.pagination a[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+/* ----------------------------------------------------------------- */
+/* Reader                                                             */
+/* ----------------------------------------------------------------- */
+
+.reader {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.reader header.article-header {
+  margin-bottom: 1.5rem;
+}
+
+.reader header.article-header h1 {
+  margin-bottom: 0.4rem;
+}
+
+.reader .article-meta {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.reader .article-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1rem 0;
+}
+
+.reader .article-controls button {
+  margin: 0;
+  width: auto;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.reader .article-body {
+  line-height: 1.7;
+  font-size: 1.05rem;
+}
+
+.reader .article-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Tag chips */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--pico-secondary-background);
+  font-size: 0.78rem;
+}
+
+.tag-chip button {
+  margin: 0;
+  padding: 0;
+  width: auto;
+  background: none;
+  border: none;
+  color: var(--pico-muted-color);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* Keyboard-help hint */
+.kbd-hint {
+  font-size: 0.75rem;
+  color: var(--pico-muted-color);
+}
+
+kbd {
+  font-size: 0.72rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Highlights                                                         */
+/* ----------------------------------------------------------------- */
+
+.highlights-page .highlight-filters,
+.notes-page .notes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.9rem;
+}
+
+.highlights-page .highlight-filters input,
+.highlights-page .highlight-filters select,
+.notes-page .notes-filters input,
+.notes-page .notes-filters select {
+  margin: 0;
+  width: auto;
+  min-width: 9rem;
+}
+
+.highlights-page .export-links {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.highlights-page .highlight-group {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.7rem;
+  margin-bottom: 0.8rem;
+}
+
+.highlights-page .highlight-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.96rem;
+}
+
+.highlights-page .highlight-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.highlights-page .highlight-row {
+  border-top: 1px solid var(--pico-muted-border-color);
+  padding: 0.65rem 0;
+}
+
+.highlights-page .highlight-row:first-child {
+  border-top: none;
+  padding-top: 0.1rem;
+}
+
+.highlights-page blockquote {
+  margin: 0 0 0.35rem;
+  padding: 0.45rem 0.65rem;
+  border-left: 3px solid var(--pico-primary);
+  font-size: 0.95rem;
+}
+
+.highlights-page .highlight-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--pico-muted-color);
+  margin-bottom: 0.35rem;
+}
+
+.highlights-page .highlight-row form {
+  margin: 0;
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+}
+
+.highlights-page .highlight-row textarea {
+  margin: 0;
+  min-height: 2.6rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Notes                                                              */
+/* ----------------------------------------------------------------- */
+
+.notes-page .notes-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.notes-page .create-note {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.8rem;
+}
+
+.notes-page .create-note form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.notes-page .notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notes-page .note-row {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.notes-page .note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--pico-muted-color);
+  margin-bottom: 0.45rem;
+}
+
+.notes-page .note-row form {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.notes-page .note-row textarea {
+  margin: 0;
+  min-height: 3.2rem;
+}
+
+/* ----------------------------------------------------------------- */
+/* Review and stats                                                   */
+/* ----------------------------------------------------------------- */
+
+.review-page .review-shell,
+.review-stats-page .review-stats-shell {
+  max-width: 54rem;
+  margin: 0 auto;
+}
+
+.review-page .review-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  margin-bottom: 0.7rem;
+}
+
+.review-page .review-card {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.95rem;
+}
+
+.review-page .review-card h2 {
+  margin-top: 0;
+}
+
+.review-page .review-answer {
+  margin: 0.8rem 0;
+}
+
+.review-page .review-answer blockquote {
+  margin: 0.5rem 0;
+}
+
+.review-page .review-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.45rem;
+}
+
+.review-page .review-actions button {
+  width: 100%;
+  margin: 0;
+}
+
+.review-page .review-empty {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 1rem;
+}
+
+.review-stats-page .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.review-stats-page .stat-card {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.65rem;
+}
+
+.review-stats-page .stat-card h4 {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+}
+
+.review-stats-page .stat-card strong {
+  font-size: 1.15rem;
+}
+
+.review-stats-page .chart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.review-stats-page .chart-list li {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+}
+
+.review-stats-page progress {
+  width: 100%;
+  height: 0.7rem;
+}
+
+/* ====================================================================
+ * Search, bookmarks, tags, and collections views (#69)
+ * ==================================================================== */
+
+/* Shared small inline form used in management tables and toolbars. */
+.inline-form {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  margin: 0;
+}
+
+.inline-form input {
+  margin: 0;
+}
+
+.inline-form button {
+  margin: 0;
+  white-space: nowrap;
+}
+
+button.danger,
+a.danger {
+  --pico-color: var(--pico-del-color, #b3261e);
+  color: var(--pico-del-color, #b3261e);
+}
+
+/* --- Search ------------------------------------------------------- */
+.search-page .search-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.search-page .search-input {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.search-page .search-facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.search-page .search-facets select,
+.search-page .search-facets input {
+  margin: 0;
+  width: auto;
+  flex: 0 1 auto;
+}
+
+.search-page .search-facets button {
+  margin: 0;
+}
+
+.search-results-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.save-search-form {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  margin: 0;
+}
+
+.save-search-form input {
+  margin: 0;
+}
+
+.save-search-form button {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.item-snippet {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+}
+
+.item-snippet mark {
+  background: var(--pico-mark-background-color, #fde68a);
+  color: inherit;
+  padding: 0 0.1em;
+  border-radius: 2px;
+}
+
+.recent-searches {
+  margin-bottom: 1rem;
+}
+
+.recent-searches h6 {
+  margin: 0 0 0.3rem;
+  color: var(--pico-muted-color);
+}
+
+.recent-searches ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent-searches button {
+  margin: 0;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+/* --- Bookmarks ---------------------------------------------------- */
+.bookmarks-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.bookmarks-toolbar .bookmarks-filter {
+  margin: 0;
+}
+
+.bookmarks-toolbar .bookmarks-filter select {
+  margin: 0;
+}
+
+.layout-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.layout-toggle a {
+  margin: 0;
+}
+
+.layout-toggle a.active {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  border-color: var(--pico-primary);
+}
+
+.quick-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+.quick-add input {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.quick-add input[name="url"] {
+  flex: 2 1 16rem;
+}
+
+.quick-add button {
+  margin: 0;
+}
+
+ul.bookmark-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.8rem;
+}
+
+ul.bookmark-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bookmark-card {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+ul.bookmark-list .bookmark-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bookmark-thumb {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--pico-secondary-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bookmark-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+ul.bookmark-list .bookmark-thumb {
+  width: 4rem;
+  height: 3rem;
+  aspect-ratio: auto;
+  flex: 0 0 auto;
+  border-radius: var(--pico-border-radius);
+  overflow: hidden;
+}
+
+.bookmark-thumb-placeholder {
+  font-size: 1.6rem;
+  opacity: 0.6;
+}
+
+.bookmark-body {
+  padding: 0.55rem 0.65rem;
+  flex: 1 1 auto;
+}
+
+ul.bookmark-list .bookmark-body {
+  padding: 0;
+}
+
+.bookmark-body .item-title {
+  margin: 0 0 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bookmark-card .item-actions {
+  padding: 0 0.65rem 0.55rem;
+}
+
+ul.bookmark-list .bookmark-card .item-actions {
+  padding: 0;
+}
+
+.health-badge {
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.health-ok {
+  background: var(--pico-ins-color, #d1fae5);
+  color: #065f46;
+}
+
+.health-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.health-error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* --- Tags --------------------------------------------------------- */
+ul.tag-cloud {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  align-items: baseline;
+}
+
+.tag-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+}
+
+.tag-link .count {
+  font-size: 0.7em;
+  color: var(--pico-muted-color);
+}
+
+.tag-w1 { font-size: 0.85rem; }
+.tag-w2 { font-size: 1rem; }
+.tag-w3 { font-size: 1.2rem; }
+.tag-w4 { font-size: 1.45rem; }
+.tag-w5 { font-size: 1.7rem; font-weight: 600; }
+
+table.tag-manage {
+  font-size: 0.9rem;
+}
+
+table.tag-manage td {
+  vertical-align: middle;
+}
+
+/* --- Collections -------------------------------------------------- */
+.create-collection {
+  margin-bottom: 1.2rem;
+}
+
+.collection-create-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+
+.collection-create-form input[name="name"] {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.collection-create-form select {
+  margin: 0;
+  width: auto;
+}
+
+.collection-create-form button {
+  margin: 0;
+}
+
+.kind-toggle {
+  display: inline-flex;
+  gap: 0.8rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.kind-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.smart-filter-field {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.smart-filter-field input {
+  margin: 0;
+}
+
+ul.collection-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+}
+
+.collection-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.2rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+.collection-name {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.collection-parent {
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+}
+
+.collection-filter {
+  font-size: 0.75rem;
+  color: var(--pico-muted-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 24rem;
+}
+
+.collection-row .count {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+}
+
+.collection-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.collection-detail-header .back-link {
+  text-decoration: none;
+}
+
+.collection-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.smart-filter-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  max-width: 40rem;
+}
+
+.smart-filter-editor input {
+  margin: 0;
+}
+
+.smart-filter-editor button {
+  margin: 0;
+  align-self: flex-start;
+}
+
+.collection-member .drag-handle {
+  cursor: grab;
+  color: var(--pico-muted-color);
+  padding: 0 0.3rem;
+  user-select: none;
+}
+
+.collection-member[draggable="true"] {
+  cursor: grab;
+}
+
+.collection-member.dragging {
+  opacity: 0.5;
+}
+
+.collection-member.drag-over {
+  border-top: 2px solid var(--pico-primary);
+}
+
+.member-actions {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.member-actions form {
+  margin: 0;
+}
+
+.member-actions button {
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+}
+
+/* ====================================================================
+ * Admin diagnostics view (#72)
+ * ==================================================================== */
+
+.admin-shell {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-badge {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--pico-border-radius);
+  white-space: nowrap;
+}
+
+.admin-badge-ok {
+  background: color-mix(in srgb, green 15%, transparent);
+  color: green;
+}
+
+.admin-badge-warn {
+  background: color-mix(in srgb, orange 18%, transparent);
+  color: var(--pico-color);
+}
+
+.admin-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  padding: 0.5rem 0;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  position: sticky;
+  top: 0;
+  background: var(--pico-background-color);
+  z-index: 1;
+}
+
+.admin-section {
+  margin: 1.6rem 0;
+  scroll-margin-top: 3rem;
+}
+
+.admin-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-section-head form {
+  margin: 0;
+}
+
+.admin-page .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.admin-page .stat-card {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  padding: 0.65rem;
+}
+
+.admin-page .stat-card h4 {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--pico-muted-color);
+}
+
+.admin-page .stat-card strong {
+  font-size: 1.15rem;
+}
+
+.admin-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.5rem;
+}
+
+.admin-page .chart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-page .chart-list li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 11rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.admin-page progress {
+  width: 100%;
+  height: 0.7rem;
+}
+
+.admin-table {
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.admin-table th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-feed-title {
+  font-weight: 600;
+}
+
+.admin-feed-url {
+  font-size: 0.78rem;
+  color: var(--pico-muted-color);
+  word-break: break-all;
+}
+
+.admin-error-text {
+  color: var(--pico-del-color, #b00);
+  font-size: 0.78rem;
+  max-width: 18rem;
+}
+
+.admin-summary {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+}
+
+.admin-ok {
+  color: green;
+}
+
+.admin-warn {
+  color: darkorange;
+}
+
+.admin-error {
+  color: var(--pico-del-color, #b00);
+}
+
+.admin-btn {
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  width: auto;
+}
+
+.admin-btn-small {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.admin-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.admin-pill-healthy {
+  background: color-mix(in srgb, green 18%, transparent);
+  color: green;
+}
+
+.admin-pill-warning {
+  background: color-mix(in srgb, orange 22%, transparent);
+  color: var(--pico-color);
+}
+
+.admin-pill-error {
+  background: color-mix(in srgb, red 18%, transparent);
+  color: var(--pico-del-color, #b00);
+}
+
+.admin-pill-stale {
+  background: var(--pico-muted-border-color);
+  color: var(--pico-muted-color);
+}

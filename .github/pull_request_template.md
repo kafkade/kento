@@ -19,13 +19,13 @@
 
 <!-- Which part of the monorepo does this touch? -->
 
-- [ ] `crates/pergamon-core/` — Core library (domain model, content types, FSRS engine)
-- [ ] `crates/pergamon-storage/` — SQLite + FTS5, migrations, blob store
-- [ ] `crates/pergamon-feed/` — RSS/Atom/JSON Feed parsing, OPML
-- [ ] `crates/pergamon-extract/` — Article extraction, HTML sanitization, PDF parsing
-- [ ] `crates/pergamon-import/` — Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
-- [ ] `crates/pergamon-export/` — Exporters (OPML, JSON, CSV, Markdown, Obsidian)
-- [ ] `crates/pergamon-cli/` — CLI tool (clap + ratatui TUI)
+- [ ] `crates/kento-core/` — Core library (domain model, content types, FSRS engine)
+- [ ] `crates/kento-storage/` — SQLite + FTS5, migrations, blob store
+- [ ] `crates/kento-feed/` — RSS/Atom/JSON Feed parsing, OPML
+- [ ] `crates/kento-extract/` — Article extraction, HTML sanitization, PDF parsing
+- [ ] `crates/kento-import/` — Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
+- [ ] `crates/kento-export/` — Exporters (OPML, JSON, CSV, Markdown, Obsidian)
+- [ ] `crates/kento-cli/` — CLI tool (clap + ratatui TUI)
 - [ ] `apps/obsidian-plugin/` — Obsidian community plugin
 - [ ] `docs/` — Documentation
 
@@ -46,7 +46,7 @@
 ## Checklist
 
 - [ ] I have read [CONTRIBUTING.md](CONTRIBUTING.md)
-- [ ] Tests pass (`cargo test --workspace`)
-- [ ] Clippy passes (`cargo clippy --workspace -- -D warnings`)
-- [ ] Formatting passes (`cargo fmt --check`)
+- [ ] Tests pass (`cargo test --all-features`)
+- [ ] Clippy passes (`cargo clippy --all-features --all-targets -- -D warnings`)
+- [ ] Formatting passes (`cargo fmt --all --check`)
 - [ ] I have updated documentation (if applicable)

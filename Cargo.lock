@@ -2126,6 +2126,249 @@ dependencies = [
 ]
 
 [[package]]
+name = "kento-cli"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "clap",
+ "clap_complete",
+ "crossterm",
+ "dirs",
+ "kento-core",
+ "kento-crypto",
+ "kento-export",
+ "kento-extract",
+ "kento-feed",
+ "kento-import",
+ "kento-keystore",
+ "kento-storage",
+ "kento-sync",
+ "open",
+ "ratatui",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "time",
+ "toml",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "kento-core"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "uuid",
+]
+
+[[package]]
+name = "kento-crypto"
+version = "1.0.0"
+dependencies = [
+ "argon2",
+ "blake3",
+ "chacha20poly1305",
+ "ed25519-dalek 3.0.0",
+ "hkdf 0.13.0",
+ "hmac 0.13.0",
+ "rand_core 0.6.4",
+ "serde",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "kento-export"
+version = "1.0.0"
+dependencies = [
+ "kento-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "uuid",
+]
+
+[[package]]
+name = "kento-extract"
+version = "1.0.0"
+dependencies = [
+ "ammonia",
+ "kento-core",
+ "lopdf",
+ "readabilityrs",
+ "scraper",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "url",
+]
+
+[[package]]
+name = "kento-feed"
+version = "1.0.0"
+dependencies = [
+ "feed-rs",
+ "kento-core",
+ "quick-xml",
+ "thiserror 2.0.21",
+ "time",
+ "uuid",
+]
+
+[[package]]
+name = "kento-import"
+version = "1.0.0"
+dependencies = [
+ "csv",
+ "scraper",
+ "serde",
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
+name = "kento-keystore"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "kento-crypto",
+ "keyring",
+ "serde",
+ "serde_json",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kento-server"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "askama",
+ "axum",
+ "base64 0.23.1",
+ "clap",
+ "kento-core",
+ "kento-crypto",
+ "kento-extract",
+ "kento-feed",
+ "kento-keystore",
+ "kento-storage",
+ "kento-sync",
+ "kento-sync-server",
+ "opaque-ke",
+ "rand 0.8.8",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "tokio",
+ "tower",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "kento-storage"
+version = "1.0.0"
+dependencies = [
+ "kento-core",
+ "kento-crypto",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "kento-sync"
+version = "1.0.0"
+dependencies = [
+ "argon2",
+ "base64 0.23.1",
+ "kento-core",
+ "kento-crypto",
+ "kento-storage",
+ "opaque-ke",
+ "rand 0.8.8",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "kento-sync-server"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "axum",
+ "base64 0.23.1",
+ "blake3",
+ "clap",
+ "ed25519-dalek 3.0.0",
+ "kento-core",
+ "kento-crypto",
+ "kento-keystore",
+ "kento-storage",
+ "kento-sync",
+ "opaque-ke",
+ "rand 0.8.8",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tower",
+ "tower-http 0.7.1",
+ "tower_governor",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "kento-uniffi"
+version = "1.0.0"
+dependencies = [
+ "kento-core",
+ "kento-crypto",
+ "kento-extract",
+ "kento-storage",
+ "kento-sync",
+ "thiserror 2.0.21",
+ "time",
+ "uniffi",
+ "uuid",
+]
+
+[[package]]
 name = "keyring"
 version = "3.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2660,249 +2903,6 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
-
-[[package]]
-name = "pergamon-cli"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "clap",
- "clap_complete",
- "crossterm",
- "dirs",
- "open",
- "pergamon-core",
- "pergamon-crypto",
- "pergamon-export",
- "pergamon-extract",
- "pergamon-feed",
- "pergamon-import",
- "pergamon-keystore",
- "pergamon-storage",
- "pergamon-sync",
- "ratatui",
- "reqwest",
- "serde",
- "serde_json",
- "time",
- "toml",
- "uuid",
- "zip",
-]
-
-[[package]]
-name = "pergamon-core"
-version = "1.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "pergamon-crypto"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "blake3",
- "chacha20poly1305",
- "ed25519-dalek 3.0.0",
- "hkdf 0.13.0",
- "hmac 0.13.0",
- "rand_core 0.6.4",
- "serde",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "pergamon-export"
-version = "1.0.0"
-dependencies = [
- "pergamon-core",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "pergamon-extract"
-version = "1.0.0"
-dependencies = [
- "ammonia",
- "lopdf",
- "pergamon-core",
- "readabilityrs",
- "scraper",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "url",
-]
-
-[[package]]
-name = "pergamon-feed"
-version = "1.0.0"
-dependencies = [
- "feed-rs",
- "pergamon-core",
- "quick-xml",
- "thiserror 2.0.21",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "pergamon-import"
-version = "1.0.0"
-dependencies = [
- "csv",
- "scraper",
- "serde",
- "thiserror 2.0.21",
- "time",
-]
-
-[[package]]
-name = "pergamon-keystore"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "keyring",
- "pergamon-crypto",
- "serde",
- "serde_json",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "pergamon-server"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "askama",
- "axum",
- "base64 0.23.1",
- "clap",
- "opaque-ke",
- "pergamon-core",
- "pergamon-crypto",
- "pergamon-extract",
- "pergamon-feed",
- "pergamon-keystore",
- "pergamon-storage",
- "pergamon-sync",
- "pergamon-sync-server",
- "rand 0.8.8",
- "reqwest",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "time",
- "tokio",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "url",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "pergamon-storage"
-version = "1.0.0"
-dependencies = [
- "pergamon-core",
- "pergamon-crypto",
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "uuid",
- "zip",
-]
-
-[[package]]
-name = "pergamon-sync"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "base64 0.23.1",
- "opaque-ke",
- "pergamon-core",
- "pergamon-crypto",
- "pergamon-storage",
- "rand 0.8.8",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "pergamon-sync-server"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "argon2",
- "axum",
- "base64 0.23.1",
- "blake3",
- "clap",
- "ed25519-dalek 3.0.0",
- "opaque-ke",
- "pergamon-core",
- "pergamon-crypto",
- "pergamon-keystore",
- "pergamon-storage",
- "pergamon-sync",
- "rand 0.8.8",
- "reqwest",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tower",
- "tower-http 0.7.1",
- "tower_governor",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "pergamon-uniffi"
-version = "1.0.0"
-dependencies = [
- "pergamon-core",
- "pergamon-crypto",
- "pergamon-extract",
- "pergamon-storage",
- "pergamon-sync",
- "thiserror 2.0.21",
- "time",
- "uniffi",
- "uuid",
-]
 
 [[package]]
 name = "pest"

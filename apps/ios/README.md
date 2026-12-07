@@ -1,16 +1,16 @@
-# pergamon iOS app + PergamonKit
+# kento iOS app + KentoKit
 
-The Rust `pergamon-core` library is consumed on Apple platforms through
-**PergamonKit** — an idiomatic Swift wrapper over the UniFFI-generated bindings,
+The Rust `kento-core` library is consumed on Apple platforms through
+**KentoKit** — an idiomatic Swift wrapper over the UniFFI-generated bindings,
 packaged with the Rust core as an `XCFramework`. The conventions are fixed by
 [ADR-019](../../docs/adr/019-uniffi-boundary-and-error-mapping.md); the reference
-implementation (flat `PergamonError`, the stateful `Library` handle, and the
+implementation (flat `KentoError`, the stateful `Library` handle, and the
 Swift package) landed with issue #113.
 
-`apps/ios/Pergamon` is the production SwiftUI iPhone app: a tab/navigation shell
+`apps/ios/Kento` is the production SwiftUI iPhone app: a tab/navigation shell
 (**Inbox**, **Saved**, **Search**, **Review**) over content served entirely by
 the Rust core via the `Library` handle. It consumes the XCFramework through the
-PergamonKit package with **no hand-written FFI glue**. The corpus is an in-memory
+KentoKit package with **no hand-written FFI glue**. The corpus is an in-memory
 seed today; the on-device SQLite store lands with the offline-database work
 (#118 / [ADR-020](../../docs/adr/020-mobile-storage-ownership-and-cache-policy.md)),
 behind the same `Library` surface.
@@ -32,7 +32,7 @@ staged captures on its next launch/foreground.
   than constructing its own.
 - **`StorageLocation`** resolves *where* the on-device store lives per ADR-020:
   a shared **App Group** container (`group.dev.pergamon`) with
-  `pergamon.db` + a backup-excluded `blobs/` tree, plus the
+  `kento.db` + a backup-excluded `blobs/` tree, plus the
   `staging/inbox/` drop folder the share extension writes to (ADR-021). It runs
   on launch and is the seam the SQLite-backed `Library` (#118) slots into. If the
   App Group is not provisioned (e.g. a bare Simulator with no signing team) it
@@ -93,24 +93,24 @@ for #119 and happens later behind the same `Library` surface.
 
 | Path | Committed? | What |
 |------|-----------|------|
-| `PergamonKit/Package.swift` | yes | SwiftPM package: wrapper + binary/bindings targets + tests |
-| `PergamonKit/Sources/PergamonKit/*.swift` | yes | idiomatic wrapper (re-exports, `Identifiable`, `Date`, labels) |
-| `PergamonKit/Tests/PergamonKitTests/*.swift` | yes | XCTest suite (`swift test`) |
-| `Pergamon/App/*.swift` | yes | app entry point, DI container, ADR-020 storage seam, ADR-021 finalizer |
-| `Pergamon/Root/RootView.swift` | yes | tab/navigation shell |
-| `Pergamon/Features/**/*.swift` | yes | Inbox, Saved, Search, Review, Detail, Organize screens |
-| `Pergamon/Components/*.swift` | yes | shared list row, wrapping chip layout |
-| `Pergamon/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints) |
-| `Pergamon/Pergamon.entitlements` | yes | App Group `group.dev.pergamon` |
+| `KentoKit/Package.swift` | yes | SwiftPM package: wrapper + binary/bindings targets + tests |
+| `KentoKit/Sources/KentoKit/*.swift` | yes | idiomatic wrapper (re-exports, `Identifiable`, `Date`, labels) |
+| `KentoKit/Tests/KentoKitTests/*.swift` | yes | XCTest suite (`swift test`) |
+| `Kento/App/*.swift` | yes | app entry point, DI container, ADR-020 storage seam, ADR-021 finalizer |
+| `Kento/Root/RootView.swift` | yes | tab/navigation shell |
+| `Kento/Features/**/*.swift` | yes | Inbox, Saved, Search, Review, Detail, Organize screens |
+| `Kento/Components/*.swift` | yes | shared list row, wrapping chip layout |
+| `Kento/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints) |
+| `Kento/Kento.entitlements` | yes | App Group `group.dev.pergamon` |
 | `Shared/*.swift` | yes | app+extension shared code: App Group, staging contract, inbox |
 | `ShareExtension/ShareViewController.swift` | yes | share-sheet capture → staged JSON |
 | `ShareExtension/Info.plist` | yes | `NSExtension` share activation rules |
 | `ShareExtension/ShareExtension.entitlements` | yes | App Group `group.dev.pergamon` |
 | `HostSmoke/main.swift` | yes | host-side smoke test (`scripts/smoke-macos.sh`) |
 | `project.yml` | yes | xcodegen spec for the app target |
-| `PergamonKit/Sources/PergamonBindings/*.swift` | no (generated) | UniFFI Swift bindings |
-| `PergamonKit/Frameworks/PergamonFFI.xcframework` | no (generated) | Rust static-lib XCFramework (iOS device + simulator + macOS) |
-| `Pergamon.xcodeproj` | no (generated) | produced by `xcodegen` |
+| `KentoKit/Sources/KentoBindings/*.swift` | no (generated) | UniFFI Swift bindings |
+| `KentoKit/Frameworks/KentoFFI.xcframework` | no (generated) | Rust static-lib XCFramework (iOS device + simulator + macOS) |
+| `Kento.xcodeproj` | no (generated) | produced by `xcodegen` |
 
 The generated artifacts are git-ignored and rebuilt on demand by
 `scripts/build-ios.sh`.
@@ -125,7 +125,7 @@ The generated artifacts are git-ignored and rebuilt on demand by
 
 Everything downstream depends on this step, which builds the Rust core for iOS
 device, iOS simulator, and the macOS host, generates the Swift bindings, and
-assembles `PergamonKit/Frameworks/PergamonFFI.xcframework`:
+assembles `KentoKit/Frameworks/KentoFFI.xcframework`:
 
 ```sh
 ./scripts/build-ios.sh
@@ -133,11 +133,11 @@ assembles `PergamonKit/Frameworks/PergamonFFI.xcframework`:
 
 ## Run the Swift unit tests (fast, no Simulator)
 
-PergamonKit's tests run natively on the macOS host via the XCFramework's macOS
+KentoKit's tests run natively on the macOS host via the XCFramework's macOS
 slice:
 
 ```sh
-cd apps/ios/PergamonKit && swift test
+cd apps/ios/KentoKit && swift test
 ```
 
 ## Build & run the app
@@ -149,12 +149,12 @@ From the repo root, after `./scripts/build-ios.sh`:
 cd apps/ios && xcodegen generate
 
 # 2. Build for a simulator.
-xcodebuild -project Pergamon.xcodeproj -scheme Pergamon \
+xcodebuild -project Kento.xcodeproj -scheme Kento \
   -destination 'platform=iOS Simulator,name=iPhone 16' build
 
 # 3. (optional) install + launch in a booted simulator.
 xcrun simctl boot 'iPhone 16' || true
-APP=$(find ~/Library/Developer/Xcode/DerivedData -name Pergamon.app \
+APP=$(find ~/Library/Developer/Xcode/DerivedData -name Kento.app \
   -path '*Debug-iphonesimulator*' | head -1)
 xcrun simctl install booted "$APP"
 xcrun simctl launch booted dev.pergamon.app

@@ -7,7 +7,7 @@
 ## Context
 
 Phase 7 (epic #35) adds **optional, end-to-end encrypted multi-device sync**
-through an AGPL-3.0 Axum server (`pergamon-sync-server`) without breaking the
+through an AGPL-3.0 Axum server (`kento-sync-server`) without breaking the
 local-first trust model. The roadmap (§2.5) already fixes the shape: local
 SQLite is the source of truth, sync is a thin replication layer over canonical
 local state, every local mutation writes both canonical tables and an outbox row
@@ -39,11 +39,11 @@ It deliberately does **not** decide:
 
 ### Dependencies and constraints
 
-- **ADR-008 (licensing):** `pergamon-sync-server` is AGPL-3.0 and lives in its
+- **ADR-008 (licensing):** `kento-sync-server` is AGPL-3.0 and lives in its
   own crate; the envelope types it exchanges are defined in the Apache-2.0
   client side and serialized on the wire, so no server code leaks into
-  `pergamon-core`. The server understands the *frame*, never the *payload*.
-- **ADR-007 (platform boundaries):** `pergamon-core` stays zero-I/O. Envelope
+  `kento-core`. The server understands the *frame*, never the *payload*.
+- **ADR-007 (platform boundaries):** `kento-core` stays zero-I/O. Envelope
   encoding/decoding and the change-tracking outbox model are pure and testable
   in the core/client crates; HTTP and storage live in the client sync engine
   (#126) and the server.
@@ -64,7 +64,7 @@ The server keeps exactly two per-account stores, and understands the structure
 of neither payload:
 
 ```text
-pergamon-sync-server (per account)
+kento-sync-server (per account)
 ├── event log        append-only, server-sequenced stream of encrypted envelopes
 │                     (small: metadata mutations, annotations, review events)
 └── blob store        content-addressed by client-supplied ciphertext hash
@@ -151,7 +151,7 @@ index".
 A blob is bulk content stored out of band and referenced by events.
 
 - **Content-addressed by ciphertext hash.** Address = `ct_hash` = hash of the
-  encrypted bytes. Because pergamon encrypts client-side and (per #125) intends
+  encrypted bytes. Because kento encrypts client-side and (per #125) intends
   content-derived / convergent keys for immutable content, identical plaintext
   encrypts to identical ciphertext and therefore **deduplicates on the server by
   hash** — matching §2.5's "dedup by hash; no logical conflict" for blobs.
@@ -288,7 +288,7 @@ protocol supports **encrypted snapshots**:
   wire contract.
 - **License boundary stays clean (ADR-008).** The AGPL server only ever handles
   the frame; all payload semantics live in the Apache-2.0 client, and no server
-  logic is pulled into `pergamon-core` (ADR-007).
+  logic is pulled into `kento-core` (ADR-007).
 - **Independent version axes** let the transport, the payload schema, and the
   crypto epoch each evolve without forcing a coordinated flag-day upgrade.
 

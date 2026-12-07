@@ -8,8 +8,8 @@ sidecar files](#amendment-wal-and-sidecar-files))
 ## Context
 
 Phase 7 (epic #35) introduced optional, end-to-end-encrypted multi-device sync.
-The client stack (`pergamon-crypto`, `pergamon-sync`) is Apache-2.0; the server
-that shuttles ciphertext between devices, `pergamon-sync-server`, is a separate
+The client stack (`kento-crypto`, `kento-sync`) is Apache-2.0; the server
+that shuttles ciphertext between devices, `kento-sync-server`, is a separate
 AGPL-3.0 crate (ADR-008). It is a **blind relay**: it stores encrypted event
 envelopes, content-addressed opaque blobs, and opaque onboarding artifacts, and
 understands the structure of none of them (ADR-022, ADR-024). It never sees
@@ -22,11 +22,11 @@ Docker work (ADR-018) but for a different binary with a different security model
 
 Key differences from the web server (ADR-018):
 
-- **Different binary and license.** `pergamon-sync-server` is AGPL-3.0, not the
+- **Different binary and license.** `kento-sync-server` is AGPL-3.0, not the
   Apache-2.0 web server. The image ships an AGPL binary.
 - **Different configuration surface.** Host/port/DB come from
-  `PERGAMON_SYNC_HOST` / `PERGAMON_SYNC_PORT` / `PERGAMON_SYNC_DB` /
-  `PERGAMON_SYNC_DATA_DIR`; the default port is **8787**.
+  `KENTO_SYNC_HOST` / `KENTO_SYNC_PORT` / `KENTO_SYNC_DB` /
+  `KENTO_SYNC_DATA_DIR`; the default port is **8787**.
 - **Blind relay, no built-in auth.** The server has no application-level
   authentication. Confidentiality is guaranteed by client-side encryption;
   access control is an operational concern (reverse proxy or private network).
@@ -41,7 +41,7 @@ Key differences from the web server (ADR-018):
 The image uses the same two-stage pattern as the web image (ADR-018):
 
 1. **Builder stage** (`rust:1.96-bookworm`, matching the web image pin):
-   compiles `pergamon-sync-server` in release mode, with BuildKit cache mounts
+   compiles `kento-sync-server` in release mode, with BuildKit cache mounts
    for the cargo registry and target directory.
 2. **Runtime stage** (`debian:bookworm-slim`): contains only the compiled
    binary, the AGPL license text, and `ca-certificates`.
@@ -57,20 +57,20 @@ share the single build context (the Cargo workspace) and the same
 
 ### Container user: non-root
 
-The image runs as an unprivileged `pergamon` user (UID 1000, GID 1000). The
+The image runs as an unprivileged `kento` user (UID 1000, GID 1000). The
 `/data` directory is created and owned by this user during the build. For
 bind-mounted host directories, the directory must be writable by UID 1000.
 
 ### Data persistence: single volume at /data
 
-All persistent state is the single SQLite database at `/data/pergamon-sync.db`.
+All persistent state is the single SQLite database at `/data/kento-sync.db`.
 
 > **Amended (WP-3e, #201).** This section originally read: "The server holds one
 > `Mutex`-guarded connection with a `busy_timeout`, so under normal operation
 > there are no WAL sidecar files." That is **no longer true.** The server now
 > runs the database in **WAL mode** behind one writer connection and a bounded
 > pool of reader connections (ADR-031), so `/data` normally contains
-> `pergamon-sync.db`, `pergamon-sync.db-wal` and `pergamon-sync.db-shm`. All
+> `kento-sync.db`, `kento-sync.db-wal` and `kento-sync.db-shm`. All
 > three belong to the database. See [Amendment: WAL and sidecar
 > files](#amendment-wal-and-sidecar-files).
 
@@ -86,10 +86,10 @@ available as overrides for non-Docker use.
 
 | Variable | Flag | Default (image) | Description |
 |---|---|---|---|
-| `PERGAMON_SYNC_HOST` | `--host` | `0.0.0.0` | Bind address. Native default is `127.0.0.1`; the image binds all interfaces so the mapped port works. |
-| `PERGAMON_SYNC_PORT` | `--port` | `8787` | Port to listen on. |
-| `PERGAMON_SYNC_DATA_DIR` | — | `/data` | Directory for the database. |
-| `PERGAMON_SYNC_DB` | `--db-path` | `/data/pergamon-sync.db` | Explicit database file path; overrides the data dir for the DB location. |
+| `KENTO_SYNC_HOST` | `--host` | `0.0.0.0` | Bind address. Native default is `127.0.0.1`; the image binds all interfaces so the mapped port works. |
+| `KENTO_SYNC_PORT` | `--port` | `8787` | Port to listen on. |
+| `KENTO_SYNC_DATA_DIR` | — | `/data` | Directory for the database. |
+| `KENTO_SYNC_DB` | `--db-path` | `/data/kento-sync.db` | Explicit database file path; overrides the data dir for the DB location. |
 | `RUST_LOG` | — | `info` | Log filter. |
 
 There is no config file and no auth-related configuration. This is sufficient
@@ -127,7 +127,7 @@ no `curl`/`wget` — matching the web binary exactly:
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-  CMD ["pergamon-sync-server", "health-check", "--url", "http://127.0.0.1:8787/health"]
+  CMD ["kento-sync-server", "health-check", "--url", "http://127.0.0.1:8787/health"]
 ```
 
 ### Graceful shutdown
@@ -141,18 +141,18 @@ draining in-flight requests before exiting cleanly. Docker sends `SIGTERM` on
 Clients keep a full local copy and remain the source of truth, so a lost server
 database is recoverable by re-syncing from a device. Backup is therefore
 **volume-level only** and requires stopping the container so the files are
-consistent (copy all of `/data`). The image intentionally omits the `pergamon`
+consistent (copy all of `/data`). The image intentionally omits the `kento`
 CLI: the store is opaque ciphertext, so an application-level `export backup`
 would add no value here (unlike the web image, where it exports readable
 content).
 
 > **Amended (WP-3e, #201).** Since the database runs in WAL mode, a backup must
-> capture `pergamon-sync.db` **and** its `-wal` sidecar. The documented procedure
+> capture `kento-sync.db` **and** its `-wal` sidecar. The documented procedure
 > — stop the container, archive the whole `/data` directory, start it again —
 > stays correct, because a clean shutdown closes the last connection, which
 > checkpoints the WAL and removes the sidecars; and the documented restore's
 > `rm -f /data/*` correctly clears any stale ones. What is **no longer safe** is
-> a *hot* copy of `pergamon-sync.db` alone: it omits recently committed data and
+> a *hot* copy of `kento-sync.db` alone: it omits recently committed data and
 > may be unusable. Either stop the container, or snapshot all three files
 > atomically.
 
@@ -169,7 +169,7 @@ The image ships an AGPL-3.0 binary. To make this explicit and compliant:
 
 - The image carries `org.opencontainers.image.licenses=AGPL-3.0-only`.
 - The AGPL license text is copied into the image at
-  `/usr/share/doc/pergamon-sync-server/LICENSE`.
+  `/usr/share/doc/kento-sync-server/LICENSE`.
 - The self-host guide documents the AGPL network-use clause (section 13):
   operators who run a **modified** server accessible over a network must offer
   their users the corresponding source. Running the unmodified upstream image
@@ -183,7 +183,7 @@ The image ships an AGPL-3.0 binary. To make this explicit and compliant:
 `.github/workflows/docker.yml` builds both images from a build matrix: on pull
 requests it builds, loads, smoke-tests `/health`, and enforces the <100 MB
 compressed size budget for each; on version tags it publishes
-`ghcr.io/kafkade/pergamon-web` and `ghcr.io/kafkade/pergamon-sync-server` with
+`ghcr.io/kafkade/kento-web` and `ghcr.io/kafkade/kento-sync-server` with
 semver tags. This workflow is **not** part of the Terraform-managed required
 status checks (`kafkade/github-infra`) — Docker builds are slow and do not gate
 every PR — so adding the sync-server image requires no branch-protection change.
@@ -218,8 +218,8 @@ the operator must supply the correct existing pair. It still does not authorize
 claiming occupied, unbound blind namespaces.
 
 Back up the stopped service's **entire data directory**, including
-`pergamon-sync.db` and its WAL/SHM state, `pergamon-auth.db`, and
-`pergamon-oprf.key`. Restoring only one file does not restore authenticated
+`kento-sync.db` and its WAL/SHM state, `kento-auth.db`, and
+`kento-oprf.key`. Restoring only one file does not restore authenticated
 binding authority. Do not run administrative writers during a binding operation.
 The installation marker is nonsecret; the OPRF setup remains secret and separate
 from the verifier database.
@@ -271,7 +271,7 @@ DEPLOY**; neither account binding nor passing tests removes that gate.
   of exact parity with the web binary's `health-check` subcommand, so both
   images behave identically and the pattern is uniform.
 
-- **Bundling the `pergamon` CLI for backups.** Rejected because the sync store is
+- **Bundling the `kento` CLI for backups.** Rejected because the sync store is
   opaque ciphertext with no readable content to export, clients are the source
   of truth, and omitting the CLI keeps the image smaller.
 
@@ -290,13 +290,13 @@ that concurrent tenants no longer serialize behind a single lock. Two statements
 in this ADR were invalidated and have been corrected inline above:
 
 1. **"Under normal operation there are no WAL sidecar files"** — no longer true.
-   `/data` now normally holds `pergamon-sync.db`, `pergamon-sync.db-wal` and
-   `pergamon-sync.db-shm`. All three are part of the database.
+   `/data` now normally holds `kento-sync.db`, `kento-sync.db-wal` and
+   `kento-sync.db-shm`. All three are part of the database.
 2. **The backup story.** Still volume-level only, and the documented
    stop → archive `/data` → start procedure is still correct: a clean shutdown
    checkpoints the WAL and removes the sidecars, and the documented restore's
    `rm -f /data/*` clears stale ones. The new hazard is a **hot** copy of
-   `pergamon-sync.db` alone, which now silently omits recently committed data.
+   `kento-sync.db` alone, which now silently omits recently committed data.
    Operators with a hand-rolled hot-copy script written against the old text must
    update it.
 

@@ -8,19 +8,19 @@
 
 Phase 6 ships a native SwiftUI iPhone app (epic #34) with a **share extension**
 so a user can save a URL from Safari, or selected text from any app, straight
-into pergamon from the iOS share sheet. The share extension is a separate
+into kento from the iOS share sheet. The share extension is a separate
 process from the main app, and iOS runs it under a hard budget: a small memory
 ceiling (historically on the order of ~120 MB) and a short wall-clock window
 before the system may terminate it once the sheet is dismissed. It is not a
 place to fetch a page over the network, run readability extraction, sanitize
 HTML, open the main SQLite database, or run schema migrations.
 
-The rest of pergamon already has one ingestion pipeline, exercised by the CLI
-`save` command (`crates/pergamon-cli`, `save_url`):
+The rest of kento already has one ingestion pipeline, exercised by the CLI
+`save` command (`crates/kento-cli`, `save_url`):
 
-1. Fetch the URL (HTTP, redirect-following) — HTTP lives outside `pergamon-core`
+1. Fetch the URL (HTTP, redirect-following) — HTTP lives outside `kento-core`
    per ADR-007.
-2. Canonicalize via `pergamon_extract::canonicalize_url` (strip tracking params,
+2. Canonicalize via `kento_extract::canonicalize_url` (strip tracking params,
    normalize scheme/host/port, drop fragment, sort query).
 3. Dedupe via `get_content_item_by_url(canonical)` against the unique-URL index.
 4. Create a `ContentItem` (`status = Inbox`, UUID id, UTC timestamps), attach
@@ -117,7 +117,7 @@ records **oldest-first by `captured_at`** and, for each record, runs the same
 ingestion pipeline the CLI uses, driven through the ADR-019 `Library` handle:
 
 1. **Canonicalize.** If `url` is present, compute
-   `pergamon_extract::canonicalize_url(url)` — the exact function CLI and web
+   `kento_extract::canonicalize_url(url)` — the exact function CLI and web
    use.
 2. **Dedupe.** Look up `get_content_item_by_url(canonical)` against the shared
    unique-URL index.
@@ -132,7 +132,7 @@ ingestion pipeline the CLI uses, driven through the ADR-019 `Library` handle:
    becomes a **standalone** `Highlight` with `source_item_id = None`.
 5. **Enqueue extraction.** For URL captures, enqueue a deferred fetch +
    readability pass in the app's orchestration layer (HTTP stays outside
-   `pergamon-core`, ADR-007). The item is immediately usable as a bookmark and
+   `kento-core`, ADR-007). The item is immediately usable as a bookmark and
    upgrades to `Article` in place when extraction later succeeds (ADR-010).
 6. **Delete the staging file** only after the database write for that record has
    committed.
@@ -212,7 +212,7 @@ ingestion function**; it introduces no new dedupe logic.
 - **Extension performs the full fetch + extraction and writes finished items.**
   Rejected: network fetch and readability blow the share-extension memory/time
   budget and fail entirely offline. Deferring to the app is both safer and more
-  reliable, and keeps HTTP outside `pergamon-core` per ADR-007.
+  reliable, and keeps HTTP outside `kento-core` per ADR-007.
 - **A single append-only log file instead of one file per capture.** Rejected:
   concurrent appends and partial writes across a process boundary are error-
   prone, and truncating consumed prefixes is fiddly. Independent files give

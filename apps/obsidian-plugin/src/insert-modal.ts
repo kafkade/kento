@@ -23,7 +23,7 @@ export class InsertModal extends FuzzySuggestModal<ManifestItem> {
     this.items = items;
     this.editor = editor;
     this.insertFormat = insertFormat;
-    this.setPlaceholder("Insert pergamon reference…");
+    this.setPlaceholder("Insert kento reference…");
   }
 
   getItems(): ManifestItem[] {

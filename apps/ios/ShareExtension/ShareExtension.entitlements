@@ -4,7 +4,7 @@
 <dict>
 	<!-- Same App Group as the main app (ADR-020 / ADR-021), so the extension's
 	     staging drop folder lives in the container the app drains. Must match
-	     AppGroup.identifier and the app's Pergamon.entitlements. -->
+	     AppGroup.identifier and the app's Kento.entitlements. -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.dev.pergamon</string>

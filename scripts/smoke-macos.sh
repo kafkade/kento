@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Host (macOS) smoke test for the pergamon UniFFI facade.
+# Host (macOS) smoke test for the kento UniFFI facade.
 #
 # Builds the macOS library, generates Swift bindings, then compiles and runs
 # apps/ios/HostSmoke/main.swift against them. This is the fast inner-loop check
@@ -13,10 +13,10 @@ cd "$ROOT"
 GEN="$(mktemp -d)"
 trap 'rm -rf "$GEN"' EXIT
 
-echo "==> Building pergamon-uniffi (release, host)"
-cargo build -p pergamon-uniffi --release
+echo "==> Building kento-uniffi (release, host)"
+cargo build -p kento-uniffi --release
 
-DYLIB="target/release/libpergamon_uniffi.dylib"
+DYLIB="target/release/libkento_uniffi.dylib"
 
 echo "==> Generating Swift bindings"
 cargo run -q --bin uniffi-bindgen -- generate \
@@ -25,9 +25,9 @@ cargo run -q --bin uniffi-bindgen -- generate \
 echo "==> Compiling Swift host smoke test"
 swiftc -O \
   -I "$GEN" \
-  -L target/release -lpergamon_uniffi \
-  -Xcc -fmodule-map-file="$GEN/pergamon_uniffiFFI.modulemap" \
-  "$GEN/pergamon_uniffi.swift" apps/ios/HostSmoke/main.swift \
+  -L target/release -lkento_uniffi \
+  -Xcc -fmodule-map-file="$GEN/kento_uniffiFFI.modulemap" \
+  "$GEN/kento_uniffi.swift" apps/ios/HostSmoke/main.swift \
   -o "$GEN/smoke"
 
 echo "==> Running"

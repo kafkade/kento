@@ -1,9 +1,9 @@
 services:
-  pergamon-sync:
+  kento-sync:
     build:
       context: .
       dockerfile: Dockerfile.sync-server
-    image: pergamon-sync-server:latest
+    image: kento-sync-server:latest
     # Map the host port to the container. Adjust the host side (left) if 8787
     # is taken, e.g. "9000:8787".
     #
@@ -15,11 +15,11 @@ services:
     ports:
       - "8787:8787"
     volumes:
-      - pergamon-sync-data:/data
+      - kento-sync-data:/data
     environment:
       # Override the log level/filter as needed (error, warn, info, debug, trace).
       RUST_LOG: ${RUST_LOG:-info}
     restart: unless-stopped
 
 volumes:
-  pergamon-sync-data:
+  kento-sync-data:

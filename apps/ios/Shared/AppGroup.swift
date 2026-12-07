@@ -9,8 +9,8 @@ import Foundation
 /// the extension targets, so neither hard-codes the identifier independently.
 ///
 /// ```text
-/// <AppGroup>/Library/Application Support/pergamon/
-/// ├── pergamon.db          # canonical SQLite store (app-owned)
+/// <AppGroup>/Library/Application Support/kento/
+/// ├── kento.db             # canonical SQLite store (app-owned)
 /// ├── blobs/               # content-addressed raw assets (backup-excluded)
 /// └── staging/inbox/       # share-extension drop folder (ADR-021)
 ///     └── <capture_id>.json
@@ -24,9 +24,9 @@ enum AppGroup {
     /// `StorageLocation.appGroupIdentifier`.
     static let identifier = "group.dev.pergamon"
 
-    /// Root of the pergamon library inside the shared container, mirroring the
+    /// Root of the kento library inside the shared container, mirroring the
     /// desktop layout so the Rust storage code stays platform-agnostic.
-    private static let librarySubpath = "Library/Application Support/pergamon"
+    private static let librarySubpath = "Library/Application Support/kento"
 
     /// The share-extension drop folder, relative to `librarySubpath`.
     private static let stagingSubpath = "staging/inbox"

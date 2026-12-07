@@ -28,11 +28,11 @@ The web app is protected by a single owner password. There is no username. The l
 
 The owner password is hashed using Argon2id via the `argon2` Rust crate. Argon2id is the current OWASP recommendation for password hashing. It resists GPU-based and side-channel attacks through memory-hard computation.
 
-Default parameters follow OWASP guidance. The hash is stored in the `web_config` key-value table in the pergamon SQLite database.
+Default parameters follow OWASP guidance. The hash is stored in the `web_config` key-value table in the kento SQLite database.
 
 ### Session storage: server-side sessions in SQLite
 
-Authenticated browser sessions are stored server-side in a `web_sessions` table in the existing pergamon SQLite database.
+Authenticated browser sessions are stored server-side in a `web_sessions` table in the existing kento SQLite database.
 
 Session design:
 
@@ -74,11 +74,11 @@ The first-run setup must be secure even if the server is briefly reachable on a 
 
 Three setup paths, in order of precedence:
 
-1. **Environment variable (headless Docker).** Set `PERGAMON_PASSWORD_HASH` to a pre-computed Argon2id hash string. The server starts fully operational with no setup page. A CLI helper, `pergamon-web hash-password`, generates the hash interactively for use in Docker Compose files or environment configs.
+1. **Environment variable (headless Docker).** Set `KENTO_PASSWORD_HASH` to a pre-computed Argon2id hash string. The server starts fully operational with no setup page. A CLI helper, `kento-web hash-password`, generates the hash interactively for use in Docker Compose files or environment configs.
 
 2. **Setup token (interactive).** If no password hash is configured, the server starts in setup mode. It generates a one-time setup token and prints it to the server log. The setup page at `/setup` requires this token along with the new password. This prevents an unauthorized party who discovers the server from claiming ownership.
 
-3. **Refuse to start.** If setup mode is explicitly disabled via `PERGAMON_DISABLE_SETUP=true` and no password hash is stored, the server exits with a clear error message explaining how to configure a password.
+3. **Refuse to start.** If setup mode is explicitly disabled via `KENTO_DISABLE_SETUP=true` and no password hash is stored, the server exits with a clear error message explaining how to configure a password.
 
 After initial setup is complete, the `/setup` endpoint is permanently disabled until the password hash is removed from the database.
 
@@ -93,7 +93,7 @@ First-run setup (interactive):
 
 First-run setup (headless):
 
-  PERGAMON_PASSWORD_HASH=<hash> docker run pergamon-web
+  KENTO_PASSWORD_HASH=<hash> docker run kento-web
   Server starts → password hash found → setup disabled → serves /login
 
 Login:
@@ -125,11 +125,11 @@ Implementation is deferred until programmatic API endpoints are added. The sessi
 
 ### HTTPS and TLS: reverse proxy recommended
 
-pergamon-web runs plain HTTP by default, listening on `127.0.0.1:3000`.
+kento-web runs plain HTTP by default, listening on `127.0.0.1:3000`.
 
 - **Production deployments** should terminate TLS at a reverse proxy (Caddy, nginx, Traefik). Documentation will include sample configurations for Caddy and nginx.
 - **Secure cookies:** The `Secure` cookie flag is set only when HTTPS is detected. Detection requires explicit configuration, not automatic header inspection (see proxy trust below).
-- **Direct exposure:** Running pergamon-web directly on the public internet without TLS is unsupported and undocumented.
+- **Direct exposure:** Running kento-web directly on the public internet without TLS is unsupported and undocumented.
 
 ### Reverse proxy trust: explicit opt-in
 
@@ -137,8 +137,8 @@ Forwarded headers (`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`) a
 
 Trust is enabled explicitly:
 
-- `PERGAMON_TRUSTED_PROXIES` — a comma-separated list of CIDR ranges (e.g., `127.0.0.1/32,172.16.0.0/12`) from which forwarded headers are accepted.
-- `PERGAMON_COOKIE_SECURE=true` — forces the `Secure` cookie flag regardless of detected protocol, for deployments where protocol detection is unreliable.
+- `KENTO_TRUSTED_PROXIES` — a comma-separated list of CIDR ranges (e.g., `127.0.0.1/32,172.16.0.0/12`) from which forwarded headers are accepted.
+- `KENTO_COOKIE_SECURE=true` — forces the `Secure` cookie flag regardless of detected protocol, for deployments where protocol detection is unreliable.
 - When trusted-proxy mode is active, the rightmost untrusted IP in `X-Forwarded-For` is used for rate limiting, and `X-Forwarded-Proto` determines the `Secure` flag.
 
 ### Backup and restore considerations
@@ -175,5 +175,5 @@ Session and auth metadata are stored in the same SQLite database as content.
 - **Client certificate authentication (mTLS):** Rejected because certificate management is burdensome for the target user and not well-supported by all browsers and reverse proxy setups.
 - **JWT-based sessions:** Rejected because JWTs complicate revocation and session management for a server-rendered single-user app. Server-side sessions are simpler and more appropriate.
 - **No authentication (rely on network isolation):** Rejected because the server may be exposed to a local network or the internet, and the library contains personal data that must be protected by default.
-- **Multi-user with roles:** Rejected because pergamon is a personal tool. Multi-user support is explicitly out of scope for the foreseeable roadmap.
+- **Multi-user with roles:** Rejected because kento is a personal tool. Multi-user support is explicitly out of scope for the foreseeable roadmap.
 - **Unauthenticated first-run setup page:** Rejected because a publicly reachable instance could be claimed by anyone who discovers the server before the owner configures it.

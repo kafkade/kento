@@ -16,11 +16,12 @@ the app's display name, following the kafkade app system
 ([kafkade/brand](https://github.com/kafkade/brand/blob/main/docs/app-system.md)).
 
 **Rename status.** The product was renamed from *pergamon* in
-[ADR-034](docs/adr/034-iphone-mac-first-product-direction.md). Pass 1 renamed the brand and the
-docs. The app's display name and bundle identifiers change with the multiplatform target and
-signing work (`docs/release-alpha.md` R-14). The repository, crates (`pergamon-*`), CLI binary,
-Swift package (`PergamonKit`), database filename (`pergamon.db`), and keyring service are
-unchanged until rename pass 2 (#260). Do not rename them as a side effect of other work.
+[ADR-034](docs/adr/034-iphone-mac-first-product-direction.md), and the code followed in #260:
+crates, CLI binary, Swift package, file formats, and paths all say kento. Two pergamon names
+remain on purpose: the Apple bundle identifiers and App Group (`dev.pergamon.*`, replaced with
+signing in #248, `docs/release-alpha.md` R-14) and the GitHub repository `kafkade/pergamon`
+(renamed through `kafkade/github-infra`). Historical CHANGELOG entries and ADR-034 keep the old
+name.
 
 ## Current scope: iPhone + Mac alpha
 
@@ -35,55 +36,56 @@ priority, **`docs/release-alpha.md` wins**. Reference requirement IDs in issues,
 | Area | Status during the alpha |
 | --- | --- |
 | Apple app (`apps/ios`, becoming one multiplatform iPhone + Mac target) | **Active** — the product |
-| Core crates used by the app: `pergamon-core`, `-storage`, `-feed`, `-extract`, `-import`, `-export`, `-crypto`, `-keystore`, `-sync`, `-uniffi` | **Active** |
-| `pergamon-cli` (incl. TUI) | **Developer tool**: kept building, not released, never pointed at the app's live library |
-| `pergamon-server` (web UI), `pergamon-sync-server` (relay), managed hosting | **Dormant** |
+| Core crates used by the app: `kento-core`, `-storage`, `-feed`, `-extract`, `-import`, `-export`, `-crypto`, `-keystore`, `-sync`, `-uniffi` | **Active** |
+| `kento-cli` (incl. TUI) | **Developer tool**: kept building, not released, never pointed at the app's live library |
+| `kento-server` (web UI), `kento-sync-server` (relay), managed hosting | **Dormant** |
 | `apps/obsidian-plugin` | **Dormant** |
 | Browser extension, AI, email digest (Phase 8 moonshots) | **Dormant** |
 | `.github/dormant-workflows/` (`release.yml`, `docker.yml`) | **Dormant**: GitHub cannot run workflows from this folder |
 
-Dormant code stays in the repository and keeps compiling where it already does (CI still builds
-and tests the whole workspace until the planned containment lands), but it is out of the
-alpha's scope: don't add features to it, and don't let alpha work depend on it. Reviving
-a dormant area needs an owner decision recorded in an ADR.
+Dormant code stays in the repository but is out of the alpha's scope and out of CI: the Rust
+crates are not in the workspace's `default-members`, and CI doesn't build or test them, so
+they may drift. Don't add features to it, and don't let alpha work depend on it. Reviving a
+dormant area needs an owner decision recorded in an ADR, plus a local `cargo test -p …` to
+bring it back to green.
 
 ## Architecture
 
 ### Monorepo layout
 
-- `crates/pergamon-core/` — Domain model (documents, feeds, collections, tags, highlights,
+- `crates/kento-core/` — Domain model (documents, feeds, collections, tags, highlights,
   review cards), content type taxonomy, triage state machine, FSRS-5 engine. **No I/O, no
   networking**: pure computation only.
-- `crates/pergamon-storage/` — SQLite + FTS5, embedded migrations, CRUD, transaction API,
+- `crates/kento-storage/` — SQLite + FTS5, embedded migrations, CRUD, transaction API,
   content-addressed blob store.
-- `crates/pergamon-feed/` — RSS/Atom/JSON Feed parsing (feed-rs), OPML import/export, discovery.
-- `crates/pergamon-extract/` — Article extraction (readability), HTML sanitization (ammonia),
+- `crates/kento-feed/` — RSS/Atom/JSON Feed parsing (feed-rs), OPML import/export, discovery.
+- `crates/kento-extract/` — Article extraction (readability), HTML sanitization (ammonia),
   metadata, PDF text, URL canonicalization.
-- `crates/pergamon-import/` — Importers: Raindrop.io (CSV), Pocket (HTML), Kindle (My
-  Clippings.txt), Readwise (CSV). OPML lives in `pergamon-feed`.
-- `crates/pergamon-export/` — Exporters: OPML, JSON, CSV, Markdown, Obsidian-compatible notes,
+- `crates/kento-import/` — Importers: Raindrop.io (CSV), Pocket (HTML), Kindle (My
+  Clippings.txt), Readwise (CSV). OPML lives in `kento-feed`.
+- `crates/kento-export/` — Exporters: OPML, JSON, CSV, Markdown, Obsidian-compatible notes,
   full backup.
-- `crates/pergamon-crypto/` — Client E2EE (ADR-024 key hierarchy, device keys, attestations,
+- `crates/kento-crypto/` — Client E2EE (ADR-024 key hierarchy, device keys, attestations,
   epoch rotation, recovery). Zero I/O.
-- `crates/pergamon-keystore/` — Encrypted-file key store (Argon2id) plus optional `keyring`.
-- `crates/pergamon-sync/` — Client sync engine: wire protocol (ADR-022), conflict policy
+- `crates/kento-keystore/` — Encrypted-file key store (Argon2id) plus optional `keyring`.
+- `crates/kento-sync/` — Client sync engine: wire protocol (ADR-022), conflict policy
   (ADR-023), `Transport` trait, onboarding, scheduler. The relay `HttpRelay` sits behind the
   `http` feature.
-- `crates/pergamon-uniffi/` — UniFFI facade consumed by the Apple app through `PergamonKit`
+- `crates/kento-uniffi/` — UniFFI facade consumed by the Apple app through `KentoKit`
   (ADR-019).
-- `crates/pergamon-cli/` — CLI binary (clap) and TUI (ratatui). Developer tool.
-- `crates/pergamon-server/` — AGPL-3.0 Axum web server. Dormant.
-- `crates/pergamon-sync-server/` — AGPL-3.0 blind relay. Dormant.
-- `apps/ios/` — SwiftUI app, `PergamonKit` Swift package, share extension; Xcode project
+- `crates/kento-cli/` — CLI binary (clap) and TUI (ratatui). Developer tool.
+- `crates/kento-server/` — AGPL-3.0 Axum web server. Dormant.
+- `crates/kento-sync-server/` — AGPL-3.0 blind relay. Dormant.
+- `apps/ios/` — SwiftUI app, `KentoKit` Swift package, share extension; Xcode project
   generated by XcodeGen from `project.yml`. See [`apps/ios/README.md`](apps/ios/README.md).
 - `apps/obsidian-plugin/` — Obsidian plugin (TypeScript). Dormant.
 
 ### Key design constraints
 
-1. **`pergamon-core` has zero I/O.** No `reqwest`, file system, or platform APIs. I/O lives in
+1. **`kento-core` has zero I/O.** No `reqwest`, file system, or platform APIs. I/O lives in
    the storage crate and the platform edges.
 2. **Network ownership** (ADR-007 as amended by ADR-034). In the active product, HTTP happens
-   only at the edges: the CLI, and the Apple facade (`pergamon-uniffi`) on behalf of the app.
+   only at the edges: the CLI, and the Apple facade (`kento-uniffi`) on behalf of the app.
    The dormant server crates keep the network code they already have. Feed parsing and article
    extraction stay in Rust and work on bytes. The share extension never touches the network or
    the database (ADR-021).
@@ -112,13 +114,13 @@ Collections and tags organize documents. Triage moves documents through
 
 ## Conventions
 
-- **Errors:** `thiserror` in library crates; `anyhow` only in binaries (`pergamon-cli`,
+- **Errors:** `thiserror` in library crates; `anyhow` only in binaries (`kento-cli`,
   servers), with `anyhow::Context`. No panics across the FFI boundary (ADR-019).
-- **Licensing:** Apache-2.0 everywhere except `pergamon-server` and `pergamon-sync-server`
+- **Licensing:** Apache-2.0 everywhere except `kento-server` and `kento-sync-server`
   (AGPL-3.0, ADR-008). Don't move server code into Apache crates or the reverse without
   considering the licence.
 - **Apple app:** the Xcode project is generated; edit `apps/ios/project.yml`, never a committed
-  `.xcodeproj`. Swift calls the core only through `PergamonKit`; no hand-written FFI glue.
+  `.xcodeproj`. Swift calls the core only through `KentoKit`; no hand-written FFI glue.
 - **Naming:** the product name is lowercase in prose, UI, and docs.
 - **PR titles:** conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`,
   `chore:`), with a component scope when useful: `feat(ios): add feed refresh`.
@@ -127,18 +129,22 @@ Collections and tags organize documents. Triage moves documents through
 ## Build and test
 
 ```sh
-cargo build --workspace
-cargo test --workspace
-cargo test -p pergamon-core               # one crate
-cargo test -p pergamon-core test_name     # one test
-cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --check
+# Plain cargo commands cover only the alpha crates (`default-members` in Cargo.toml)
+cargo build
+cargo test --all-features
+cargo test -p kento-core                  # one crate
+cargo test -p kento-core test_name        # one test
+cargo clippy --all-features --all-targets -- -D warnings
+cargo fmt --all --check
+
+# Developer CLI and dormant server crates (not built in CI; run before reviving)
+cargo test -p kento-cli -p kento-server -p kento-sync-server --all-features
 npx markdownlint-cli2 "**/*.md"           # docs
 
 # Apple app
 ./scripts/build-ios.sh                    # XCFramework + Swift bindings
-(cd apps/ios/PergamonKit && swift test)   # Swift package tests on the host
-(cd apps/ios && xcodegen generate)        # then build the Pergamon scheme with xcodebuild
+(cd apps/ios/KentoKit && swift test)      # Swift package tests on the host
+(cd apps/ios && xcodegen generate)        # then build the Kento scheme with xcodebuild
 ./scripts/smoke-macos.sh                  # fast binding smoke test
 ```
 
@@ -146,9 +152,10 @@ npx markdownlint-cli2 "**/*.md"           # docs
 
 Branch protection is managed in Terraform in `kafkade/github-infra` (`repos/pergamon/main.tf`).
 The only required check is the aggregate **`CI`** job in `.github/workflows/ci.yml`; its child
-jobs can change freely as long as they stay in its `needs`. Renaming `CI`, or requiring another
-check, needs a matching github-infra change, or every PR stays blocked. `ios.yml` (*Build &
-test*) runs on Apple-related paths and is not a required check. Workflows in
+jobs can change freely as long as they stay in its `needs`. The Rust jobs cover only the alpha
+crates; CI doesn't build the CLI or the dormant server crates. Renaming `CI`, or requiring
+another check, needs a matching github-infra change, or every PR stays blocked. `ios.yml`
+(*Build & test*) runs on Apple-related paths and is not a required check. Workflows in
 `.github/dormant-workflows/` never run. Always flag CI changes that touch merge gates.
 
 ## Git policy

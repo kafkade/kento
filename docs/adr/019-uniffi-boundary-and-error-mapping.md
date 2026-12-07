@@ -6,13 +6,13 @@
 
 ## Context
 
-Phase 6 delivers a native SwiftUI iPhone app that reuses `pergamon-core` through
+Phase 6 delivers a native SwiftUI iPhone app that reuses `kento-core` through
 UniFFI instead of reimplementing domain logic in Swift (epic #34). The UniFFI
 spike (#29, `docs/spikes/uniffi-ios-findings.md`) proved the path is technically
-open: `pergamon-core` compiles to `aarch64-apple-ios` / `aarch64-apple-ios-sim`,
+open: `kento-core` compiles to `aarch64-apple-ios` / `aarch64-apple-ios-sim`,
 UniFFI generates idiomatic Swift bindings with no hand-written `unsafe` glue, a
 SwiftUI app links the static library and runs in the Simulator, and the shipped
-binary overhead is ~0.5 MB stripped. The `pergamon-uniffi` facade crate already
+binary overhead is ~0.5 MB stripped. The `kento-uniffi` facade crate already
 exists as the spike deliverable.
 
 The spike deliberately kept its surface tiny (a few records, two mirrored enums,
@@ -38,15 +38,15 @@ stateful `Library` handle lands with the bindings-hardening work (#113).
 
 This ADR builds on ADR-007 (Swift consumes Rust through UniFFI rather than
 reimplementing core rules) and mirrors ADR-016's treatment of the WASM boundary
-for the web. It concerns the `pergamon-core` ↔ Swift boundary specifically.
+for the web. It concerns the `kento-core` ↔ Swift boundary specifically.
 
 ## Decision
 
 ### Facade crate and binding mode
 
-`pergamon-uniffi` is the **single, exclusive** UniFFI export surface for Apple
+`kento-uniffi` is the **single, exclusive** UniFFI export surface for Apple
 clients. No other crate is exported to Swift, and Swift never links
-`pergamon-core`, `pergamon-storage`, or any internal crate directly.
+`kento-core`, `kento-storage`, or any internal crate directly.
 
 - **Proc-macro mode, no `.udl`.** The contract lives in Rust next to the types
   via `#[uniffi::export]`, `#[derive(uniffi::Record / Enum / Error / Object)]`,
@@ -55,9 +55,9 @@ clients. No other crate is exported to Swift, and Swift never links
 - **Vendored generator.** `uniffi-bindgen` ships as a `[[bin]]` of the facade
   crate so the generator is pinned to the exact `uniffi` runtime version,
   eliminating generator/runtime drift in CI and on developer machines.
-- **Lint boundary.** `pergamon-uniffi` is the only crate that relaxes the
+- **Lint boundary.** `kento-uniffi` is the only crate that relaxes the
   workspace `unsafe_code = "forbid"` lint, because UniFFI's generated scaffolding
-  emits `unsafe` FFI glue. `pergamon-core` stays zero-I/O and `forbid`-clean; the
+  emits `unsafe` FFI glue. `kento-core` stays zero-I/O and `forbid`-clean; the
   thin FFI crate absorbs the `unsafe` allowance.
 
 ### Exported surface
@@ -71,7 +71,7 @@ via `From` implementations that the facade owns.
   renders. Records are value types with no behavior.
 - **Enums** (`#[derive(uniffi::Enum)]`): mirrored discriminators such as
   `ContentType` and `Status`, decoupled from the internal
-  `pergamon_core::content_type::ContentType` / `status::DocumentStatus`.
+  `kento_core::content_type::ContentType` / `status::DocumentStatus`.
   Mirroring is intentional: the FFI ABI must not shift every time an internal
   enum gains a variant that Apple does not yet render.
 - **Object handles** (`#[derive(uniffi::Object)]`): stateful entry points such
@@ -105,24 +105,24 @@ for free, so they drop straight into SwiftUI `List` / `ForEach` /
 
 ### Error mapping
 
-Fallible facade functions return `Result<T, PergamonError>`, where
-`PergamonError` is a **single, flat** error enum owned by the facade and
+Fallible facade functions return `Result<T, KentoError>`, where
+`KentoError` is a **single, flat** error enum owned by the facade and
 annotated `#[derive(uniffi::Error)]`. UniFFI maps this to Swift's `throws`, so
 Apple code uses ordinary `do / try / catch`.
 
 - **One flattened enum, not per-crate mirrors.** The facade wraps
-  `pergamon-core` and (once the `Library` handle exists) `pergamon-storage`,
-  `pergamon-feed`, and `pergamon-extract`. Rather than exporting each crate's
-  `thiserror` enum, the facade collapses them into one `PergamonError` with a
+  `kento-core` and (once the `Library` handle exists) `kento-storage`,
+  `kento-feed`, and `kento-extract`. Rather than exporting each crate's
+  `thiserror` enum, the facade collapses them into one `KentoError` with a
   small, stable set of variants that describe categories the app can act on —
   for example `NotFound`, `InvalidInput`, `Storage`, `Network`, and `Internal`.
 - **Boundary conversion.** `From<CoreError>`, `From<StorageError>`, etc., live
-  in the facade and map each internal variant to the appropriate `PergamonError`
+  in the facade and map each internal variant to the appropriate `KentoError`
   category. Internal error detail that the app cannot act on is folded into a
   human-readable message rather than widening the FFI ABI. For example
-  `StorageError::NotFound { entity, id }` → `PergamonError::NotFound` carrying a
+  `StorageError::NotFound { entity, id }` → `KentoError::NotFound` carrying a
   message; `StorageError::Sqlite(..)` and `CoreError::*` parse failures →
-  `PergamonError::Internal` / `InvalidInput`.
+  `KentoError::Internal` / `InvalidInput`.
 - **Each variant carries a message.** Variants expose a human-readable
   `message: String` and, where it helps the app branch, a stable
   machine-readable discriminant (the variant itself). Swift can show the message
@@ -134,7 +134,7 @@ Apple code uses ordinary `do / try / catch`.
   programmer invariants that genuinely cannot fail are asserted internally, never
   on the Swift-reachable path.
 
-`pergamon-core` keeps using `thiserror`; the facade keeps using `thiserror`
+`kento-core` keeps using `thiserror`; the facade keeps using `thiserror`
 plus the `uniffi::Error` derive. `anyhow` remains confined to binary crates per
 existing convention and never crosses the FFI.
 
@@ -161,7 +161,7 @@ blocking calls**, not `async`.
   blocking to avoid the runtime and complexity cost of async for work that never
   waits. Per ADR-007, HTTP itself still lives outside the core; any `async`
   facade method wraps an orchestration layer, not networking inside
-  `pergamon-core`.
+  `kento-core`.
 
 ### Binding ABI and versioning policy
 
@@ -170,11 +170,11 @@ source, regenerated from the Rust facade on every build.
 
 - **Generator pinned to runtime.** The vendored `uniffi-bindgen` bin guarantees
   the generated Swift always matches the linked `uniffi` runtime. Bumping
-  `uniffi` regenerates bindings and rebuilds the `PergamonFFI.xcframework` in the
+  `uniffi` regenerates bindings and rebuilds the `KentoFFI.xcframework` in the
   same change.
 - **The facade surface is the versioned ABI.** The exported records, enums,
   function signatures, and handle methods *are* the contract. The
-  `pergamon-uniffi` crate version (workspace-versioned) tracks it.
+  `kento-uniffi` crate version (workspace-versioned) tracks it.
 - **Change classification.** Adding a record field with a default-able Swift
   representation, adding an enum variant the app can ignore, or adding a new
   function/handle method is an **additive (minor)** change. Renaming or removing
@@ -193,9 +193,9 @@ source, regenerated from the Rust facade on every build.
   ~0.5 MB stripped) and shields Apple clients from internal crate churn.
 - Proc-macro mode keeps the contract in Rust with no `.udl` to drift, and the
   vendored generator removes version-skew failures.
-- One flat `PergamonError` gives Swift idiomatic `throws` with actionable
+- One flat `KentoError` gives Swift idiomatic `throws` with actionable
   categories, without exporting a brittle multi-crate error taxonomy.
-- `pergamon-core` stays zero-I/O and `unsafe`-`forbid`; only the thin facade
+- `kento-core` stays zero-I/O and `unsafe`-`forbid`; only the thin facade
   relaxes the lint, preserving the ADR-001 / ADR-007 boundaries.
 - Blocking-by-default avoids async runtime overhead for pure and local-DB work,
   while `async fn` remains available for real networking/sync later.
@@ -211,7 +211,7 @@ source, regenerated from the Rust facade on every build.
   internal causes is not possible from Swift by design.
 - Blocking calls put the burden on the app to stay off the main thread for large
   operations; a careless main-thread call can jank the UI.
-- Mirrored enums can drift from their `pergamon-core` counterparts if a new core
+- Mirrored enums can drift from their `kento-core` counterparts if a new core
   variant is not reflected in the facade; a compile-time exhaustiveness check on
   the `From` conversion is needed to catch this.
 - Breaking ABI changes require rebuilding and re-shipping the XCFramework in
@@ -229,7 +229,7 @@ source, regenerated from the Rust facade on every build.
   never see. The facade exports product-shaped types only.
 - **Per-crate mirrored FFI error enums:** rejected because Swift would face a
   sprawling, unstable error taxonomy that changes whenever an internal crate
-  adds a variant. A single flat `PergamonError` with actionable categories plus a
+  adds a variant. A single flat `KentoError` with actionable categories plus a
   message is more ergonomic and more stable.
 - **Making the whole surface `async`:** rejected because core logic and local
   SQLite access do not wait on anything; wrapping them in `async` adds runtime

@@ -1,6 +1,6 @@
 # Export Formats
 
-pergamon provides two general-purpose export formats — **Markdown** and
+kento provides two general-purpose export formats — **Markdown** and
 **JSON** — designed for interoperability with other tools, scripts, and
 knowledge-management workflows. Both formats carry a schema version number so
 consumers can detect breaking changes.
@@ -25,19 +25,19 @@ Current schema version: **1**.
 
 ```sh
 # Export all items as Markdown files
-pergamon export markdown --output ./export
+kento export markdown --output ./export
 
 # Custom filename template
-pergamon export markdown --output ./export --filename "{date} - {title}"
+kento export markdown --output ./export --filename "{date} - {title}"
 
 # Filter by content type
-pergamon export markdown --output ./export --type article
+kento export markdown --output ./export --type article
 
 # With backlinks and hashtag-style tags
-pergamon export markdown --output ./export --backlinks --tag-format both
+kento export markdown --output ./export --backlinks --tag-format both
 
 # Dry run (preview without writing)
-pergamon export markdown --output ./export --dry-run
+kento export markdown --output ./export --dry-run
 ```
 
 ### Filename templates
@@ -54,7 +54,7 @@ The `--filename` flag accepts a template string with placeholders:
 Default template: `{title}--{id}`
 
 Templates that omit `{id}` may produce filename collisions when items share
-the same title and date. When a collision is detected, pergamon automatically
+the same title and date. When a collision is detected, kento automatically
 appends `--{id}` to the second file.
 
 Unknown placeholders (e.g., `{author}`) are rejected at parse time.
@@ -72,7 +72,7 @@ Each exported file has four sections:
 
 ```yaml
 ---
-pergamon_id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+kento_id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
 export_schema: 1
 title: "Article Title"
 content_type: "article"
@@ -137,7 +137,7 @@ Color: yellow
 
 ### Backlinks
 
-When `--backlinks` is enabled, pergamon builds a cross-reference index using
+When `--backlinks` is enabled, kento builds a cross-reference index using
 the `source_item_id` field on highlights. If item A has highlights whose source
 is item B, item A's Markdown file will include a `## Related` section with a
 wikilink to item B's exported file.
@@ -152,16 +152,16 @@ Wikilink format: `[[filename-stem|Display Title]]`
 
 ```sh
 # Export to stdout (compact)
-pergamon export json
+kento export json
 
 # Pretty-printed to a file
-pergamon export json --output items.json --pretty
+kento export json --output items.json --pretty
 
 # Include full content text
-pergamon export json --output items.json --include-content
+kento export json --output items.json --include-content
 
 # Filter by type
-pergamon export json --type bookmark
+kento export json --type bookmark
 ```
 
 ### Top-level structure
@@ -170,7 +170,7 @@ pergamon export json --type bookmark
 {
   "schema_version": 1,
   "exported_at": "2025-01-15T10:30:00Z",
-  "pergamon_version": "0.3.0",
+  "kento_version": "0.3.0",
   "item_count": 42,
   "items": [...]
 }

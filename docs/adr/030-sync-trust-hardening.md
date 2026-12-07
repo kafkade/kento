@@ -19,8 +19,8 @@ But a review of the event path (epic #185) found it does *not* yet give event
 shipped code:
 
 1. **No per-device authorship proof.** Event bodies are encrypted with an
-   account-wide content key `ACK_e = HKDF(ARK, "pergamon/v1/account-content" ‖ e)`
-   (ADR-024 hierarchy, `pergamon-crypto` `hierarchy::content_key`). *Any* holder
+   account-wide content key `ACK_e = HKDF(ARK, "kento/v1/account-content" ‖ e)`
+   (ADR-024 hierarchy, `kento-crypto` `hierarchy::content_key`). *Any* holder
    of the Account Root Key (ARK) can therefore produce a ciphertext that every
    other device will accept and apply. A **revoked** device — which still knows
    every historical ARK and epoch it ever held — can forge events indefinitely,
@@ -31,7 +31,7 @@ shipped code:
    `device_id` (origin device) and `entity_ref` (the blinded per-entity grouping
    token) as plaintext fields, but ADR-022's AEAD **AAD** binds only
    `protocol_version`, `account_id`, `change_id`, `key_epoch`, and `blob_refs`
-   (`pergamon-crypto` `envelope::EventHeader::aad_bytes`). Because `device_id`
+   (`kento-crypto` `envelope::EventHeader::aad_bytes`). Because `device_id`
    and `entity_ref` are *outside* the AAD, a hostile or rolled-back relay can
    **re-attribute** an event to a different device or **re-route** it to a
    different entity without breaking decryption — the body still decrypts, only
@@ -74,14 +74,14 @@ serialization of the *entire* server-visible envelope — header and body:
 EVENT_SIG_TAG ‖ header.aad_bytes() ‖ u32_be(len(ciphertext)) ‖ ciphertext
 ```
 
-where `EVENT_SIG_TAG = "pergamon/v1/event-sig"`. Signing over `aad_bytes()`
+where `EVENT_SIG_TAG = "kento/v1/event-sig"`. Signing over `aad_bytes()`
 (see (b)) transitively covers every routing field — `protocol_version`,
 `account_id`, `device_id`, `change_id`, `key_epoch`, `entity_ref`, `blob_refs`
 — and the length prefix on the ciphertext makes the header/ciphertext boundary
 unambiguous. The distinct tag domain-separates this signature from the AEAD's
 own use of the same AAD, so a signature can never be confused with, or replayed
 as, any other protocol artifact. The primitives are pure and live in
-`pergamon-crypto` (`sign_event`, `verify_event`, `event_signing_bytes`).
+`kento-crypto` (`sign_event`, `verify_event`, `event_signing_bytes`).
 
 **Wire.** The 64-byte signature travels as an opaque, standard-base64
 `sig_b64` header field on the event envelope. The **blind relay stores and
@@ -133,7 +133,7 @@ AAD = EVENT_AAD_TAG
     ‖ u32_be(len(blob_refs)) ‖ lp(blob_ref[0]) ‖ lp(blob_ref[1]) ‖ …
 ```
 
-where `EVENT_AAD_TAG = "pergamon/v1/event-aad"` and `lp(x) = u32_be(len(x)) ‖ x`.
+where `EVENT_AAD_TAG = "kento/v1/event-aad"` and `lp(x) = u32_be(len(x)) ‖ x`.
 The **`entity_ref` presence is encoded unambiguously** so that `None` can never
 collide with `Some("")`:
 
@@ -193,7 +193,7 @@ anchor).
 
 **Problem.** ADR-024 derives every epoch's content key deterministically from
 the long-lived ARK:
-`ACK_e = HKDF(ARK, "pergamon/v1/account-content" ‖ e)`. Revocation advances
+`ACK_e = HKDF(ARK, "kento/v1/account-content" ‖ e)`. Revocation advances
 `key_epoch` and re-wraps the *new* epoch key to the remaining devices — but any
 party that ever held the ARK (including the revoked device) can **re-derive
 every epoch key, past and future**, simply by evaluating the HKDF. So revocation
@@ -256,28 +256,28 @@ the largest and most carefully-sequenced deferral. **Cross-references ADR-024**
   `protocol_version` is unchanged. The server's `events` table gains an opaque
   `signature` column.
 - **License boundaries preserved.** All new cryptographic logic lives in the
-  Apache-2.0 crates (`pergamon-crypto`, `pergamon-sync`); the AGPL relay
-  (`pergamon-sync-server`) only gains opaque passthrough of the signature bytes.
-  `pergamon-crypto` remains zero-I/O — timestamps and keys are passed in by
+  Apache-2.0 crates (`kento-crypto`, `kento-sync`); the AGPL relay
+  (`kento-sync-server`) only gains opaque passthrough of the signature bytes.
+  `kento-crypto` remains zero-I/O — timestamps and keys are passed in by
   callers.
 
 ## Implementation notes (WP-A, this issue)
 
-- `pergamon-crypto` (`envelope.rs`): `EventHeader` gains `device_id` and
+- `kento-crypto` (`envelope.rs`): `EventHeader` gains `device_id` and
   `entity_ref`; `aad_bytes()` binds both with the framing above;
   `EVENT_SIG_TAG`, `event_signing_bytes`, `sign_event`, and `verify_event` are
   added as pure helpers with unit tests (valid verifies; tampered
   header/ciphertext/wrong-key fail; `None` vs `Some("")` entity_ref differ).
-- `pergamon-sync`: `EventInput`/`StoredEvent` gain an opaque `sig_b64`
+- `kento-sync`: `EventInput`/`StoredEvent` gain an opaque `sig_b64`
   (`#[serde(default)]`); `CryptoContext` gains the device Ed25519 signing key and
   signs in `encrypt_change`; a `DeviceKeyDirectory` (built from a verified
   `roster()`) is passed into `SyncEngine`, which verifies each pulled event and
   applies the pull-time policy above; new `SyncError::BadEventSignature`
   (fatal) and `SyncError::UnknownSigner` (retryable) variants.
-- `pergamon-sync-server` (AGPL blind relay): opaque `sig_b64` passthrough on the
+- `kento-sync-server` (AGPL blind relay): opaque `sig_b64` passthrough on the
   envelope and an opaque `signature` column on the `events` table — stored and
   echoed verbatim, never inspected.
-- `pergamon-cli` / `pergamon-server` / `pergamon-uniffi`: supply the device
+- `kento-cli` / `kento-server` / `kento-uniffi`: supply the device
   signing key into the crypto context and build the verified device-key
   directory from `roster()` where a sync session is constructed.
 

@@ -1,8 +1,8 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// The pergamon **share extension** — the entry point when a user taps
-/// *pergamon* in the iOS share sheet from Safari or any app.
+/// The kento **share extension** — the entry point when a user taps
+/// *kento* in the iOS share sheet from Safari or any app.
 ///
 /// Per **ADR-021**, this does the *minimum work to capture and hand off*: it
 /// pulls a URL, a text selection, and a best-effort title out of the share
@@ -42,7 +42,7 @@ final class ShareViewController: UIViewController {
 
         do {
             try inbox.write(capture)
-            await finish(message: "Saved to pergamon", success: true)
+            await finish(message: "Saved to kento", success: true)
         } catch {
             await finish(message: "Couldn't save", success: false)
         }

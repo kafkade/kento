@@ -60,12 +60,12 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | R-01 | Local library (J1) | A fresh install opens a working, empty local library without iCloud, Keychain, or network; relaunch opens it without prompts; no demo content is ever seeded into a real library. |
 | R-02 | Durable storage and capture safety (J1, J3) | If the library cannot be opened, the app says so and offers recovery steps instead of silently opening an in-memory library; share captures are never drained or deleted without a durable library; a test covers open failure → relaunch → each capture ingested exactly once. |
 | R-03 | Subscribe to feeds (J2) | Add by feed URL or site URL (discovery); duplicate subscriptions are refused; OPML folders are kept; unsubscribe removes the subscription and keeps saved items. |
-| R-04 | Refresh feeds (J2) | Refresh on launch, on foreground, and on pull-to-refresh, with conditional GET (ETag / Last-Modified) and per-feed backoff; no network means no error dialogs; per-feed health is visible; iOS background refresh is best-effort only. Fetching happens in `pergamon-uniffi` (ADR-034 D-05). |
+| R-04 | Refresh feeds (J2) | Refresh on launch, on foreground, and on pull-to-refresh, with conditional GET (ETag / Last-Modified) and per-feed backoff; no network means no error dialogs; per-feed health is visible; iOS background refresh is best-effort only. Fetching happens in `kento-uniffi` (ADR-034 D-05). |
 | R-05 | Save and extract (J3) | A URL shared from Safari or another app appears in the inbox within five seconds of the app being opened; the app fetches the page, stores the raw HTML and the extracted article, and keeps the selected text as a highlight when present; a page that cannot be fetched stays saved as a bookmark and can be retried; duplicates by canonical URL open the existing item. |
 | R-06 | Triage (J4) | Status transitions follow the core state machine from the inbox, the reader, and swipe actions; read state is separate from status. |
 | R-07 | Reader (J5) | Extracted text renders readably offline with Dynamic Type; open original in the browser; the reader keeps the reading position. |
 | R-08 | Highlights and notes (J6) | Select text to highlight, add or edit a note, delete; highlights survive relaunch and re-extraction; a highlight can be enabled for review. |
-| R-09 | Review (J7) | Due cards are shown with the source passage; grading follows FSRS-5 in `pergamon-core`; the due count matches the core for the same database. |
+| R-09 | Review (J7) | Due cards are shown with the source passage; grading follows FSRS-5 in `kento-core`; the due count matches the core for the same database. |
 | R-10 | Search and organize (J8, J9) | Faceted search through a paged query; tags and nested collections can be created, assigned, renamed, and removed from both devices. |
 | R-11 | Import (J10) | Pick a file in the system file picker on iPhone and Mac; preview counts and warnings; commit in one transaction; re-importing the same file creates no duplicates and never overwrites user edits. Sources: OPML, Readwise CSV, Kindle *My Clippings.txt*, Raindrop CSV, Pocket HTML. |
 | R-12 | Backup, export, restore (J11) | Backup to Files (plaintext ZIP, or passphrase-encrypted per OD-2); restore validates the archive before touching the library (today it resets first), and tests show a corrupt, unsupported, or interrupted restore leaves the original library intact; a clean-device restore recovers items, extracted text, highlights, notes, tags, collections, subscriptions, and review state (raw HTML snapshots are refetched, as the backup holds table snapshots only); OPML and JSON export through the share sheet; restore defines what happens to sync enrollment. |
@@ -122,11 +122,11 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
 
 | Area | Containment |
 | --- | --- |
-| `pergamon-cli` (incl. TUI) | **Landed (policy):** developer tool: keeps building and testing; not released; used only on scratch libraries or restored app backups, never on the app's live library. |
-| `pergamon-server`, `pergamon-sync-server`, Docker files | **Landed (policy):** dormant: no new features; images not published. Moving their builds to a non-gating CI job is **planned** (#249). |
+| `kento-cli` (incl. TUI) | **Landed (policy):** developer tool: not a `default-member` and not built in CI; build and test it locally with `-p kento-cli`; not released; used only on scratch libraries or restored app backups, never on the app's live library. |
+| `kento-server`, `kento-sync-server`, Docker files | **Landed (policy):** dormant: no new features; images not published. **Landed:** outside the workspace's `default-members`; not built or tested in CI. |
 | `apps/obsidian-plugin` | **Landed (policy):** dormant: no new features; dependency updates only if they are security fixes. |
 | `release.yml`, `docker.yml` | **Landed:** moved to `.github/dormant-workflows/`, where GitHub cannot run them. |
-| `ci.yml` | **Planned** (#249; today every job runs on the whole workspace): gating jobs cover the active crates; a non-gating job builds the CLI and dormant crates. The aggregate `CI` job stays the only required check, so `kafkade/github-infra` (`repos/pergamon/main.tf`) needs no change. Renaming `CI` or requiring another check needs a matching IaC change. |
+| `ci.yml` | **Landed:** gating check, test, clippy, and MSRV jobs cover the active crates (the workspace's `default-members`); `fmt --all` and the lockfile audit stay workspace-wide; the CLI and dormant server crates are not built in CI, and changes confined to them skip the Rust jobs. `apps/obsidian-plugin` has no CI. The aggregate `CI` job stays the only required check, so `kafkade/github-infra` (`repos/pergamon/main.tf`) needs no change. Renaming `CI` or requiring another check needs a matching IaC change. |
 | Relay-only sync code (`HttpRelay`, server auth, onboarding over the relay) | Stays compiled and tested in the core crates. Removing it from the app's FFI surface (`configure_sync` and `background_refresh` drive the relay today) is **planned** with the CloudKit work (#259). |
 | Milestones v1.2, v1.3, v2.0, and Phase 8 issues | **Planned** (#261): labelled `dormant`; kept open; not worked on during the alpha. |
 
@@ -141,7 +141,6 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
   - CloudKit is eventually consistent with quotas, and has no server sequence (R-15).
   - Fetching feeds and pages from the app makes the app a network client of arbitrary sites:
     timeouts, size limits, and redirect handling must be bounded.
-  - Two names (`kento` product, `pergamon-*` code) coexist until rename pass 2.
   - Required status checks live in `kafkade/github-infra`; keep them equal to the `CI`
     aggregate.
 

@@ -64,14 +64,14 @@ It deliberately does **not** decide:
   keys** for immutable content. This ADR must satisfy exactly those requirements.
 - **ADR-007 / ADR-001 (zero-I/O core):** the key *schedule* — every derivation,
   wrap/unwrap, and AAD construction — is pure computation and lives in
-  `pergamon-core` (or the Apache-2.0 client crypto module), exhaustively
+  `kento-core` (or the Apache-2.0 client crypto module), exhaustively
   unit-testable and reusable across CLI, iOS, and web. Key *storage* (OS
   keychain) and *transport* (enrollment/recovery over HTTP) live in
   platform/client code and the server, never in the core.
-- **ADR-008 (licensing):** the AGPL `pergamon-sync-server` stores wrapped keys,
+- **ADR-008 (licensing):** the AGPL `kento-sync-server` stores wrapped keys,
   device records, revocation attestations, and the recovery blob as **opaque
   ciphertext** and relays them; it never unwraps or derives anything. No crypto
-  logic is pulled into `pergamon-core`.
+  logic is pulled into `kento-core`.
 - **ADR-020 (mobile storage):** device private keys live in the platform secure
   enclave / Keychain on iOS; the CLI stores them in the OS keychain (Keychain,
   Secret Service, Windows Credential Manager) or, as a fallback, an
@@ -126,13 +126,13 @@ labels, so no two purposes ever share key material:
 
 ```text
 Account Root Key (ARK, 256-bit random, never leaves a device in plaintext)
-├── account_stream_key   = HKDF(ARK, "pergamon/v1/entity-ref")
+├── account_stream_key   = HKDF(ARK, "kento/v1/entity-ref")
 │      └── used only as the HMAC key for ADR-022 entity_ref blinding
-├── ACK_e  (per key epoch e)= HKDF(ARK, "pergamon/v1/account-content" ‖ epoch=e)
+├── ACK_e  (per key epoch e)= HKDF(ARK, "kento/v1/account-content" ‖ epoch=e)
 │      the account content key for epoch e; the KEK/derivation root for content
-│      ├── event key   = HKDF(ACK_e, "pergamon/v1/event" ‖ change_id)
+│      ├── event key   = HKDF(ACK_e, "kento/v1/event" ‖ change_id)
 │      │      per-event key; AEAD-encrypts the event body, AAD = ADR-022 header
-│      └── blob key    = HKDF(ACK_e, "pergamon/v1/blob" ‖ BLAKE3(plaintext))
+│      └── blob key    = HKDF(ACK_e, "kento/v1/blob" ‖ BLAKE3(plaintext))
 │             convergent key for an immutable blob (see below)
 └── recovery is a *wrapping of the ARK*, not a hierarchy branch (see Recovery)
 ```
@@ -278,7 +278,7 @@ Recover on a fresh device with no trusted device available:
 Removing a device (lost, sold, compromised) is a **key-epoch rotation**:
 
 1. A trusted device increments `key_epoch` from `e` to `e+1` and derives
-   `ACK_{e+1} = HKDF(ARK, "pergamon/v1/account-content" ‖ e+1)`.
+   `ACK_{e+1} = HKDF(ARK, "kento/v1/account-content" ‖ e+1)`.
 2. It **re-wraps** the updated epoch-key set to **every remaining trusted
    device** (X25519 sealed boxes) — but **not** to the revoked device.
 3. It publishes a **revocation attestation** (Ed25519-signed) removing the
@@ -291,7 +291,7 @@ Removing a device (lost, sold, compromised) is a **key-epoch rotation**:
 
 **Secrecy boundary — stated honestly.** This rotation is **roster hygiene, not
 forward secrecy.** Every enrolled device holds the Account Root Key, and
-`ACK_{e+1} = HKDF(ARK, "pergamon/v1/account-content" ‖ e+1)` is derived from
+`ACK_{e+1} = HKDF(ARK, "kento/v1/account-content" ‖ e+1)` is derived from
 that stable ARK with a public label and epoch number. A revoked device that
 retains the ARK can therefore derive `ACK_{e+1}` — and every later epoch key —
 **on its own**, without ever receiving the re-wrap. Advancing the epoch and
@@ -356,7 +356,7 @@ UI. A deployment may use both; neither substitutes for the other.
 ### Scope split with #125
 
 This ADR fixes the **scheme and primitives**. Issue #125 (E2E encryption work)
-implements: the pure key-schedule module in `pergamon-core`/the client crypto
+implements: the pure key-schedule module in `kento-core`/the client crypto
 crate (derivations, wrap/unwrap, AAD, convergent-blob encryption), OS-keychain
 integration per platform (ADR-020), and the AGPL server's opaque relay endpoints
 for device records, wrapped bundles, attestations, and the recovery blob. No

@@ -1,10 +1,10 @@
 /**
- * Pergamon — Obsidian community plugin.
+ * kento — Obsidian community plugin.
  *
- * Reads the manifest and Markdown notes exported by `pergamon export obsidian`
- * to let users browse, search, and insert references to their pergamon library.
+ * Reads the manifest and Markdown notes exported by `kento export obsidian`
+ * to let users browse, search, and insert references to their kento library.
  *
- * Data flow: pergamon CLI → export to vault folder → plugin reads files via Vault API.
+ * Data flow: kento CLI → export to vault folder → plugin reads files via Vault API.
  * The plugin never modifies the export folder; it is a read-only consumer.
  */
 
@@ -13,13 +13,13 @@ import { DataBridge } from "./data-bridge";
 import { BrowseModal } from "./browse-modal";
 import { InsertModal } from "./insert-modal";
 import {
-  PergamonSettings,
-  PergamonSettingTab,
+  KentoSettings,
+  KentoSettingTab,
   DEFAULT_SETTINGS,
 } from "./settings";
 
-export default class PergamonPlugin extends Plugin {
-  settings: PergamonSettings = DEFAULT_SETTINGS;
+export default class KentoPlugin extends Plugin {
+  settings: KentoSettings = DEFAULT_SETTINGS;
   dataBridge: DataBridge = null as unknown as DataBridge;
   private ribbonIconEl: HTMLElement | null = null;
 
@@ -28,20 +28,20 @@ export default class PergamonPlugin extends Plugin {
 
     this.dataBridge = new DataBridge(this.app, this.settings.folderName);
 
-    this.addSettingTab(new PergamonSettingTab(this.app, this));
+    this.addSettingTab(new KentoSettingTab(this.app, this));
 
     this.updateRibbonIcon();
 
-    // Command: Browse pergamon items
+    // Command: Browse kento items
     this.addCommand({
       id: "browse-items",
-      name: "Browse pergamon items",
+      name: "Browse kento items",
       callback: async () => {
         await this.ensureManifest();
         const items = this.dataBridge.getItems();
 
         if (items.length === 0) {
-          new Notice("No pergamon items found. Run `pergamon export obsidian` first.");
+          new Notice("No kento items found. Run `kento export obsidian` first.");
           return;
         }
 
@@ -61,16 +61,16 @@ export default class PergamonPlugin extends Plugin {
       },
     });
 
-    // Command: Insert pergamon reference at cursor
+    // Command: Insert kento reference at cursor
     this.addCommand({
       id: "insert-reference",
-      name: "Insert pergamon reference",
+      name: "Insert kento reference",
       editorCallback: async (editor) => {
         await this.ensureManifest();
         const items = this.dataBridge.getItems();
 
         if (items.length === 0) {
-          new Notice("No pergamon items found. Run `pergamon export obsidian` first.");
+          new Notice("No kento items found. Run `kento export obsidian` first.");
           return;
         }
 
@@ -86,17 +86,17 @@ export default class PergamonPlugin extends Plugin {
     // Command: Reload manifest
     this.addCommand({
       id: "reload-manifest",
-      name: "Reload pergamon manifest",
+      name: "Reload kento manifest",
       callback: async () => {
         const manifest = await this.dataBridge.loadManifest();
         if (manifest) {
           new Notice(
-            `Pergamon: loaded ${manifest.item_count} items ` +
+            `kento: loaded ${manifest.item_count} items ` +
               `(exported ${manifest.exported_at})`
           );
         } else {
           new Notice(
-            "Pergamon: no manifest found. Run `pergamon export obsidian` first."
+            "kento: no manifest found. Run `kento export obsidian` first."
           );
         }
       },
@@ -105,13 +105,13 @@ export default class PergamonPlugin extends Plugin {
     // Command: Show stats
     this.addCommand({
       id: "show-stats",
-      name: "Show pergamon stats",
+      name: "Show kento stats",
       callback: async () => {
         await this.ensureManifest();
         const manifest = this.dataBridge.getManifest();
 
         if (!manifest) {
-          new Notice("No pergamon manifest found.");
+          new Notice("No kento manifest found.");
           return;
         }
 
@@ -127,7 +127,7 @@ export default class PergamonPlugin extends Plugin {
         );
 
         new Notice(
-          `Pergamon: ${manifest.item_count} items\n` +
+          `kento: ${manifest.item_count} items\n` +
             `  ${highlights.length} sources (${totalHighlights} highlights)\n` +
             `  ${bookmarks.length} bookmarks\n` +
             `  Last export: ${manifest.exported_at}`
@@ -163,14 +163,14 @@ export default class PergamonPlugin extends Plugin {
     if (this.settings.showRibbonIcon) {
       this.ribbonIconEl = this.addRibbonIcon(
         "book-open",
-        "Browse pergamon items",
+        "Browse kento items",
         async () => {
           // Same as the browse command
           await this.ensureManifest();
           const items = this.dataBridge.getItems();
 
           if (items.length === 0) {
-            new Notice("No pergamon items found. Run `pergamon export obsidian` first.");
+            new Notice("No kento items found. Run `kento export obsidian` first.");
             return;
           }
 

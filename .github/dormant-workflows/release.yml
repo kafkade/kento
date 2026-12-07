@@ -52,15 +52,15 @@ jobs:
       - name: Build release binary
         run: |
           if [ "${{ matrix.cross }}" = "true" ]; then
-            cross build --release --target ${{ matrix.target }} -p pergamon-cli
+            cross build --release --target ${{ matrix.target }} -p kento-cli
           else
-            cargo build --release --target ${{ matrix.target }} -p pergamon-cli
+            cargo build --release --target ${{ matrix.target }} -p kento-cli
           fi
         shell: bash
 
       - name: Smoke test binary
         if: "!matrix.cross"
-        run: target/${{ matrix.target }}/release/pergamon${{ runner.os == 'Windows' && '.exe' || '' }} --info
+        run: target/${{ matrix.target }}/release/kento${{ runner.os == 'Windows' && '.exe' || '' }} --info
         shell: bash
 
       - name: Package binary (unix)
@@ -70,9 +70,9 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           cd target/"$TARGET"/release
-          tar czf "../../../pergamon-${REF_NAME}-${TARGET}.tar.gz" pergamon
+          tar czf "../../../kento-${REF_NAME}-${TARGET}.tar.gz" kento
           cd ../../..
-          sha256sum "pergamon-${REF_NAME}-${TARGET}.tar.gz" > "pergamon-${REF_NAME}-${TARGET}.tar.gz.sha256"
+          sha256sum "kento-${REF_NAME}-${TARGET}.tar.gz" > "kento-${REF_NAME}-${TARGET}.tar.gz.sha256"
 
       - name: Package binary (windows)
         if: runner.os == 'Windows'
@@ -81,19 +81,19 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           TARGET: ${{ matrix.target }}
         run: |
-          $archive = "pergamon-${env:REF_NAME}-${env:TARGET}.zip"
-          Compress-Archive -Path "target/${env:TARGET}/release/pergamon.exe" -DestinationPath $archive
+          $archive = "kento-${env:REF_NAME}-${env:TARGET}.zip"
+          Compress-Archive -Path "target/${env:TARGET}/release/kento.exe" -DestinationPath $archive
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
           "$hash  $archive" | Out-File -Encoding ascii "$archive.sha256"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pergamon-${{ matrix.target }}
+          name: kento-${{ matrix.target }}
           path: |
-            pergamon-*.tar.gz
-            pergamon-*.zip
-            pergamon-*.sha256
+            kento-*.tar.gz
+            kento-*.zip
+            kento-*.sha256
 
   release:
     name: Create GitHub Release

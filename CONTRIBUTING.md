@@ -1,6 +1,6 @@
-# Contributing to pergamon
+# Contributing to kento
 
-Thank you for your interest in contributing to pergamon! This document covers how to
+Thank you for your interest in contributing to kento! This document covers how to
 build the project, our development workflow, and contribution requirements.
 
 ## Code of Conduct
@@ -19,27 +19,33 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 git clone https://github.com/kafkade/pergamon.git
 cd pergamon
 
-# Build all crates
+# Build the alpha crates (the workspace's default-members)
+cargo build
+
+# Build every crate, including the dormant server crates
 cargo build --workspace
 
 # Build the CLI
-cargo build -p pergamon-cli
+cargo build -p kento-cli
 ```
 
 ## Running Tests
 
 ```sh
-# Run all tests
-cargo test --workspace
+# Run the alpha crates' tests (what the CI gate runs)
+cargo test --all-features
+
+# Run the developer CLI and dormant server crates' tests (not run in CI)
+cargo test -p kento-cli -p kento-server -p kento-sync-server --all-features
 
 # Run tests for a specific crate
-cargo test -p pergamon-core
+cargo test -p kento-core
 
 # Run a single test by name
-cargo test -p pergamon-core test_name
+cargo test -p kento-core test_name
 
 # Run tests for a specific module
-cargo test -p pergamon-core feeds::
+cargo test -p kento-core feeds::
 ```
 
 ## Code Quality
@@ -48,15 +54,15 @@ All code must pass these checks before merging:
 
 ```sh
 # Formatting (rustfmt)
-cargo fmt --check
+cargo fmt --all --check
 # Fix formatting issues:
-cargo fmt
+cargo fmt --all
 
 # Linting (clippy)
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --all-features --all-targets -- -D warnings
 
-# Run the full test suite
-cargo test --workspace
+# Run the test suite
+cargo test --all-features
 
 # All checks run in CI on every pull request
 ```
@@ -95,17 +101,17 @@ For multi-component changes, include the component:
 
 ### Pull Request Checklist
 
-- [ ] Tests pass (`cargo test --workspace`)
-- [ ] Clippy passes (`cargo clippy --workspace -- -D warnings`)
-- [ ] Formatting passes (`cargo fmt --check`)
+- [ ] Tests pass (`cargo test --all-features`)
+- [ ] Clippy passes (`cargo clippy --all-features --all-targets -- -D warnings`)
+- [ ] Formatting passes (`cargo fmt --all --check`)
 - [ ] Commits are signed off (DCO)
 - [ ] PR description follows the template
 
 ## Architecture Guidelines
 
-### pergamon-core Must Have Zero I/O
+### kento-core Must Have Zero I/O
 
-The core library (`crates/pergamon-core/`) must not depend on networking, file system
+The core library (`crates/kento-core/`) must not depend on networking, file system
 access, or platform-specific APIs. All I/O happens in platform-specific code
 (CLI, iOS, web). This keeps the core testable and compilable to WASM.
 
@@ -119,7 +125,7 @@ types — never introduce type-specific silos.
 ### Error Handling
 
 - Use `thiserror` for library errors in core crates.
-- Use `anyhow` only in binary crates (`pergamon-cli`).
+- Use `anyhow` only in binary crates (`kento-cli`).
 
 ## Developer Certificate of Origin (DCO)
 
@@ -141,7 +147,7 @@ used by projects like the Linux kernel and many CNCF projects.
 
 All code is licensed under [Apache-2.0](LICENSE).
 
-A future sync server (`crates/pergamon-server/`) will be licensed under AGPL-3.0.
+A future sync server (`crates/kento-server/`) will be licensed under AGPL-3.0.
 
 By contributing, you agree that your contributions will be licensed under the
 same license as the component you are contributing to.

@@ -12,7 +12,7 @@ question answering over the local library, digest prioritization, and turning
 highlights into draft flashcards (roadmap §7.1). This ADR defines the **privacy
 and provider boundary** for all of that. It is the AI-track prerequisite in the
 epic and blocks #136 (AI-assisted organization/retrieval, which owns the concrete
-`pergamon-ai` crate and provider plumbing) and #140 (semantic clustering and
+`kento-ai` crate and provider plumbing) and #140 (semantic clustering and
 topic views). It decides policy, not implementation: no crate or code ships with
 this ADR.
 
@@ -20,7 +20,7 @@ this ADR.
 > assigned to sync topics before the AI track was scheduled. This ADR takes the
 > next free number, **028**; the epic's "ADR-026" label refers to this document.
 
-pergamon's product identity is local-first ownership of a durable personal
+kento's product identity is local-first ownership of a durable personal
 archive (ADR-001, ADR-016) with reproducible, exportable content (ADR-010). AI is
 explicitly a **Phase 8 moonshot** that must not distort that identity. The
 roadmap is unambiguous about the guardrails:
@@ -29,7 +29,7 @@ roadmap is unambiguous about the guardrails:
   search, resurfacing, spaced repetition, export — must work fully offline and
   remain reproducible without any model (roadmap Q17, §7.1, Phase 8 cut line).
 - **BYOK / BYOM only.** Support AI as *Bring Your Own Key* (cloud APIs) and
-  *Bring Your Own Model* (local runtimes like Ollama or LM Studio). **pergamon
+  *Bring Your Own Model* (local runtimes like Ollama or LM Studio). **kento
   does not operate a hosted inference service** (roadmap §7.1).
 - **Privacy-bounded, opt-in.** "AI features are disabled by default or strictly
   privacy-bounded; no plaintext leaves the user's device without explicit opt-in"
@@ -43,13 +43,13 @@ roadmap is unambiguous about the guardrails:
 
 This sits on top of several accepted boundaries and must not weaken any of them:
 
-- **ADR-001 / ADR-007** — `pergamon-core` is zero-I/O and platform-agnostic; all
+- **ADR-001 / ADR-007** — `kento-core` is zero-I/O and platform-agnostic; all
   network and filesystem I/O lives in platform code outside the core. AI, which
   is inherently I/O (calling a local runtime or a remote API), cannot live in the
   core.
 - **ADR-008** — Apache-2.0 for client crates; AGPL-3.0 only for server code.
 - **ADR-022 / ADR-024 / ADR-026** — multi-device sync is a **blind relay** that
-  stores only client-encrypted ciphertext. The relay and the `pergamon-server`
+  stores only client-encrypted ciphertext. The relay and the `kento-server`
   have no plaintext and no ingestion pipeline; they are structurally incapable of
   running inference. AI must stay a client-side concern for the same reason
   capture does (ADR-027).
@@ -61,19 +61,19 @@ data may leave the device, under what consent?**
 
 ## Decision
 
-### 1. AI lives behind a `pergamon-ai` crate, outside the zero-I/O core
+### 1. AI lives behind a `kento-ai` crate, outside the zero-I/O core
 
-All AI functionality is confined to a new client-side crate, **`pergamon-ai`**
-(Apache-2.0, ADR-008), added by #136. `pergamon-core` stays zero-I/O (ADR-001)
+All AI functionality is confined to a new client-side crate, **`kento-ai`**
+(Apache-2.0, ADR-008), added by #136. `kento-core` stays zero-I/O (ADR-001)
 and gains no model, network, or provider types. Prompt construction, redaction
-policy, and provider dispatch live in `pergamon-ai`; the actual network/process
+policy, and provider dispatch live in `kento-ai`; the actual network/process
 I/O to a provider lives at the platform edge (CLI/server/UniFFI), consistent with
 ADR-007. The core may define pure, provider-agnostic value types for *storing* an
 AI artifact (see §5), but never anything that performs or triggers inference.
 
-### 2. Provider abstraction: local-first, BYOK remote — never pergamon-hosted
+### 2. Provider abstraction: local-first, BYOK remote — never kento-hosted
 
-`pergamon-ai` exposes a single `Provider` trait (exact signature owned by #136)
+`kento-ai` exposes a single `Provider` trait (exact signature owned by #136)
 with two concrete kinds:
 
 | Kind | Examples | Data locality |
@@ -83,14 +83,14 @@ with two concrete kinds:
 
 Rules:
 
-- **pergamon operates no inference service and ships no default API key or default
-  remote endpoint.** There is no "pergamon AI" backend and no pergamon account
+- **kento operates no inference service and ships no default API key or default
+  remote endpoint.** There is no "kento AI" backend and no kento account
   involved in inference.
 - **On-device is the default and recommended provider kind.** Where a local
   runtime is available, it is preferred; remote is an explicit user choice.
 - The provider is **user-configured**: which kind, which endpoint/model, and (for
   remote) the user's own key, stored locally using the same key-handling posture
-  as other secrets (encrypted-file / OS keychain, cf. ADR-024 / `pergamon-
+  as other secrets (encrypted-file / OS keychain, cf. ADR-024 / `kento-
   keystore`). Keys are never synced through the blind relay in plaintext and
   never logged.
 - The same `Provider` abstraction is used by every platform (CLI, self-hosted
@@ -136,7 +136,7 @@ This is the crux of the boundary.
 
 ### 5. Data minimization and redaction
 
-For any egress to a remote provider, `pergamon-ai` minimizes and sanitizes:
+For any egress to a remote provider, `kento-ai` minimizes and sanitizes:
 
 - **Minimum necessary context.** Send only the passage/document/highlights the
   operation needs — not adjacent items, not collection structure, not unrelated
@@ -172,7 +172,7 @@ AI output is **never authoritative** and never silently mutates the archive:
 
 ### 7. Server and sync boundary
 
-- The AGPL `pergamon-server` and the `pergamon-sync-server` blind relay **never
+- The AGPL `kento-server` and the `kento-sync-server` blind relay **never
   run inference and never see plaintext for AI purposes.** A self-hoster who
   enables AI on their own server instance is acting as their own client and
   configures their own provider/key there; the relay is still blind.
@@ -186,10 +186,10 @@ AI output is **never authoritative** and never silently mutates the archive:
 - **Trust story intact by construction.** AI is off by default, local-first, and
   BYOK/BYOM; no plaintext leaves the device without an explicit, per-scope opt-in,
   satisfying the Phase 8 acceptance criteria directly.
-- **No new trusted third party and no pergamon inference cost.** Users bring their
-  own model or key; pergamon runs no inference service and holds no keys.
-- **Core stays clean.** `pergamon-core` remains zero-I/O; AI I/O is quarantined in
-  `pergamon-ai` at the platform edge, so the core is still WASM-friendly and
+- **No new trusted third party and no kento inference cost.** Users bring their
+  own model or key; kento runs no inference service and holds no keys.
+- **Core stays clean.** `kento-core` remains zero-I/O; AI I/O is quarantined in
+  `kento-ai` at the platform edge, so the core is still WASM-friendly and
   reproducible.
 - **Reproducibility and ownership preserved.** AI output is derived, provenanced,
   non-authoritative, and exportable/deletable, so the archive never becomes an
@@ -217,7 +217,7 @@ AI output is **never authoritative** and never silently mutates the archive:
 
 ### Neutral / follow-ups
 
-- #136 owns the `pergamon-ai` crate, the `Provider` trait signature, the artifact
+- #136 owns the `kento-ai` crate, the `Provider` trait signature, the artifact
   schema/migrations, prompt-template versioning, and the per-surface consent UX.
 - #140 (semantic clustering / topic views) must respect this boundary: any
   embeddings are computed locally by default; no ambient remote indexing.
@@ -227,9 +227,9 @@ AI output is **never authoritative** and never silently mutates the archive:
 
 ## Rejected Alternatives
 
-- **A pergamon-hosted inference service or a default cloud key.** Rejected: it
+- **A kento-hosted inference service or a default cloud key.** Rejected: it
   introduces a trusted third party, an account, ongoing cost, and a data-egress
-  path pergamon controls — the opposite of local-first ownership. BYOK/BYOM keeps
+  path kento controls — the opposite of local-first ownership. BYOK/BYOM keeps
   the user in control of both the model and the data (roadmap §7.1).
 
 - **AI on by default, or as a dependency of core features.** Rejected: core
@@ -247,9 +247,9 @@ AI output is **never authoritative** and never silently mutates the archive:
   answers."** Rejected: it maximizes egress and cost and leaks structure/metadata.
   Minimization sends only the excerpts an operation needs.
 
-- **Putting AI I/O inside `pergamon-core`.** Rejected: it violates the zero-I/O
+- **Putting AI I/O inside `kento-core`.** Rejected: it violates the zero-I/O
   boundary (ADR-001/007), breaks WASM-friendliness, and couples the pure domain
-  to networking. AI I/O belongs in `pergamon-ai` at the platform edge.
+  to networking. AI I/O belongs in `kento-ai` at the platform edge.
 
 - **Storing AI output as authoritative edits to source content or metadata (silent
   rewriting, auto-applied tags).** Rejected: it destroys reproducibility and
@@ -260,6 +260,6 @@ AI output is **never authoritative** and never silently mutates the archive:
   (ciphertext only, ADR-022/024/026) and cannot see plaintext; server-side AI
   would require breaking end-to-end encryption. AI stays client-side.
 
-- **A pergamon-run "sensitive data" scrubbing service in the cloud.** Rejected:
-  redaction that itself requires shipping content to pergamon defeats the purpose;
-  minimization and redaction run locally in `pergamon-ai` before any egress.
+- **A kento-run "sensitive data" scrubbing service in the cloud.** Rejected:
+  redaction that itself requires shipping content to kento defeats the purpose;
+  minimization and redaction run locally in `kento-ai` before any egress.

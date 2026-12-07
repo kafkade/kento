@@ -42,8 +42,7 @@ kento makes them line up in one place, and keeps your bearings in what you have 
 The name is written in lowercase everywhere, like the other
 [kafkade apps](https://github.com/kafkade/brand). The project was called *pergamon* until
 December 2026; it was renamed because a reading app with that name already ships on the App
-Store. The repository, crates (`pergamon-*`), and CLI binary keep the old name until their
-own rename lands.
+Store. The GitHub repository keeps the old name until it is renamed too.
 
 ---
 
@@ -105,23 +104,23 @@ until the alpha is in daily use.
 Cargo workspace following the [kafkade project DNA](https://github.com/kafkade):
 
 ```text
-pergamon/
+kento/
 ├── crates/
-│   ├── pergamon-core/       # Domain models, state machine, FSRS-5 engine (zero I/O)
-│   ├── pergamon-storage/    # SQLite + FTS5, migrations, content archival
-│   ├── pergamon-feed/       # RSS/Atom/JSON Feed parsing, OPML, discovery
-│   ├── pergamon-extract/    # Article extraction, PDF parsing, HTML sanitization
-│   ├── pergamon-import/     # Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
-│   ├── pergamon-export/     # Exporters (OPML, JSON, CSV, Markdown, Obsidian)
-│   ├── pergamon-cli/        # CLI + TUI developer tool (clap + ratatui)
-│   ├── pergamon-server/     # Axum web server + admin diagnostics (AGPL-3.0, dormant)
-│   ├── pergamon-sync-server/ # E2E-encrypted multi-device sync server (AGPL-3.0, dormant)
-│   ├── pergamon-crypto/     # Client end-to-end encryption (zero I/O)
-│   ├── pergamon-keystore/   # Encrypted key store
-│   ├── pergamon-sync/       # Client sync engine
-│   └── pergamon-uniffi/     # UniFFI facade for the Apple app
+│   ├── kento-core/          # Domain models, state machine, FSRS-5 engine (zero I/O)
+│   ├── kento-storage/       # SQLite + FTS5, migrations, content archival
+│   ├── kento-feed/          # RSS/Atom/JSON Feed parsing, OPML, discovery
+│   ├── kento-extract/       # Article extraction, PDF parsing, HTML sanitization
+│   ├── kento-import/        # Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
+│   ├── kento-export/        # Exporters (OPML, JSON, CSV, Markdown, Obsidian)
+│   ├── kento-cli/           # CLI + TUI developer tool (clap + ratatui)
+│   ├── kento-server/        # Axum web server + admin diagnostics (AGPL-3.0, dormant)
+│   ├── kento-sync-server/    # E2E-encrypted multi-device sync server (AGPL-3.0, dormant)
+│   ├── kento-crypto/        # Client end-to-end encryption (zero I/O)
+│   ├── kento-keystore/      # Encrypted key store
+│   ├── kento-sync/          # Client sync engine
+│   └── kento-uniffi/        # UniFFI facade for the Apple app
 ├── apps/
-│   ├── ios/                 # SwiftUI app, PergamonKit, share extension
+│   ├── ios/                 # SwiftUI app, KentoKit, share extension
 │   └── obsidian-plugin/     # Obsidian community plugin (TypeScript, dormant)
 └── docs/
     ├── roadmap.md           # Full product roadmap
@@ -144,21 +143,21 @@ pergamon/
 
 ## Developer CLI
 
-The `pergamon` CLI and TUI cover every core feature and are kept building as a developer
+The `kento` CLI and TUI cover every core feature and are kept building as a developer
 tool. They are not released during the alpha. Point them only at a scratch library, never at
 the app's live library.
 
 ```sh
-pergamon feed add https://example.com/feed.xml  # Subscribe to a feed
-pergamon feed refresh                            # Fetch new articles
-pergamon read                                    # Open the TUI reader
-pergamon save https://example.com/article        # Save for later
-pergamon search "distributed systems"            # Full-text search everything
-pergamon highlight add <id> --quote "key idea"   # Capture a highlight
-pergamon review start                            # Spaced repetition session
-pergamon import opml ~/subscriptions.opml        # Bring your feeds
-pergamon import kindle ~/My\ Clippings.txt       # Bring your Kindle highlights
-pergamon export backup -o library.zip            # Full backup
+kento feed add https://example.com/feed.xml     # Subscribe to a feed
+kento feed refresh                               # Fetch new articles
+kento read                                       # Open the TUI reader
+kento save https://example.com/article           # Save for later
+kento search "distributed systems"               # Full-text search everything
+kento highlight add <id> --quote "key idea"      # Capture a highlight
+kento review start                               # Spaced repetition session
+kento import opml ~/subscriptions.opml           # Bring your feeds
+kento import kindle ~/My\ Clippings.txt          # Bring your Kindle highlights
+kento export backup -o library.zip               # Full backup
 ```
 
 ## Self-hosting with Docker (dormant)

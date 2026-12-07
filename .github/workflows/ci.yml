@@ -39,10 +39,23 @@ jobs:
         id: filter
         with:
           filters: |
+            # Alpha crates only (Cargo.toml `default-members`): changes confined to
+            # the developer CLI or the dormant server crates don't run Rust CI.
             rust:
-              - 'crates/**'
+              - 'crates/kento-core/**'
+              - 'crates/kento-storage/**'
+              - 'crates/kento-feed/**'
+              - 'crates/kento-extract/**'
+              - 'crates/kento-import/**'
+              - 'crates/kento-export/**'
+              - 'crates/kento-crypto/**'
+              - 'crates/kento-keystore/**'
+              - 'crates/kento-sync/**'
+              - 'crates/kento-uniffi/**'
               - 'Cargo.*'
               - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - '.github/workflows/**'
             docs:
               - '**/*.md'
               - '.markdownlint-cli2.jsonc'
@@ -63,6 +76,10 @@ jobs:
           globs: "**/*.md"
 
   # ── Rust checks ───────────────────────────────────────────────────────────────
+  # The gating jobs build the workspace's `default-members` (Cargo.toml): the
+  # crates the iPhone + Mac alpha ships (ADR-034). The developer CLI and the
+  # dormant server crates are not built in CI. fmt and the lockfile audit stay
+  # workspace-wide.
 
   check:
     name: Check
@@ -77,7 +94,7 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@f0d9c3887740aee45f6153b24b3a6b815192ec16 # v2
-      - run: cargo check --workspace --all-features
+      - run: cargo check --all-features
 
   test:
     name: Test
@@ -96,7 +113,7 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@f0d9c3887740aee45f6153b24b3a6b815192ec16 # v2
-      - run: cargo test --workspace --all-features
+      - run: cargo test --all-features
 
   clippy:
     name: Clippy
@@ -112,7 +129,7 @@ jobs:
           toolchain: stable
           components: clippy
       - uses: Swatinem/rust-cache@f0d9c3887740aee45f6153b24b3a6b815192ec16 # v2
-      - run: cargo clippy --workspace --all-features --all-targets -- -D warnings
+      - run: cargo clippy --all-features --all-targets -- -D warnings
 
   fmt:
     name: Formatting
@@ -144,7 +161,7 @@ jobs:
       - uses: Swatinem/rust-cache@f0d9c3887740aee45f6153b24b3a6b815192ec16 # v2
         with:
           key: msrv
-      - run: cargo check --workspace --all-features
+      - run: cargo check --all-features
 
   audit:
     name: Security audit

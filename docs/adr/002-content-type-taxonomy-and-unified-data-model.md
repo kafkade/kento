@@ -6,17 +6,17 @@
 
 ## Context
 
-pergamon replaces multiple information tools at once: Inoreader for feed items, Readwise for highlights and review, Readwise Reader for read-later articles, and Raindrop.io for bookmarks. These sources have different shapes, but users expect a single system. They want one search box, one tagging model, one collection system, one deduplication story, and one consistent status model across saved links, feed entries, extracted articles, PDFs, highlights, and podcast episodes.
+kento replaces multiple information tools at once: Inoreader for feed items, Readwise for highlights and review, Readwise Reader for read-later articles, and Raindrop.io for bookmarks. These sources have different shapes, but users expect a single system. They want one search box, one tagging model, one collection system, one deduplication story, and one consistent status model across saved links, feed entries, extracted articles, PDFs, highlights, and podcast episodes.
 
 A naive schema would create a separate top-level table for each content category: feed items, articles, bookmarks, PDFs, highlights, and podcast episodes. That is superficially simple, but it fragments core product behavior. Cross-type search becomes multiple queries merged in application code. Tags and collections must be duplicated or abstracted awkwardly. Deduplication across types becomes harder because the same URL or canonical document may appear in multiple tables. Feature work also becomes repetitive: each new field or workflow may require updating many tables and queries.
 
-pergamon needs a model that reflects both similarity and difference. Most content items share a stable common core: identifier, URL, title, author, lifecycle status, timestamps, and tags. At the same time, some types need type-specific metadata such as feed-level details, bookmark capture details, or highlight anchoring information.
+kento needs a model that reflects both similarity and difference. Most content items share a stable common core: identifier, URL, title, author, lifecycle status, timestamps, and tags. At the same time, some types need type-specific metadata such as feed-level details, bookmark capture details, or highlight anchoring information.
 
 The system also relies on SQLite FTS5. A unified search experience is easier to implement and maintain if searchable content shares a primary identity and indexing strategy. That strongly favors a central table with common columns and extension tables for specialization.
 
 ## Decision
 
-pergamon will use a unified content model centered on a single `content_items` table with a `content_type` discriminator column.
+kento will use a unified content model centered on a single `content_items` table with a `content_type` discriminator column.
 
 Supported initial content types are:
 
@@ -67,5 +67,5 @@ The unified table will be the primary anchor for tagging, collections, search, d
 
 - **Fully separate tables for each content type**: rejected because it fragments search, duplicates tag and collection logic, and makes cross-type deduplication awkward.
 - **Store everything as opaque JSON in one table**: rejected because it weakens relational integrity, complicates indexing, and makes migrations harder to reason about.
-- **Use per-type inheritance through only extension tables without a common root**: rejected because pergamon needs a first-class shared identity for search, tagging, and state.
+- **Use per-type inheritance through only extension tables without a common root**: rejected because kento needs a first-class shared identity for search, tagging, and state.
 - **Start with separate tables and unify later**: rejected because migration cost would be high and the core product depends on unified behavior from day one.

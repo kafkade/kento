@@ -5,7 +5,7 @@ reference and **cannot run**: not on a tag push, not on a pull request, not by m
 
 | Workflow | What it did | Why it is dormant |
 | --- | --- | --- |
-| `release.yml` | On a `v*` tag: built `pergamon` CLI binaries for several targets and created a GitHub release | The CLI is an unreleased developer tool during the alpha |
+| `release.yml` | On a `v*` tag: built `kento` CLI binaries for several targets and created a GitHub release | The CLI is an unreleased developer tool during the alpha |
 | `docker.yml` | On Docker-related pull requests and `v*` tags: built the web server and sync relay images, and pushed them to GHCR on tags | The web UI and the self-hosted relay are dormant |
 
 This is the containment step in [`docs/release-alpha.md`](../../docs/release-alpha.md)

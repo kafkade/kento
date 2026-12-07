@@ -1,7 +1,7 @@
 name: iOS
 
 # Builds the Rust core as an XCFramework (iOS device + simulator + macOS host),
-# runs the PergamonKit Swift unit tests natively on the macOS host slice, and
+# runs the KentoKit Swift unit tests natively on the macOS host slice, and
 # compiles the SwiftUI app for the iOS Simulator. Mirrors the Phase 5 Docker CI
 # (#85): a standalone, path-filtered workflow that only runs when iOS-relevant
 # files change, so the (slow, macOS-runner) build does not gate unrelated PRs.
@@ -17,11 +17,11 @@ on:
     branches: [main]
     paths: &ios_paths
       - "apps/ios/**"
-      - "crates/pergamon-uniffi/**"
+      - "crates/kento-uniffi/**"
       # The XCFramework statically links the core; these crates compile into it.
-      - "crates/pergamon-core/**"
-      - "crates/pergamon-storage/**"
-      - "crates/pergamon-extract/**"
+      - "crates/kento-core/**"
+      - "crates/kento-storage/**"
+      - "crates/kento-extract/**"
       - "scripts/build-ios.sh"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -72,10 +72,10 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            apps/ios/PergamonKit/.build
+            apps/ios/KentoKit/.build
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-swift-${{ hashFiles('apps/ios/PergamonKit/Package.swift', 'apps/ios/project.yml') }}
+          key: ${{ runner.os }}-swift-${{ hashFiles('apps/ios/KentoKit/Package.swift', 'apps/ios/project.yml') }}
           restore-keys: |
             ${{ runner.os }}-swift-
 
@@ -84,8 +84,8 @@ jobs:
 
       # Runs natively on the macOS host slice of the XCFramework — fast, no
       # Simulator required.
-      - name: Swift unit tests (PergamonKit)
-        run: swift test --package-path apps/ios/PergamonKit
+      - name: Swift unit tests (KentoKit)
+        run: swift test --package-path apps/ios/KentoKit
 
       - name: Install xcodegen
         run: brew install xcodegen
@@ -108,8 +108,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -project Pergamon.xcodeproj \
-            -scheme Pergamon \
+            -project Kento.xcodeproj \
+            -scheme Kento \
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             ARCHS=arm64 \
