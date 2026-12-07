@@ -1389,14 +1389,18 @@ impl Database {
                     due_at, last_reviewed_at, review_count, lapse_count,
                     scheduled_days, created_at, updated_at
              FROM review_cards
-             WHERE due_at <= ?1
-             ORDER BY due_at ASC",
+             WHERE julianday(due_at) <= julianday(?1)",
         )?;
         let rows = stmt.query_map(params![fmt_time(now)], |row| Ok(row_to_review_card(row)))?;
         let mut cards = Vec::new();
         for row in rows {
-            cards.push(row?);
+            let card = row?;
+            // SQLite rounds to milliseconds; compare parsed times for exact boundaries.
+            if card.due_at <= now {
+                cards.push(card);
+            }
         }
+        cards.sort_by_key(|card| card.due_at);
         Ok(cards)
     }
 
@@ -1487,11 +1491,8 @@ impl Database {
         let total_cards: i64 =
             self.conn
                 .query_row("SELECT COUNT(*) FROM review_cards", [], |row| row.get(0))?;
-        let due_count: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM review_cards WHERE due_at <= ?1",
-            params![fmt_time(now)],
-            |row| row.get(0),
-        )?;
+        let due_count = i64::try_from(self.list_due_review_cards(now)?.len())
+            .map_err(|e| StorageError::Generic(format!("review due count overflow: {e}")))?;
         let total_reviews: i64 =
             self.conn
                 .query_row("SELECT COUNT(*) FROM review_logs", [], |row| row.get(0))?;

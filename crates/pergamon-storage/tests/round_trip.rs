@@ -2727,6 +2727,102 @@ fn review_card_list_due() {
 }
 
 #[test]
+fn review_card_due_timestamp_boundaries_and_order() {
+    use pergamon_core::fsrs::CardState;
+    use pergamon_core::model::ReviewCard;
+
+    let db = test_db();
+    let second = time::macros::datetime!(2026-12-07 15:24:39 UTC);
+    let card_ids = [Uuid::new_v4(), Uuid::new_v4()];
+    let source = insert_item(
+        &db,
+        "Due Source",
+        ContentType::Article,
+        DocumentStatus::Inbox,
+    );
+    for id in card_ids {
+        let highlight = db
+            .create_highlight(source.id, "Due Highlight", None, None)
+            .unwrap_or_else(|e| unreachable!("create boundary highlight: {e}"));
+        db.insert_review_card(&ReviewCard {
+            id,
+            content_item_id: highlight.id,
+            state: CardState::New,
+            stability: None,
+            difficulty: None,
+            due_at: second + time::Duration::days(30),
+            last_reviewed_at: None,
+            review_count: 0,
+            lapse_count: 0,
+            scheduled_days: None,
+            created_at: second,
+            updated_at: second,
+        })
+        .unwrap_or_else(|e| unreachable!("insert boundary card: {e}"));
+    }
+
+    // RFC 3339's variable fractional precision must not affect due comparisons.
+    for (due_at, query_at, expected_count) in [
+        (second, second + time::Duration::nanoseconds(1), 1),
+        (
+            second + time::Duration::milliseconds(100),
+            second + time::Duration::milliseconds(101),
+            1,
+        ),
+        (
+            second + time::Duration::milliseconds(101),
+            second + time::Duration::milliseconds(100),
+            0,
+        ),
+        (
+            second + time::Duration::nanoseconds(100_000_001),
+            second + time::Duration::milliseconds(100),
+            0,
+        ),
+        (
+            second + time::Duration::milliseconds(100),
+            second + time::Duration::milliseconds(100),
+            1,
+        ),
+        (
+            (second + time::Duration::milliseconds(100)).to_offset(time::macros::offset!(+01:00)),
+            second + time::Duration::milliseconds(101),
+            1,
+        ),
+    ] {
+        db.update_review_card(card_ids[0], "review", 5.0, 4.5, due_at, second, 1, 0, 5.0)
+            .unwrap_or_else(|e| unreachable!("update due time: {e}"));
+        let due = db
+            .list_due_review_cards(query_at)
+            .unwrap_or_else(|e| unreachable!("list due at boundary: {e}"));
+        assert_eq!(due.len(), expected_count, "{due_at} vs {query_at}");
+        let stats = db
+            .review_stats(query_at)
+            .unwrap_or_else(|e| unreachable!("review stats at boundary: {e}"));
+        assert_eq!(
+            stats.due_count,
+            i64::try_from(expected_count).unwrap_or_else(|e| unreachable!("due count: {e}")),
+            "{due_at} vs {query_at}"
+        );
+    }
+
+    for (id, due_at) in [
+        (card_ids[0], second + time::Duration::milliseconds(101)),
+        (card_ids[1], second + time::Duration::milliseconds(100)),
+    ] {
+        db.update_review_card(id, "review", 5.0, 4.5, due_at, second, 1, 0, 5.0)
+            .unwrap_or_else(|e| unreachable!("update due order: {e}"));
+    }
+    let due = db
+        .list_due_review_cards(second + time::Duration::milliseconds(102))
+        .unwrap_or_else(|e| unreachable!("list due in time order: {e}"));
+    assert_eq!(
+        due.iter().map(|card| card.id).collect::<Vec<_>>(),
+        vec![card_ids[1], card_ids[0]]
+    );
+}
+
+#[test]
 fn review_card_delete_and_cascade() {
     use pergamon_core::fsrs::CardState;
     use pergamon_core::model::ReviewCard;
