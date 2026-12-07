@@ -177,6 +177,9 @@ The image ships an AGPL-3.0 binary. To make this explicit and compliant:
 
 ### CI
 
+> **Historical (2026-12-06):** this workflow is dormant during the iPhone + Mac alpha
+> (ADR-034) and now lives in `.github/dormant-workflows/docker.yml`, where it does not run.
+
 `.github/workflows/docker.yml` builds both images from a build matrix: on pull
 requests it builds, loads, smoke-tests `/health`, and enforces the <100 MB
 compressed size budget for each; on version tags it publishes

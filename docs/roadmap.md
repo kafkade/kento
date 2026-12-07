@@ -1,4 +1,15 @@
-# 📡 pergamon — Product Roadmap
+# 📡 kento (formerly pergamon) — Product Roadmap
+
+> [!IMPORTANT]
+> **Re-baselined 2026-12-06.** The current target is an **iPhone + Mac alpha**; the CLI is an
+> unreleased developer tool, and the web UI, self-hosted relay and managed hosting, Obsidian
+> plugin, and Phase 8 moonshots are dormant. Scope and the release gate live in
+> [release-alpha.md](release-alpha.md); the decision is
+> [ADR-034](adr/034-iphone-mac-first-product-direction.md). The product is now named **kento**
+> (Section 17). This roadmap is kept as the long-term vision and history; where it disagrees on
+> scope or platform priority, the alpha scope wins.
+
+Original summary (May 2026):
 
 > **A unified personal information system — RSS reader, read-later, bookmark manager, and knowledge retention engine.**
 > CLI/TUI-first. Local-first. Your data, your rules. No social features. No cloud dependency.
@@ -3377,19 +3388,38 @@ These can move alongside the main path without destabilizing it. **[Validated]**
 
 ## Section 17: Naming
 
-The name **pergamon** is already the right choice. **[Validated]**
+**Decision (2026-12-06, ADR-034): the product is renamed kento.** The repository, crates, and
+CLI binary keep the `pergamon` name until a later rename pass.
 
-A **pergamon** is a page, a leaf in a volume, and by extension a collected portfolio of material. That maps directly to the product: pergamon is where feeds, saved pages, bookmarks, highlights, and resurfaced knowledge accumulate into a personal corpus.
+### Why pergamon was dropped
 
-Why the name works:
+The original rationale here was wrong on the facts: it described a "pergamon" as "a page, a
+leaf in a volume" (that is *folio*) and called the name five characters (it is eight).
+Pergamon is the ancient city whose library rivalled Alexandria's; "parchment" (*pergamena*)
+comes from its name. More importantly, the name could not ship:
 
-- **Meaningful:** evokes pages, volumes, and personal curation.  
-- **Terminal-friendly:** 5 characters; commands like `pergamon feed add`, `pergamon save`, and `pergamon review` feel crisp.  
-- **Brand-fit:** it sounds like a serious knowledge tool, not a social app.  
-- **Portfolio fit:** it sits naturally beside **ldgr**, **toku**, **kora**, and **tock** in the kafkade family.  
-- **Scope-fit:** “pergamon” is broad enough to hold RSS, reading, highlights, and bookmarks without sounding tied to one narrow feature.  
+- A reading app named **Pergamon** is live on the App Store for iPhone, iPad, and Mac — the same
+  category and platforms.
+- A 2026 USPTO application for PERGAMON covers downloadable software.
+- Pergamon Press is a long-standing Elsevier imprint in publishing.
 
-**Decision:** keep the product name, brand name, and CLI binary name the same: **pergamon**. **[Validated]**
+### Why kento
+
+*Kentō* (見当) are the woodblock printer's registration marks: an L-shaped corner (*kagi
+kentō*) and a straight edge (*hikitsuke kentō*) carved into the block, so every sheet lands in
+the same place and every colour pass lines up. In everyday Japanese the word also means one's
+bearings. The app does the same for reading: feeds, saves, highlights, and reviews arrive in
+many passes and line up in one place.
+
+### How it was chosen
+
+Three independent models (GPT, Gemini, Grok) proposed and voted on about 110 candidates across
+five rounds, against the kafkade family rules (short, lowercase, oblique, no category clichés)
+and a conflict bar: no same-category App Store app, no known software trademark on the word,
+no well-known open-source project in this space. Rejected for conflicts along the way included
+lecta, lege, lekt, riffle, dogear, pith, silt, grifo, glifo, and scrib; weir and sedge were
+rejected by the owner for sounding like other words. kento has unrelated App Store namesakes
+(health, puzzles, food, finance), none in reading, notes, or RSS; the `kento` crate name is free.
 
 ---
 

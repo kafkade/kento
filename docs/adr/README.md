@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This directory contains the Architecture Decision Records (ADRs) for pergamon.
+This directory contains the Architecture Decision Records (ADRs) for kento (formerly pergamon).
 
 ADRs document significant architectural decisions made during the project's development.
 They follow the [MADR](https://adr.github.io/madr/) format.
@@ -35,3 +35,4 @@ They follow the [MADR](https://adr.github.io/madr/) format.
 | [ADR-029](029-server-auth-identity-and-join-flows.md) | Server Auth Identity vs. Content Keys — PAKE, Join Flows, and Hosting/Licensing Boundary | Accepted |
 | [ADR-030](030-sync-trust-hardening.md) | Sync Trust Hardening — Event Authenticity, AAD Identity Binding, Rollback Detection, and Forward-Secret Revocation | Accepted |
 | [ADR-031](031-sync-server-concurrency-and-scaling.md) | Sync Server Concurrency and Scaling | Accepted |
+| [ADR-034](034-iphone-mac-first-product-direction.md) | iPhone + Mac First Product Direction, and the Rename to kento | Accepted |

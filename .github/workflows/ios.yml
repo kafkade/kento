@@ -6,7 +6,7 @@ name: iOS
 # (#85): a standalone, path-filtered workflow that only runs when iOS-relevant
 # files change, so the (slow, macOS-runner) build does not gate unrelated PRs.
 #
-# NOTE: like docker.yml, this workflow is intentionally NOT part of the required
+# NOTE: like the (now dormant) docker.yml, this workflow is intentionally NOT part of the required
 # status checks in the Terraform-managed branch protection (kafkade/github-infra,
 # repos/pergamon/). A path-filtered workflow used as a merge gate would hang
 # "pending" on PRs that don't touch iOS files and block every merge. If this is
