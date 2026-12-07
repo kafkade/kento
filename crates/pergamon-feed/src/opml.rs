@@ -94,11 +94,11 @@ pub fn parse_opml(bytes: &[u8]) -> Result<OpmlDocument, FeedError> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => match e.name().as_ref() {
-                b"head" => in_head = true,
-                b"title" if in_head => in_title = true,
-                b"body" => in_body = true,
-                b"outline" if in_body => {
-                    let outline = parse_outline_attrs(e, reader.decoder())?;
+                "head" => in_head = true,
+                "title" if in_head => in_title = true,
+                "body" => in_body = true,
+                "outline" if in_body => {
+                    let outline = parse_outline_attrs(e)?;
                     if outline.is_feed() {
                         // Feed outlines are self-contained — add immediately.
                         push_outline(&mut outline_stack, &mut root_outlines, outline);
@@ -118,15 +118,15 @@ pub fn parse_opml(bytes: &[u8]) -> Result<OpmlDocument, FeedError> {
                 }
                 _ => {}
             },
-            Ok(Event::Empty(ref e)) if e.name().as_ref() == b"outline" && in_body => {
-                let outline = parse_outline_attrs(e, reader.decoder())?;
+            Ok(Event::Empty(ref e)) if e.name().as_ref() == "outline" && in_body => {
+                let outline = parse_outline_attrs(e)?;
                 push_outline(&mut outline_stack, &mut root_outlines, outline);
             }
             Ok(Event::End(ref e)) => match e.name().as_ref() {
-                b"head" => in_head = false,
-                b"title" if in_head => in_title = false,
-                b"body" => in_body = false,
-                b"outline" if in_body => {
+                "head" => in_head = false,
+                "title" if in_head => in_title = false,
+                "body" => in_body = false,
+                "outline" if in_body => {
                     // Pop the folder from the stack.
                     if let Some(mut children) = outline_stack.pop()
                         && let Some(mut folder) = children.first().cloned()
@@ -139,10 +139,9 @@ pub fn parse_opml(bytes: &[u8]) -> Result<OpmlDocument, FeedError> {
                 _ => {}
             },
             Ok(Event::Text(ref e)) if in_title => {
-                let fragment = e
-                    .decode()
-                    .map_err(|err| FeedError::Opml(format!("invalid title text: {err}")))?;
-                title.push_str(&fragment);
+                // quick-xml 0.42 validates UTF-8 while reading, so there is no
+                // separate decode step (invalid input surfaces as `Err` below).
+                title.push_str(&e.xml10_content());
             }
             Ok(Event::GeneralRef(ref e)) if in_title => {
                 if let Some(ch) = e
@@ -151,9 +150,7 @@ pub fn parse_opml(bytes: &[u8]) -> Result<OpmlDocument, FeedError> {
                 {
                     title.push(ch);
                 } else {
-                    let name = e.decode().map_err(|err| {
-                        FeedError::Opml(format!("invalid entity reference: {err}"))
-                    })?;
+                    let name = e.xml10_content();
                     let resolved = quick_xml::escape::resolve_predefined_entity(&name)
                         .ok_or_else(|| FeedError::Opml(format!("unknown entity: &{name};")))?;
                     title.push_str(resolved);
@@ -182,10 +179,7 @@ fn push_outline(stack: &mut [Vec<OpmlOutline>], root: &mut Vec<OpmlOutline>, out
 }
 
 /// Extract outline attributes from a `<outline>` start/empty tag.
-fn parse_outline_attrs(
-    e: &BytesStart<'_>,
-    decoder: quick_xml::Decoder,
-) -> Result<OpmlOutline, FeedError> {
+fn parse_outline_attrs(e: &BytesStart<'_>) -> Result<OpmlOutline, FeedError> {
     let mut text = String::new();
     let mut title = None;
     let mut xml_url = None;
@@ -196,16 +190,16 @@ fn parse_outline_attrs(
         let attr = attr_result
             .map_err(|err| FeedError::Opml(format!("invalid outline attribute: {err}")))?;
         let value = attr
-            .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, decoder)
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map_err(|err| FeedError::Opml(format!("invalid attribute value: {err}")))?
             .into_owned();
 
         match attr.key.as_ref() {
-            b"text" => text = value,
-            b"title" => title = Some(value),
-            b"xmlUrl" => xml_url = Some(value),
-            b"htmlUrl" => html_url = Some(value),
-            b"type" => feed_type = Some(value),
+            "text" => text = value,
+            "title" => title = Some(value),
+            "xmlUrl" => xml_url = Some(value),
+            "htmlUrl" => html_url = Some(value),
+            "type" => feed_type = Some(value),
             _ => {}
         }
     }

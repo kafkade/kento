@@ -24,6 +24,11 @@ updates:
       # `rand_core`.
       - dependency-name: "rand"
         update-types: ["version-update:semver-major"]
+      # `argon2` stays on 0.5 for the same reason: `opaque-ke 4.x` implements
+      # its `Ksf` trait for `argon2 0.5`, so 0.6 puts two versions in the graph
+      # and `pergamon-sync` fails to compile (#265). Revisit with #266.
+      - dependency-name: "argon2"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"

@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Review queues and due counts now compare timestamps chronologically, so cards are not temporarily hidden when due times have different fractional-second precision or UTC offsets (#267)
 - Enabling remote sync on a device that already has content now uploads your **entire** existing library, not just changes made after enabling. The first time you enable sync, a complete baseline of every existing document, tag, collection, note, highlight, and review card/log (plus tag and collection memberships) is queued for upload, so a newly added device reconstructs your full library on its first pull. Previously nothing pre-existing was uploaded, so a fresh device would come up almost empty until each item was edited again (#184)
 
 - Authenticated sync refuses conflicting relay/account settings or a missing secure session instead of falling back to blind/proxy credentials; legacy enable cannot silently complete a pending authenticated attach or switch its relay (#236)
