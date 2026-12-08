@@ -2,13 +2,13 @@
 
 **Status:** Draft — security design (external review pending) ·
 **Date:** 2026-07-27 ·
-**Epic:** [#187](https://github.com/kafkade/pergamon/issues/187) ·
-**Children:** [#189](https://github.com/kafkade/pergamon/issues/189) ·
-[#195](https://github.com/kafkade/pergamon/issues/195) ·
-[#192](https://github.com/kafkade/pergamon/issues/192) ·
-[#197](https://github.com/kafkade/pergamon/issues/197) ·
-[#198](https://github.com/kafkade/pergamon/issues/198) ·
-[#201](https://github.com/kafkade/pergamon/issues/201) ·
+**Epic:** [#187](https://github.com/kafkade/kento/issues/187) ·
+**Children:** [#189](https://github.com/kafkade/kento/issues/189) ·
+[#195](https://github.com/kafkade/kento/issues/195) ·
+[#192](https://github.com/kafkade/kento/issues/192) ·
+[#197](https://github.com/kafkade/kento/issues/197) ·
+[#198](https://github.com/kafkade/kento/issues/198) ·
+[#201](https://github.com/kafkade/kento/issues/201) ·
 **Implements:** [ADR-029](../adr/029-server-auth-identity-and-join-flows.md) ·
 **Builds on (unchanged):** [ADR-024](../adr/024-device-onboarding-and-key-lifecycle.md),
 [ADR-026](../adr/026-sync-server-deployment.md),
@@ -21,17 +21,17 @@ account and authentication model for hosted sync. Decision 1 selects **exactly
 one reviewed PAKE (OPAQUE)** and requires that the choice "be confirmed in a
 dedicated security design before implementation." **This document is that
 security design**, and it also refines the decomposition of epic
-[#187](https://github.com/kafkade/pergamon/issues/187) into its child work
+[#187](https://github.com/kafkade/kento/issues/187) into its child work
 packages.
 
 What this document is:
 
 - The OPAQUE security design that gates WP-3a
-  ([#189](https://github.com/kafkade/pergamon/issues/189)).
+  ([#189](https://github.com/kafkade/kento/issues/189)).
 - The multi-tenant control-plane architecture that authenticates *in front of*
   the existing blind relay without making the relay read content.
 - A refined sequencing/decomposition proposal for
-  [#187](https://github.com/kafkade/pergamon/issues/187).
+  [#187](https://github.com/kafkade/kento/issues/187).
 
 What this document is **not**: it writes no code, adds no dependency, and does
 not amend [ADR-024](../adr/024-device-onboarding-and-key-lifecycle.md)'s content
@@ -43,7 +43,7 @@ retention, and traffic-log policy remain tracked under WP-13. Values marked
 before WP-3a starts.
 
 > **⚠️ WP-3a implementation status (issue
-> [#189](https://github.com/kafkade/pergamon/issues/189)):** a first
+> [#189](https://github.com/kafkade/kento/issues/189)):** a first
 > implementation of the server-side OPAQUE identity primitives now exists in the
 > AGPL `kento-sync-server` crate (`src/auth/`) with an Apache-2.0 client
 > helper in `kento-sync` (`auth` feature). It is a **reviewable first
@@ -230,7 +230,7 @@ would otherwise leak the account roster.
 
 Because the OPRF makes offline guessing expensive, the dominant residual risk is
 **online** guessing. Throttling is layered and coordinated with WP-4
-([#195](https://github.com/kafkade/pergamon/issues/195)), which ships *with*
+([#195](https://github.com/kafkade/kento/issues/195)), which ships *with*
 WP-3a:
 
 - **Per-identity** exponential backoff and lockout on repeated login failures
@@ -380,7 +380,7 @@ sequenceDiagram
 Every `{account_id}` route (`/v1/events`, `/v1/blobs/*`, `/v1/devices/*`,
 `/v1/wraps/*`, `/v1/attestations/*`, `/v1/recovery/*`) is placed behind this
 extractor; `/health` stays open. WP-3c
-([#197](https://github.com/kafkade/pergamon/issues/197)) is the hard boundary
+([#197](https://github.com/kafkade/kento/issues/197)) is the hard boundary
 that makes this isolation exhaustive and audited.
 
 ### 2.2 Per-device credential model
@@ -394,7 +394,7 @@ bearer token** scoped to exactly one `account_id`:
   same key that signs the device record already stored in `device_records`), so
   a stolen bearer token alone — without the device private key — is materially
   weaker. This ties WP-3b
-  ([#192](https://github.com/kafkade/pergamon/issues/192)) to the existing
+  ([#192](https://github.com/kafkade/kento/issues/192)) to the existing
   device roster rather than inventing a parallel identity.
 - **Lifecycle.** Short-lived access tokens plus a refresh path; refresh also
   requires the device PoP. Tokens carry the `account_id`, `device_id`, an
@@ -432,7 +432,7 @@ columns**; the only coupling is the middleware asserting the authenticated
 `crates/kento-sync-server/src/state.rs` today is a single global
 `Arc<Mutex<SyncStore>>` — one process-wide lock serializing every tenant's every
 request. That is the WP-3e
-([#201](https://github.com/kafkade/pergamon/issues/201)) bottleneck. The target:
+([#201](https://github.com/kafkade/kento/issues/201)) bottleneck. The target:
 
 - Replace the single mutex with a **connection pool** (e.g. per-request checkout)
   and enable **SQLite WAL** so readers do not block the writer; a single writer
@@ -463,15 +463,15 @@ fact-specific and gated on legal counsel; nothing in this design depends on it.
 
 | WP | Issue | Adds / changes | Acceptance (crisp) | Depends on | Release |
 |---|---|---|---|---|---|
-| WP-3a | [#189](https://github.com/kafkade/pergamon/issues/189) | New `auth` module + `accounts`/`account_map` tables; OPAQUE registration/login/lookup endpoints; per-identity failure counter | Register/login via OPAQUE storing a verifier only; lookup leaks no account existence; per-identity throttling live; external-review checklist (§1.11) signed off | ADR-029 (#186) | v1.3 |
-| WP-4 | [#195](https://github.com/kafkade/pergamon/issues/195) | Pre-auth transport controls: per-IP rate limit, body/upload caps, storage-DoS isolation layer | Pre-auth rate limiting on register/login/upload; configurable body caps; one tenant/IP cannot degrade others | #189 (**ships with**) | v1.3 |
-| WP-3b | [#192](https://github.com/kafkade/pergamon/issues/192) | `sessions`/`tokens` tables; token mint/refresh/revoke bound to Ed25519 device PoP | Per-device tokens scoped to one account, issuance tied to device-key PoP; refresh + revocation; revoked device rejected | #189 | v1.3 |
-| WP-3c | [#197](https://github.com/kafkade/pergamon/issues/197) | Auth middleware / `AuthAccount` extractor on **every** `{account_id}` route; cross-tenant rejection + audit | Every mutating/reading route checks authenticated account vs target `account_id`; cross-tenant rejected + audited; isolation tests on all routes | #192 | v1.3 |
-| WP-3d | [#198](https://github.com/kafkade/pergamon/issues/198) | `quota`/`accounting` tables; per-tenant ciphertext size/count metering + enforcement | Per-tenant storage + object-count accounting; enforceable quotas with clear over-quota behavior; metrics exposed for billing | #197 | v2.0 |
-| WP-3e | [#201](https://github.com/kafkade/pergamon/issues/201) | Replace `Arc<Mutex<SyncStore>>` with pool/per-tenant; WAL; scaling strategy | Concurrent tenants no longer serialize; documented scaling approach; load test shows improvement | #197 | v2.0 |
+| WP-3a | [#189](https://github.com/kafkade/kento/issues/189) | New `auth` module + `accounts`/`account_map` tables; OPAQUE registration/login/lookup endpoints; per-identity failure counter | Register/login via OPAQUE storing a verifier only; lookup leaks no account existence; per-identity throttling live; external-review checklist (§1.11) signed off | ADR-029 (#186) | v1.3 |
+| WP-4 | [#195](https://github.com/kafkade/kento/issues/195) | Pre-auth transport controls: per-IP rate limit, body/upload caps, storage-DoS isolation layer | Pre-auth rate limiting on register/login/upload; configurable body caps; one tenant/IP cannot degrade others | #189 (**ships with**) | v1.3 |
+| WP-3b | [#192](https://github.com/kafkade/kento/issues/192) | `sessions`/`tokens` tables; token mint/refresh/revoke bound to Ed25519 device PoP | Per-device tokens scoped to one account, issuance tied to device-key PoP; refresh + revocation; revoked device rejected | #189 | v1.3 |
+| WP-3c | [#197](https://github.com/kafkade/kento/issues/197) | Auth middleware / `AuthAccount` extractor on **every** `{account_id}` route; cross-tenant rejection + audit | Every mutating/reading route checks authenticated account vs target `account_id`; cross-tenant rejected + audited; isolation tests on all routes | #192 | v1.3 |
+| WP-3d | [#198](https://github.com/kafkade/kento/issues/198) | `quota`/`accounting` tables; per-tenant ciphertext size/count metering + enforcement | Per-tenant storage + object-count accounting; enforceable quotas with clear over-quota behavior; metrics exposed for billing | #197 | v2.0 |
+| WP-3e | [#201](https://github.com/kafkade/kento/issues/201) | Replace `Arc<Mutex<SyncStore>>` with pool/per-tenant; WAL; scaling strategy | Concurrent tenants no longer serialize; documented scaling approach; load test shows improvement | #197 | v2.0 |
 
 **Milestone correction (flagged):** the child issue bodies place **WP-3c
-([#197](https://github.com/kafkade/pergamon/issues/197)) in `v1.3 — Self-host
+([#197](https://github.com/kafkade/kento/issues/197)) in `v1.3 — Self-host
 attach`**, not `v2.0`. Only WP-3d (#198) and WP-3e (#201) are `v2.0 — Managed
 hosting`. The v1.3 set is therefore #189 + #195 + #192 **+ #197**; the v2.0 set
 is #198 + #201. (The scoping brief assumed #197 was v2.0; the issues say
@@ -769,12 +769,12 @@ Existing ADR-030 trust-chain/checkpoint/forward-secrecy deferrals remain.
   — content-plane event authenticity, complementary to server auth.
 - [ADR-022: Sync Protocol and Envelope Model](../adr/022-sync-protocol-and-envelope-model.md)
   — envelope/metadata quotas measure.
-- Epic [#187](https://github.com/kafkade/pergamon/issues/187) and children
-  [#189](https://github.com/kafkade/pergamon/issues/189),
-  [#195](https://github.com/kafkade/pergamon/issues/195),
-  [#192](https://github.com/kafkade/pergamon/issues/192),
-  [#197](https://github.com/kafkade/pergamon/issues/197),
-  [#198](https://github.com/kafkade/pergamon/issues/198),
-  [#201](https://github.com/kafkade/pergamon/issues/201).
+- Epic [#187](https://github.com/kafkade/kento/issues/187) and children
+  [#189](https://github.com/kafkade/kento/issues/189),
+  [#195](https://github.com/kafkade/kento/issues/195),
+  [#192](https://github.com/kafkade/kento/issues/192),
+  [#197](https://github.com/kafkade/kento/issues/197),
+  [#198](https://github.com/kafkade/kento/issues/198),
+  [#201](https://github.com/kafkade/kento/issues/201).
 - `opaque-ke` — `facebook/opaque-ke`, based on RFC 9807; NCC Group audit (2021,
   `v1.x` line). Version/audit facts verified 2026-07-27; re-verify before WP-3a.

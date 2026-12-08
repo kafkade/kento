@@ -663,7 +663,7 @@ impl AuthStore {
     /// authenticated principal. This is the reusable primitive WP-3c ([#197])
     /// consumes to gate the blind content routes.
     ///
-    /// [#197]: https://github.com/kafkade/pergamon/issues/197
+    /// [#197]: https://github.com/kafkade/kento/issues/197
     ///
     /// # Errors
     /// Returns [`AuthStoreError::Db`] on a database failure.

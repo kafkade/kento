@@ -8,7 +8,7 @@ name: iOS
 #
 # NOTE: like the (now dormant) docker.yml, this workflow is intentionally NOT part of the required
 # status checks in the Terraform-managed branch protection (kafkade/github-infra,
-# repos/pergamon/). A path-filtered workflow used as a merge gate would hang
+# repos/kento/). A path-filtered workflow used as a merge gate would hang
 # "pending" on PRs that don't touch iOS files and block every merge. If this is
 # ever promoted to a required check, add a path-independent summary gate job
 # (like the `ci` job in ci.yml) and mirror its name in the Terraform config.

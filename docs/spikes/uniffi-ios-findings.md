@@ -1,6 +1,6 @@
 # Spike findings: UniFFI iOS sample app
 
-**Issue:** [#29](https://github.com/kafkade/pergamon/issues/29) ·
+**Issue:** [#29](https://github.com/kafkade/kento/issues/29) ·
 **Status:** ✅ Validated ·
 **Date:** 2026-06-25
 

@@ -58,7 +58,7 @@
 //! writer mutex, and `std::sync::Mutex` is not reentrant, so a method that took
 //! both would self-deadlock on the very configuration the test suites use.
 //!
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 use std::ops::Deref;
 use std::sync::{Condvar, Mutex};

@@ -1,6 +1,6 @@
 # kento — Obsidian Plugin
 
-Browse, search, and insert references to your [kento](https://github.com/kafkade/pergamon) highlights and bookmarks directly inside Obsidian.
+Browse, search, and insert references to your [kento](https://github.com/kafkade/kento) highlights and bookmarks directly inside Obsidian.
 
 ## How It Works
 

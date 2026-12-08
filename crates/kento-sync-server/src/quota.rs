@@ -25,7 +25,7 @@
 //! explicitly configures a cap (mirrors the WP-4 [`crate::abuse::AbuseConfig`]
 //! opt-in pattern).
 //!
-//! [#198]: https://github.com/kafkade/pergamon/issues/198
+//! [#198]: https://github.com/kafkade/kento/issues/198
 
 /// Which configured limit an over-quota write would violate.
 ///

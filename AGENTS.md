@@ -17,11 +17,12 @@ the app's display name, following the kafkade app system
 
 **Rename status.** The product was renamed from *pergamon* in
 [ADR-034](docs/adr/034-iphone-mac-first-product-direction.md), and the code followed in #260:
-crates, CLI binary, Swift package, file formats, and paths all say kento. Two pergamon names
-remain on purpose: the Apple bundle identifiers and App Group (`dev.pergamon.*`, replaced with
-signing in #248, `docs/release-alpha.md` R-14) and the GitHub repository `kafkade/pergamon`
-(renamed through `kafkade/github-infra`). Historical CHANGELOG entries and ADR-034 keep the old
-name.
+crates, CLI binary, Swift package, file formats, paths, and the GitHub repository
+(`kafkade/kento`) all say kento. One pergamon name remains on purpose: the Apple bundle
+identifiers and App Group (`dev.pergamon.*`, replaced with signing in #248,
+`docs/release-alpha.md` R-14). Historical CHANGELOG entries and ADR-034 keep the old name.
+Never create a new repository named `pergamon`: it would break GitHub's redirect from the old
+URLs.
 
 ## Current scope: iPhone + Mac alpha
 
@@ -150,7 +151,7 @@ npx markdownlint-cli2 "**/*.md"           # docs
 
 ## CI and branch protection
 
-Branch protection is managed in Terraform in `kafkade/github-infra` (`repos/pergamon/main.tf`).
+Branch protection is managed in Terraform in `kafkade/github-infra` (`repos/kento/main.tf`).
 The only required check is the aggregate **`CI`** job in `.github/workflows/ci.yml`; its child
 jobs can change freely as long as they stay in its `needs`. The Rust jobs cover only the alpha
 crates; CI doesn't build the CLI or the dormant server crates. Renaming `CI`, or requiring

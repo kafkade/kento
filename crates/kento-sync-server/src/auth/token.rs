@@ -109,7 +109,7 @@ impl TokenKind {
 /// content routes: it asserts `account_id` equals the `{account_id}` a route
 /// targets before any handler touches that tenant's data.
 ///
-/// [#197]: https://github.com/kafkade/pergamon/issues/197
+/// [#197]: https://github.com/kafkade/kento/issues/197
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthAccount {
     /// The single opaque content-plane account this token authorizes.

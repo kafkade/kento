@@ -23,7 +23,7 @@
 //! This is only the per-identity control. The transport-level controls that sit
 //! in front of every route — per-IP / per-subnet rate limiting, body caps, and
 //! storage-DoS isolation — are **out of scope here** and owned by WP-4
-//! ([#195](https://github.com/kafkade/pergamon/issues/195)). Those also bound
+//! ([#195](https://github.com/kafkade/kento/issues/195)). Those also bound
 //! the growth of the failure table under handle-spraying, which this per-identity
 //! counter cannot do alone.
 

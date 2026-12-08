@@ -16,8 +16,8 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 
 ```sh
 # Clone the repository
-git clone https://github.com/kafkade/pergamon.git
-cd pergamon
+git clone https://github.com/kafkade/kento.git
+cd kento
 
 # Build the alpha crates (the workspace's default-members)
 cargo build
