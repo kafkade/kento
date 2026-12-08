@@ -14,7 +14,7 @@ Original summary (May 2026):
 > **A unified personal information system — RSS reader, read-later, bookmark manager, and knowledge retention engine.**
 > CLI/TUI-first. Local-first. Your data, your rules. No social features. No cloud dependency.
 
-**Repository**: `kafkade/pergamon`
+**Repository**: `kafkade/kento`
 **Core Language**: Rust
 **Primary Interface**: CLI + ratatui TUI
 **Date**: May 2026

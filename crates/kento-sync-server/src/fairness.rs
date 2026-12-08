@@ -36,8 +36,8 @@
 //! tenant's in-flight count returns to zero, so the map's size is bounded by
 //! *concurrently active* tenants, never by the number of distinct ids ever seen.
 //!
-//! [#195]: https://github.com/kafkade/pergamon/issues/195
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#195]: https://github.com/kafkade/kento/issues/195
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex};

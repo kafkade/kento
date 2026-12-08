@@ -13,7 +13,7 @@
 //! could never be reached, so a regression is a hard failure (guarded by a
 //! timeout so it fails rather than hangs).
 //!
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 #![allow(clippy::unwrap_used)]
 #![allow(clippy::expect_used)]

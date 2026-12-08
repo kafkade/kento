@@ -56,8 +56,8 @@
 //! OPAQUE auth control plane in [`crate::build_router_multitenant_hardened`], and
 //! is the seam any future auth-adjacent work package should adopt.
 //!
-//! [#195]: https://github.com/kafkade/pergamon/issues/195
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#195]: https://github.com/kafkade/kento/issues/195
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 use std::net::IpAddr;
 use std::sync::Arc;

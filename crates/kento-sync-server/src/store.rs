@@ -29,7 +29,7 @@
 //! blocking, so HTTP handlers run them on `tokio::task::spawn_blocking` via
 //! [`crate::state::AppState`].
 //!
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 // Every method here holds a connection guard (a pooled reader or the writer
 // lock) for essentially its whole body, because that is exactly the window the

@@ -73,7 +73,7 @@ pub struct AuthState {
     /// shared/pooled store for pending logins; that is explicitly deferred to
     /// WP-3e multi-instance work.
     ///
-    /// [#201]: https://github.com/kafkade/pergamon/issues/201
+    /// [#201]: https://github.com/kafkade/kento/issues/201
     pending: Arc<Mutex<HashMap<String, PendingLogin>>>,
     content_store: Option<Arc<crate::store::SyncStore>>,
 }
@@ -187,7 +187,7 @@ impl AuthState {
     /// authorization middleware to gate the blind content routes; in WP-3b it is
     /// used only by the token-revocation endpoint (to authenticate the caller).
     ///
-    /// [#197]: https://github.com/kafkade/pergamon/issues/197
+    /// [#197]: https://github.com/kafkade/kento/issues/197
     ///
     /// # Errors
     /// Returns [`ApiError::internal`] on a poisoned lock or a store failure.

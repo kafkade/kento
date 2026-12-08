@@ -47,8 +47,8 @@
 //! content route behind that primitive (asserting `token.account_id == route
 //! account_id`) is WP-3c ([#197]).
 //!
-//! [#192]: https://github.com/kafkade/pergamon/issues/192
-//! [#197]: https://github.com/kafkade/pergamon/issues/197
+//! [#192]: https://github.com/kafkade/kento/issues/192
+//! [#197]: https://github.com/kafkade/kento/issues/197
 
 use axum::Json;
 use axum::extract::State;

@@ -16,7 +16,7 @@
 //! An operator-wide aggregate / Prometheus `/metrics` endpoint is intentionally
 //! **out of scope** here (no operator-auth surface exists yet) — a future seam.
 //!
-//! [#198]: https://github.com/kafkade/pergamon/issues/198
+//! [#198]: https://github.com/kafkade/kento/issues/198
 
 use crate::auth::AuthAccount;
 use axum::extract::{Path, State};

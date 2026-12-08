@@ -51,7 +51,7 @@
 //! benchmark is reported for honesty, not as a speed-up: writes serialize on the
 //! store's single writer connection by design. See ADR-031.
 //!
-//! [#201]: https://github.com/kafkade/pergamon/issues/201
+//! [#201]: https://github.com/kafkade/kento/issues/201
 
 #![allow(clippy::unwrap_used)]
 #![allow(clippy::expect_used)]
