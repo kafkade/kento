@@ -128,7 +128,7 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
 | `release.yml`, `docker.yml` | **Landed:** moved to `.github/dormant-workflows/`, where GitHub cannot run them. |
 | `ci.yml` | **Landed:** gating check, test, clippy, and MSRV jobs cover the active crates (the workspace's `default-members`); `fmt --all` and the lockfile audit stay workspace-wide; the CLI and dormant server crates are not built in CI, and changes confined to them skip the Rust jobs. `apps/obsidian-plugin` has no CI. The aggregate `CI` job stays the only required check, so `kafkade/github-infra` (`repos/kento/main.tf`) needs no change. Renaming `CI` or requiring another check needs a matching IaC change. |
 | Relay-only sync code (`HttpRelay`, server auth, onboarding over the relay) | Stays compiled and tested in the core crates. Removing it from the app's FFI surface (`configure_sync` and `background_refresh` drive the relay today) is **planned** with the CloudKit work (#259). |
-| Milestones v1.2, v1.3, v2.0, and Phase 8 issues | **Planned** (#261): labelled `dormant`; kept open; not worked on during the alpha. |
+| Milestones v1.2, v1.3, v2.0, and Phase 8 issues | **Landed** (#261): open issues labelled `dormant` (label defined in `kafkade/github-infra` `repos/kento/main.tf`); kept open; each milestone description notes it is paused by ADR-034; not worked on during the alpha. |
 
 ## Dependencies, assumptions, risks
 

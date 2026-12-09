@@ -3388,8 +3388,9 @@ These can move alongside the main path without destabilizing it. **[Validated]**
 
 ## Section 17: Naming
 
-**Decision (2026-12-06, ADR-034): the product is renamed kento.** The repository, crates, and
-CLI binary keep the `pergamon` name until a later rename pass.
+**Decision (2026-12-06, ADR-034): the product is renamed kento.** The repository, crates, CLI
+binary, file formats, and paths followed in #260; only the Apple bundle identifiers and App
+Group (`dev.pergamon.*`) remain until signing lands in #248.
 
 ### Why pergamon was dropped
 
