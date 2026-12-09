@@ -12,11 +12,13 @@ import PackageDescription
 // Run `./scripts/build-ios.sh` before `swift build` / `swift test`.
 let package = Package(
     name: "KentoKit",
+    // Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
+    // apps/ios/project.yml, scripts/build-ios.sh, and .github/workflows/ios.yml.
     platforms: [
-        .iOS(.v17),
+        .iOS("26.0"),
         // macOS is supported so `swift test` runs natively on the host (a fast
         // inner loop with no Simulator); the XCFramework ships a macOS slice.
-        .macOS(.v14),
+        .macOS("26.0"),
     ],
     products: [
         .library(name: "KentoKit", targets: ["KentoKit"]),

@@ -147,7 +147,7 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
 ## Resolved decisions
 
 - **OD-1 (2026-12-06): platform floor is iOS 26 / macOS 26**, matching toku and the owner's
-  devices. Applied to XcodeGen, SwiftPM, `scripts/build-ios.sh`, and CI in #246 (today: iOS 17).
+  devices. Applied to XcodeGen, SwiftPM, `scripts/build-ios.sh`, and CI in #246.
 
 ## Open decisions
 
