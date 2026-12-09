@@ -40,14 +40,17 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # Keep in sync with IPHONEOS_DEPLOYMENT_TARGET in apps/ios/project.yml and
-  # scripts/build-ios.sh.
-  IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+  # Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
+  # apps/ios/project.yml, apps/ios/KentoKit/Package.swift, and scripts/build-ios.sh.
+  IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+  # MACOSX_DEPLOYMENT_TARGET is deliberately unset; see scripts/build-ios.sh.
 
 jobs:
   ios:
     name: Build & test
-    runs-on: macos-latest
+    # Pinned (not macos-latest) so the image always ships an Xcode with the
+    # iOS 26 / macOS 26 SDKs the deployment targets need.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

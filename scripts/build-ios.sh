@@ -32,8 +32,15 @@ PKG_DIR="$APP_DIR/KentoKit"
 GEN_DIR="$PKG_DIR/Sources/KentoBindings"
 XCF="$PKG_DIR/Frameworks/KentoFFI.xcframework"
 
-# Keep in sync with IPHONEOS_DEPLOYMENT_TARGET in apps/ios/project.yml.
-export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-17.0}"
+# Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
+# apps/ios/project.yml, apps/ios/KentoKit/Package.swift, and .github/workflows/ios.yml.
+export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-26.0}"
+# MACOSX_DEPLOYMENT_TARGET is deliberately not exported: it also applies to host
+# proc-macros, which the pinned toolchain then cannot load on newer macOS hosts.
+# The macOS slice instead passes the floor to the C compiler only (bundled C code
+# would otherwise target the host's macOS version); its Rust objects keep rustc's
+# older default minimum, which links fine into the macOS 26 package.
+MACOS_MIN="26.0"
 
 echo "==> Ensuring Rust targets are installed"
 rustup target add "$IOS_TARGET" "$SIM_TARGET" "$MAC_TARGET"
@@ -41,7 +48,8 @@ rustup target add "$IOS_TARGET" "$SIM_TARGET" "$MAC_TARGET"
 echo "==> Building static libraries (release)"
 cargo build -p "$CRATE" --release --target "$IOS_TARGET"
 cargo build -p "$CRATE" --release --target "$SIM_TARGET"
-cargo build -p "$CRATE" --release --target "$MAC_TARGET"
+CFLAGS_aarch64_apple_darwin="-mmacosx-version-min=$MACOS_MIN" \
+  cargo build -p "$CRATE" --release --target "$MAC_TARGET"
 
 echo "==> Generating Swift bindings"
 BIND="$(mktemp -d)"
