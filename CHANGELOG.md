@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** everything in the code is renamed from pergamon to kento (#260): the `kento` command, `kento-*` crates, the `KentoKit` Swift package, `KENTO_*` environment variables (no fallback to the old names), `kento.db` and other data files, the keychain service `com.kafkade.kento.sync`, Docker image and volume names, export fields (`kento_id`, `kento_version`, …), the Obsidian plugin and its default `kento` folder, and every crypto domain label and file magic (`KNTBAK`, `KNTKEY`). Backups, key packages, encrypted sync data, and keys made under the old name can't be read; nothing from before the rename is carried over
 - Release binaries and container images are no longer built on version tags while those surfaces are paused (`release.yml` and `docker.yml` moved to `.github/dormant-workflows/`)
 - The Apple app now requires iOS 26, and the `KentoKit` Swift package requires iOS 26 or macOS 26 (was iOS 17 / macOS 14) (#246)
+- The on-device library database moves to schema version 17 (a local marker for safe restore). Backups made by this version can't be restored by older versions. Restoring a backup, or undoing a restore, turns sync off; set it up again afterwards (#252)
 
 ### Added
 
@@ -29,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `sync-remote login --join` authenticates an empty new device without generating a content root key; enrollment or recovery is still required. Authenticated sessions rotate and are saved in the unlocked secure store, while `PERGAMON_SYNC_AUTH_PASSWORD` is used only in memory. Interrupted create/attach operations retain their identity and resumable recovery publication, and `sync-remote status` reports pending adoption (#236)
 - Guided self-hosted web sync through the **Sync** navigation link: add a relay, create a login or sign in, and explicitly create, attach, or join a content account without replacing existing keys. New accounts require recovery-code download/save acknowledgement before the first sync; new devices obtain existing keys through recovery or verified trusted-device enrollment. Local library use stays available without sync. **Authenticated sync remains not externally security-reviewed and must not be deployed to production** (#194)
 - Web sync unlock and restart controls, with keys locked after restart by default and optional deployment-secret unlock for unattended startup; configurable web origin, durable blob directory and explicit loopback-only HTTP development mode (#194)
+- In the app, back up your library to Files with an optional passphrase, and export your subscriptions as OPML or your library as JSON through the share sheet (#252)
+- Restoring a backup in the app now shows what the backup contains and asks before replacing your library, and you can undo the last restore once: the replaced library is kept on the device (not in iCloud backups) until the next restore or until you remove it in Settings (#252)
 
 ### Changed
 
@@ -43,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Restoring a damaged, unsupported, or interrupted backup in the app no longer empties your library: the backup is fully checked before anything changes, and the library is replaced in a single step, so you end up with either your old library or the complete backup. Pages shared while a restore runs are added afterwards (#252)
 - Review queues and due counts now compare timestamps chronologically, so cards are not temporarily hidden when due times have different fractional-second precision or UTC offsets (#267)
 - Enabling remote sync on a device that already has content now uploads your **entire** existing library, not just changes made after enabling. The first time you enable sync, a complete baseline of every existing document, tag, collection, note, highlight, and review card/log (plus tag and collection memberships) is queued for upload, so a newly added device reconstructs your full library on its first pull. Previously nothing pre-existing was uploaded, so a fresh device would come up almost empty until each item was edited again (#184)
 

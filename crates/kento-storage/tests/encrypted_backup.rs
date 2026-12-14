@@ -159,7 +159,7 @@ fn restore_encrypted_rejects_plaintext_archive() {
     let err = restore_encrypted(&dst, Cursor::new(plaintext), PASSPHRASE)
         .expect_err("plaintext must be rejected as not-encrypted");
     assert!(
-        format!("{err}").contains("not an encrypted kento backup"),
-        "unexpected error: {err}"
+        matches!(err, kento_storage::backup::BackupError::NotABackup),
+        "unexpected error: {err:?}"
     );
 }

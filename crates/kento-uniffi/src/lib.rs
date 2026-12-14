@@ -37,7 +37,7 @@
 #![allow(clippy::doc_markdown)]
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -53,7 +53,11 @@ use kento_core::reading_time::reading_time_from_text;
 use kento_core::status::DocumentStatus as CoreStatus;
 
 use kento_storage::backup;
+
+mod export;
+mod restore;
 use kento_storage::{BackupStats, Database, StorageError};
+pub use restore::{PendingRestore, PreviousLibraryInfo, RestoreError, RestorePreview};
 
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -864,6 +868,17 @@ impl From<StorageError> for KentoError {
     }
 }
 
+impl From<backup::BackupError> for KentoError {
+    fn from(err: backup::BackupError) -> Self {
+        match err {
+            backup::BackupError::Storage(inner) => inner.into(),
+            other => Self::Storage {
+                message: other.to_string(),
+            },
+        }
+    }
+}
+
 /// Record counts from a completed backup export or restore, surfaced to the app
 /// so it can confirm how much data moved.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -872,6 +887,8 @@ pub struct BackupSummary {
     pub feeds: u32,
     /// Number of content items (documents and highlights).
     pub content_items: u32,
+    /// Number of highlights (a subset of `content_items`).
+    pub highlights: u32,
     /// Number of tags.
     pub tags: u32,
     /// Number of collections.
@@ -890,6 +907,7 @@ impl From<BackupStats> for BackupSummary {
         Self {
             feeds: cast(stats.feeds),
             content_items: cast(stats.content_items),
+            highlights: cast(stats.highlights),
             tags: cast(stats.tags),
             collections: cast(stats.collections),
             notes: cast(stats.notes),
@@ -1199,6 +1217,12 @@ pub struct Library {
     /// Held behind a `Mutex` so the `#[uniffi::Object]` stays `Sync` and so the
     /// scheduler's backoff state survives across background-refresh calls.
     sync: Mutex<Option<SyncSession>>,
+    /// The database file, or `None` for an in-memory library. Restores stage
+    /// and keep copies next to it (ADR-035).
+    path: Option<PathBuf>,
+    /// `true` while a restore is prepared but not yet committed or cancelled,
+    /// or while a commit or undo runs; a second one gets `RestoreError::Busy`.
+    restore_busy: Mutex<bool>,
 }
 
 /// A configured remote-sync session: the HTTP-backed engine plus the local
@@ -1271,6 +1295,8 @@ impl Library {
         Arc::new(Self {
             db: Mutex::new(db),
             sync: Mutex::new(None),
+            path: None,
+            restore_busy: Mutex::new(false),
         })
     }
 
@@ -1287,13 +1313,23 @@ impl Library {
     #[uniffi::constructor]
     #[allow(clippy::needless_pass_by_value)] // owned args are the idiomatic UniFFI signature
     pub fn open(path: String) -> Result<Arc<Self>, KentoError> {
-        let db = Database::open(Path::new(&path))?;
+        let path = PathBuf::from(path);
+        if let Some(dir) = path.parent() {
+            kento_storage::restore::recover(dir);
+        }
+        let db = Database::open(&path)?;
+        if let Some(dir) = path.parent() {
+            let live = db.local_library_state()?.restore_id;
+            kento_storage::restore::recover_previous(dir, live.as_deref());
+        }
         if db.is_empty()? {
             seed(&db)?;
         }
         Ok(Arc::new(Self {
             db: Mutex::new(db),
             sync: Mutex::new(None),
+            path: Some(path),
+            restore_busy: Mutex::new(false),
         }))
     }
 
@@ -1987,41 +2023,56 @@ impl Library {
 
     // ---- Backup / restore (canonical, cross-client format) -------------------
 
-    /// Exports the whole library to a canonical backup archive at `path` (a ZIP
-    /// of JSON), the same format the CLI and web clients read and write. Returns
-    /// the record counts moved.
+    /// Exports the whole library to a backup at `path`: the canonical archive
+    /// (a ZIP of JSON) the CLI and other clients read, or, with a
+    /// `passphrase`, the same archive in the passphrase-protected container.
+    /// The file is written to `path.partial` and renamed when complete, so a
+    /// failed export never leaves a partial backup at `path`.
     ///
     /// # Errors
     ///
-    /// [`KentoError::Storage`] if the file cannot be created or the library
+    /// [`KentoError::Storage`] if the file cannot be written or the library
     /// cannot be read.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn export_backup(&self, path: String) -> Result<BackupSummary, KentoError> {
+    pub fn export_backup(
+        &self,
+        path: String,
+        passphrase: Option<String>,
+    ) -> Result<BackupSummary, KentoError> {
         let db = self.lock();
-        let mut file = std::fs::File::create(&path).map_err(|e| KentoError::Storage {
-            message: format!("cannot create backup file {path}: {e}"),
+        let stats = export::write_atomically(Path::new(&path), |file| match &passphrase {
+            Some(pass) => backup::export_encrypted(&db, file, pass.as_bytes()),
+            None => backup::export(&db, file),
         })?;
-        let stats = backup::export(&db, &mut file)?;
         Ok(stats.into())
     }
 
-    /// Restores a canonical backup archive from `path`, **replacing** the current
-    /// library. The database is reset first, then the archive is restored, so a
-    /// backup produced on any client (CLI, web, iOS) fully round-trips here.
+    /// Exports feed subscriptions, with their folders, as OPML at `path`.
+    /// Returns the number of feeds. Written atomically like
+    /// [`Self::export_backup`].
     ///
     /// # Errors
     ///
-    /// [`KentoError::Storage`] if the file cannot be opened, is not a valid
-    /// kento backup, or its schema is newer than this build supports.
+    /// [`KentoError::Storage`] if the library cannot be read or the file
+    /// cannot be written.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn restore_backup(&self, path: String) -> Result<BackupSummary, KentoError> {
+    pub fn export_opml(&self, path: String) -> Result<u64, KentoError> {
         let db = self.lock();
-        let mut file = std::fs::File::open(&path).map_err(|e| KentoError::Storage {
-            message: format!("cannot open backup file {path}: {e}"),
-        })?;
-        db.reset()?;
-        let stats = backup::restore(&db, &mut file)?;
-        Ok(stats.into())
+        export::export_opml(&db, Path::new(&path))
+    }
+
+    /// Exports the library as JSON (the schema in `docs/export-format.md`,
+    /// including extracted text) at `path`. Returns the number of items.
+    /// Written atomically like [`Self::export_backup`].
+    ///
+    /// # Errors
+    ///
+    /// [`KentoError::Storage`] if the library cannot be read or the file
+    /// cannot be written.
+    #[allow(clippy::needless_pass_by_value)]
+    pub fn export_json(&self, path: String) -> Result<u64, KentoError> {
+        let db = self.lock();
+        export::export_json(&db, Path::new(&path))
     }
 
     /// Returns provenance and size information about the backing store.

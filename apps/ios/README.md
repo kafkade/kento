@@ -32,11 +32,18 @@ staged captures on its next launch/foreground.
   than constructing its own.
 - **`StorageLocation`** resolves *where* the on-device store lives per ADR-020:
   a shared **App Group** container (`group.dev.pergamon`) with
-  `kento.db` + a backup-excluded `blobs/` tree, plus the
-  `staging/inbox/` drop folder the share extension writes to (ADR-021). It runs
+  `kento.db` + a backup-excluded `blobs/` tree, the backup-excluded
+  `previous/` and `restore-staging/` working directories for safe restore and
+  undo (ADR-035), plus the `staging/inbox/` drop folder the share extension
+  writes to (ADR-021). It runs
   on launch and is the seam the SQLite-backed `Library` (#118) slots into. If the
   App Group is not provisioned (e.g. a bare Simulator with no signing team) it
   falls back to the app container, so the app always launches.
+- **Backup and restore** (`Settings`, `RestoreFlow.swift`): back up to Files
+  (optionally passphrase-protected), restore after a preview and confirmation,
+  undo the last restore once, and export OPML or JSON. A restore is checked into
+  a staged copy first and replaces the library in one transaction, so a bad or
+  interrupted restore never empties it (spec 001, ADR-035).
 - **`RootView`** is the `TabView` shell; each tab owns its own
   `NavigationStack`. `DetailView` is the shared **reader**: it re-fetches by id
   via `library.item(id:)` (exercising the throwing FFI path) and renders the

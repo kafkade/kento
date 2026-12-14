@@ -1287,8 +1287,8 @@ fn schema_version_returns_latest() {
     let version = db
         .schema_version()
         .unwrap_or_else(|e| unreachable!("version: {e}"));
-    // V16 adds only local web onboarding progress/runtime state.
-    assert_eq!(version, 16);
+    // V17 adds the local-only restore marker (ADR-035).
+    assert_eq!(version, 17);
 }
 
 #[test]

@@ -11,6 +11,8 @@
 pub mod backup;
 pub mod db;
 pub mod error;
+pub mod fault;
+pub mod restore;
 pub mod sync;
 pub mod web_sync;
 
@@ -18,6 +20,7 @@ pub use backup::{BackupManifest, BackupStats, is_encrypted_backup};
 pub use db::ContentItemFilter;
 pub use db::ContentItemSort;
 pub use db::Database;
+pub use db::LocalLibraryState;
 pub use db::SearchFilter;
 pub use error::StorageError;
 pub use sync::{ConflictRow, OutboxRow, SyncState};

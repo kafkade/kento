@@ -70,7 +70,7 @@
 //! layout so it can evolve. Because the ZIP inside is the *same* canonical
 //! archive, the encrypted form stays shareable across the CLI, web, and iOS.
 
-use std::io::{Cursor, Read, Seek, Write};
+use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 
 use kento_core::model::{
     BookmarkMeta, Collection, ContentItem, Feed, FeedFolder, FeedItemMeta, HighlightMeta, Note,
@@ -90,6 +90,103 @@ use crate::error::StorageError;
 /// The `app` value every kento backup manifest carries.
 pub const MANIFEST_APP: &str = "kento";
 
+/// Why a backup could not be written or restored. Each case is a distinct,
+/// user-explainable reason (spec FR-005); clients map them to plain messages.
+#[derive(Debug, thiserror::Error)]
+pub enum BackupError {
+    /// The file is not a kento backup (not an archive, or no kento manifest).
+    #[error("not a kento backup")]
+    NotABackup,
+    /// The file looks like a kento backup but is damaged or incomplete.
+    #[error("backup is damaged: {0}")]
+    Damaged(String),
+    /// The backup was made by a newer kento than this build supports.
+    #[error("backup version {backup} is newer than supported {supported} — upgrade kento first")]
+    NewerVersion {
+        /// Version recorded in the backup.
+        backup: i64,
+        /// Newest version this build reads.
+        supported: i64,
+    },
+    /// The backup is passphrase-protected and no passphrase was given.
+    #[error("backup is passphrase-protected")]
+    PassphraseRequired,
+    /// Decryption failed: the passphrase is wrong or the file was altered.
+    #[error("wrong passphrase or corrupt archive")]
+    WrongPassphraseOrDamaged,
+    /// The disk or database ran out of space.
+    #[error("not enough free space")]
+    InsufficientSpace,
+    /// Reading or writing the backup file failed.
+    #[error("backup file error: {0}")]
+    Io(String),
+    /// Reading the library failed.
+    #[error(transparent)]
+    Storage(StorageError),
+}
+
+impl From<StorageError> for BackupError {
+    fn from(err: StorageError) -> Self {
+        match &err {
+            StorageError::Sqlite(e) if is_sqlite_full(e) => Self::InsufficientSpace,
+            _ => Self::Storage(err),
+        }
+    }
+}
+
+impl From<rusqlite::Error> for BackupError {
+    fn from(err: rusqlite::Error) -> Self {
+        StorageError::from(err).into()
+    }
+}
+
+impl From<std::io::Error> for BackupError {
+    fn from(err: std::io::Error) -> Self {
+        if err.kind() == std::io::ErrorKind::StorageFull {
+            Self::InsufficientSpace
+        } else {
+            Self::Io(err.to_string())
+        }
+    }
+}
+
+impl From<BackupError> for StorageError {
+    fn from(err: BackupError) -> Self {
+        match err {
+            BackupError::Storage(inner) => inner,
+            other => Self::Generic(other.to_string()),
+        }
+    }
+}
+
+/// `true` if `err` is `SQLITE_FULL` (disk or `max_page_count` exhausted).
+pub(crate) fn is_sqlite_full(err: &rusqlite::Error) -> bool {
+    matches!(err, rusqlite::Error::SqliteFailure(e, _) if e.code == rusqlite::ErrorCode::DiskFull)
+}
+
+/// Classify a failure while inserting an archive's rows: a full disk, an
+/// archive whose rows contradict each other (constraint failure), or other.
+fn insert_error(err: StorageError) -> BackupError {
+    match &err {
+        StorageError::Sqlite(e) if is_sqlite_full(e) => BackupError::InsufficientSpace,
+        StorageError::Sqlite(rusqlite::Error::SqliteFailure(e, _))
+            if e.code == rusqlite::ErrorCode::ConstraintViolation =>
+        {
+            BackupError::Damaged(format!("inconsistent records: {err}"))
+        }
+        _ => BackupError::Storage(err),
+    }
+}
+
+/// Map a ZIP library error: I/O failures keep their kind, anything else is
+/// reported through `wrap`.
+fn zip_error(err: zip::result::ZipError, wrap: impl FnOnce(String) -> BackupError) -> BackupError {
+    match err {
+        zip::result::ZipError::Io(io) => io.into(),
+        other => wrap(other.to_string()),
+    }
+}
+
 /// Manifest embedded in every backup archive.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackupManifest {
@@ -108,6 +205,8 @@ pub struct BackupStats {
     pub feeds: usize,
     /// Number of content items.
     pub content_items: usize,
+    /// Number of highlights (a subset of `content_items`).
+    pub highlights: usize,
     /// Number of tags.
     pub tags: usize,
     /// Number of collections.
@@ -148,9 +247,9 @@ mod entry {
 ///
 /// # Errors
 ///
-/// Returns [`StorageError`] if any table cannot be read or the archive cannot be
+/// Returns [`BackupError`] if any table cannot be read or the archive cannot be
 /// written.
-pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, StorageError> {
+pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, BackupError> {
     use zip::ZipWriter;
     use zip::write::SimpleFileOptions;
 
@@ -201,8 +300,11 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
     )?;
     write_entry(&mut zip, &opts, entry::COLLECTION_ITEMS, &collection_items)?;
 
-    zip.finish()
-        .map_err(|e| StorageError::Generic(format!("failed to finalize backup archive: {e}")))?;
+    zip.finish().map_err(|e| {
+        zip_error(e, |m| {
+            BackupError::Io(format!("failed to finalize archive: {m}"))
+        })
+    })?;
 
     let total = feed_folders.len()
         + feeds.len()
@@ -222,6 +324,7 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
     Ok(BackupStats {
         feeds: feeds.len(),
         content_items: content_items.len(),
+        highlights: highlight_meta.len(),
         tags: tags.len(),
         collections: collections.len(),
         notes: notes.len(),
@@ -231,37 +334,106 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
     })
 }
 
+/// Record counts of the library in `db`, as a backup of it would report.
+///
+/// # Errors
+///
+/// Returns [`StorageError`] if a table cannot be read.
+pub fn stats(db: &Database) -> Result<BackupStats, StorageError> {
+    let feed_folders = db.list_feed_folders()?.len();
+    let feeds = db.list_feeds()?.len();
+    let content_items = db.list_all_content_items()?.len();
+    let highlights = db.list_all_highlight_meta()?.len();
+    let tags = db.list_tags()?.len();
+    let collections = db.list_collections()?.len();
+    let notes = db.list_all_notes()?.len();
+    let review_cards = db.list_all_review_cards()?.len();
+    let review_logs = db.list_all_review_logs()?.len();
+    let rules = db.list_rules()?.len();
+    let total = feed_folders
+        + feeds
+        + content_items
+        + db.list_all_feed_item_meta()?.len()
+        + db.list_all_bookmark_meta()?.len()
+        + highlights
+        + tags
+        + collections
+        + notes
+        + review_cards
+        + review_logs
+        + rules
+        + db.list_all_content_item_tags()?.len()
+        + db.list_all_collection_items()?.len();
+    Ok(BackupStats {
+        feeds,
+        content_items,
+        highlights,
+        tags,
+        collections,
+        notes,
+        review_cards,
+        rules,
+        total,
+    })
+}
+
 /// Restore a canonical backup archive from `reader` into `db`.
 ///
-/// `db` must be empty (see [`Database::restore_backup`]); callers restoring over
-/// an existing library should [`Database::reset`] first. The manifest is
+/// `db` must be empty (see [`Database::restore_backup`]). Every entry is read
+/// and parsed before anything is written, and the rows are inserted in one
+/// transaction, so a refused archive leaves `db` unchanged. The manifest is
 /// validated: the archive must be a kento backup whose schema version is not
 /// newer than `db`'s.
 ///
 /// # Errors
 ///
-/// Returns [`StorageError`] if the archive is not a valid kento backup, its
-/// schema is newer than the database, or any entry cannot be parsed or inserted.
-pub fn restore<R: Read + Seek>(db: &Database, reader: R) -> Result<BackupStats, StorageError> {
+/// Returns [`BackupError`] naming why the archive was refused: not a kento
+/// backup, damaged, newer than this build, passphrase-protected (use
+/// [`restore_encrypted`]), or out of space.
+pub fn restore<R: Read + Seek>(db: &Database, reader: R) -> Result<BackupStats, BackupError> {
+    restore_with_manifest(db, reader).map(|(stats, _)| stats)
+}
+
+/// [`restore`], also returning the archive's manifest (for previews).
+pub(crate) fn restore_with_manifest<R: Read + Seek>(
+    db: &Database,
+    mut reader: R,
+) -> Result<(BackupStats, BackupManifest), BackupError> {
     use zip::ZipArchive;
 
-    let mut archive = ZipArchive::new(reader)
-        .map_err(|e| StorageError::Generic(format!("failed to read backup archive as ZIP: {e}")))?;
+    let mut prefix = [0u8; ENCRYPTED_MAGIC.len()];
+    let read = read_prefix(&mut reader, &mut prefix)?;
+    let prefix = &prefix[..read];
+    if is_encrypted_backup(prefix) {
+        return Err(BackupError::PassphraseRequired);
+    }
+    reader.seek(SeekFrom::Start(0))?;
 
+    let looks_like_zip = prefix.starts_with(b"PK");
+    let mut archive = ZipArchive::new(reader).map_err(|e| {
+        zip_error(e, |m| {
+            if looks_like_zip {
+                BackupError::Damaged(format!("unreadable archive: {m}"))
+            } else {
+                BackupError::NotABackup
+            }
+        })
+    })?;
+
+    if archive.index_for_name(entry::MANIFEST).is_none() {
+        return Err(BackupError::NotABackup);
+    }
     let manifest: BackupManifest = read_entry(&mut archive, entry::MANIFEST)?;
     if manifest.app != MANIFEST_APP {
-        return Err(StorageError::Generic(format!(
-            "not a kento backup (manifest.app = {:?})",
-            manifest.app
-        )));
+        return Err(BackupError::NotABackup);
     }
 
     let current_version = db.schema_version()?;
     if manifest.schema_version > current_version {
-        return Err(StorageError::Generic(format!(
-            "backup schema version {} is newer than current {} — upgrade kento first",
-            manifest.schema_version, current_version
-        )));
+        return Err(BackupError::NewerVersion {
+            backup: manifest.schema_version,
+            supported: current_version,
+        });
     }
 
     let feed_folders: Vec<FeedFolder> = read_entry(&mut archive, entry::FEED_FOLDERS)?;
@@ -295,7 +467,8 @@ pub fn restore<R: Read + Seek>(db: &Database, reader: R) -> Result<BackupStats, 
         &review_cards,
         &review_logs,
         &rules,
-    )?;
+    )
+    .map_err(insert_error)?;
 
     let total = feed_folders.len()
         + feeds.len()
@@ -312,16 +485,20 @@ pub fn restore<R: Read + Seek>(db: &Database, reader: R) -> Result<BackupStats, 
         + content_item_tags.len()
         + collection_items.len();
 
-    Ok(BackupStats {
-        feeds: feeds.len(),
-        content_items: content_items.len(),
-        tags: tags.len(),
-        collections: collections.len(),
-        notes: notes.len(),
-        review_cards: review_cards.len(),
-        rules: rules.len(),
-        total,
-    })
+    Ok((
+        BackupStats {
+            feeds: feeds.len(),
+            content_items: content_items.len(),
+            highlights: highlight_meta.len(),
+            tags: tags.len(),
+            collections: collections.len(),
+            notes: notes.len(),
+            review_cards: review_cards.len(),
+            rules: rules.len(),
+            total,
+        },
+        manifest,
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -370,13 +547,13 @@ pub fn is_encrypted_backup(prefix: &[u8]) -> bool {
 ///
 /// # Errors
 ///
-/// Returns [`StorageError`] if the library cannot be read, key derivation or
+/// Returns [`BackupError`] if the library cannot be read, key derivation or
 /// encryption fails, or the container cannot be written.
 pub fn export_encrypted<W: Write>(
     db: &Database,
     mut writer: W,
     passphrase: &[u8],
-) -> Result<BackupStats, StorageError> {
+) -> Result<BackupStats, BackupError> {
     let mut buf = Cursor::new(Vec::new());
     let stats = export(db, &mut buf)?;
     let zip_bytes = buf.into_inner();
@@ -391,9 +568,7 @@ pub fn export_encrypted<W: Write>(
     container.push(ENCRYPTED_VERSION);
     container.extend_from_slice(&salt);
     container.extend_from_slice(&sealed);
-    writer
-        .write_all(&container)
-        .map_err(|e| StorageError::Generic(format!("failed to write encrypted backup: {e}")))?;
+    writer.write_all(&container)?;
 
     Ok(stats)
 }
@@ -405,33 +580,46 @@ pub fn export_encrypted<W: Write>(
 ///
 /// # Errors
 ///
-/// Returns [`StorageError`] if the input is not an encrypted kento backup,
-/// its version is unsupported, the passphrase is wrong or the archive is
-/// corrupt, or the inner archive cannot be restored.
+/// Returns [`BackupError`]: `NotABackup` if the input is not an encrypted
+/// kento backup, `Damaged` if it is truncated, `NewerVersion` if its container
+/// version is newer than this build, `WrongPassphraseOrDamaged` if
+/// authentication fails, or any error [`restore`] returns for the inner
+/// archive.
 pub fn restore_encrypted<R: Read>(
+    db: &Database,
+    reader: R,
+    passphrase: &[u8],
+) -> Result<BackupStats, BackupError> {
+    restore_encrypted_with_manifest(db, reader, passphrase).map(|(stats, _)| stats)
+}
+
+/// [`restore_encrypted`], also returning the inner archive's manifest.
+pub(crate) fn restore_encrypted_with_manifest<R: Read>(
     db: &Database,
     mut reader: R,
     passphrase: &[u8],
-) -> Result<BackupStats, StorageError> {
+) -> Result<(BackupStats, BackupManifest), BackupError> {
     let mut data = Vec::new();
-    reader
-        .read_to_end(&mut data)
-        .map_err(|e| StorageError::Generic(format!("failed to read encrypted backup: {e}")))?;
+    reader.read_to_end(&mut data)?;
 
     if !is_encrypted_backup(&data) {
-        return Err(StorageError::Generic(
-            "not an encrypted kento backup (missing container header)".to_owned(),
-        ));
+        return Err(BackupError::NotABackup);
     }
     if data.len() < ENCRYPTED_BODY_OFFSET {
-        return Err(StorageError::Generic(
+        return Err(BackupError::Damaged(
             "encrypted backup is truncated".to_owned(),
         ));
     }
     let version = data[ENCRYPTED_MAGIC.len()];
+    if version > ENCRYPTED_VERSION {
+        return Err(BackupError::NewerVersion {
+            backup: i64::from(version),
+            supported: i64::from(ENCRYPTED_VERSION),
+        });
+    }
     if version != ENCRYPTED_VERSION {
-        return Err(StorageError::Generic(format!(
-            "unsupported encrypted backup version {version} — upgrade kento first"
+        return Err(BackupError::Damaged(format!(
+            "unknown encrypted backup version {version}"
         )));
     }
 
@@ -442,23 +630,35 @@ pub fn restore_encrypted<R: Read>(
     let kek = primitives::argon2id_kek(passphrase, &salt).map_err(decrypt_error)?;
     let zip_bytes = primitives::aead_open(&kek, ENCRYPTED_AAD, sealed).map_err(decrypt_error)?;
 
-    restore(db, Cursor::new(zip_bytes))
+    restore_with_manifest(db, Cursor::new(zip_bytes))
 }
 
-/// Map a crypto error raised while *encrypting* a backup to a storage error.
-fn encrypt_error(err: &CryptoError) -> StorageError {
-    StorageError::Generic(format!("failed to encrypt backup archive: {err}"))
+/// Map a crypto error raised while *encrypting* a backup.
+fn encrypt_error(err: &CryptoError) -> BackupError {
+    BackupError::Io(format!("failed to encrypt backup archive: {err}"))
 }
 
-/// Map a crypto error raised while *decrypting* a backup to a storage error,
-/// giving wrong-passphrase / tampering a clear user-facing message.
-fn decrypt_error(err: CryptoError) -> StorageError {
+/// Map a crypto error raised while *decrypting* a backup: a failed
+/// authentication means a wrong passphrase or an altered file.
+fn decrypt_error(err: CryptoError) -> BackupError {
     match err {
-        CryptoError::Decryption => StorageError::Generic(
-            "failed to decrypt backup: wrong passphrase or corrupt archive".to_owned(),
-        ),
-        other => StorageError::Generic(format!("failed to decrypt backup archive: {other}")),
+        CryptoError::Decryption => BackupError::WrongPassphraseOrDamaged,
+        other => BackupError::Damaged(format!("failed to decrypt backup archive: {other}")),
     }
+}
+
+/// Read up to `buf.len()` bytes from the start of `reader` (fewer for a short
+/// file), returning how many were read.
+fn read_prefix<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<usize, BackupError> {
+    let mut filled = 0;
+    while filled < buf.len() {
+        let n = reader.read(&mut buf[filled..])?;
+        if n == 0 {
+            break;
+        }
+        filled += n;
+    }
+    Ok(filled)
 }
 
 /// Write one pretty-printed JSON entry to the archive.
@@ -467,11 +667,13 @@ fn write_entry<W: Write + Seek, T: Serialize>(
     opts: &zip::write::SimpleFileOptions,
     name: &str,
     data: &T,
-) -> Result<(), StorageError> {
+) -> Result<(), BackupError> {
     zip.start_file(name, *opts)
-        .map_err(|e| StorageError::Generic(format!("failed to start ZIP entry {name}: {e}")))?;
-    serde_json::to_writer_pretty(&mut *zip, data)
-        .map_err(|e| StorageError::Generic(format!("failed to write JSON entry {name}: {e}")))?;
+        .map_err(|e| zip_error(e, |m| BackupError::Io(format!("ZIP entry {name}: {m}"))))?;
+    serde_json::to_writer_pretty(&mut *zip, data).map_err(|e| match e.io_error_kind() {
+        Some(_) => std::io::Error::from(e).into(),
+        None => BackupError::Io(format!("JSON entry {name}: {e}")),
+    })?;
     Ok(())
 }
 
@@ -479,12 +681,14 @@ fn write_entry<W: Write + Seek, T: Serialize>(
 fn read_entry<R: Read + Seek, T: for<'de> Deserialize<'de>>(
     archive: &mut zip::ZipArchive<R>,
     name: &str,
-) -> Result<T, StorageError> {
-    let entry = archive
-        .by_name(name)
-        .map_err(|e| StorageError::Generic(format!("missing backup entry {name}: {e}")))?;
+) -> Result<T, BackupError> {
+    let entry = archive.by_name(name).map_err(|e| {
+        zip_error(e, |m| {
+            BackupError::Damaged(format!("missing entry {name}: {m}"))
+        })
+    })?;
     serde_json::from_reader(entry)
-        .map_err(|e| StorageError::Generic(format!("failed to parse backup entry {name}: {e}")))
+        .map_err(|e| BackupError::Damaged(format!("unreadable entry {name}: {e}")))
 }
 
 /// Read an optional JSON entry, returning the type default when it is absent.
@@ -494,9 +698,62 @@ fn read_entry<R: Read + Seek, T: for<'de> Deserialize<'de>>(
 fn read_entry_or_default<R: Read + Seek, T: for<'de> Deserialize<'de> + Default>(
     archive: &mut zip::ZipArchive<R>,
     name: &str,
-) -> Result<T, StorageError> {
-    if archive.by_name(name).is_err() {
+) -> Result<T, BackupError> {
+    if archive.index_for_name(name).is_none() {
         return Ok(T::default());
     }
     read_entry(archive, name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kento_core::content_type::ContentType;
+    use kento_core::status::DocumentStatus;
+
+    #[test]
+    fn full_database_reports_insufficient_space() {
+        let src = Database::open_in_memory().unwrap_or_else(|e| unreachable!("{e}"));
+        let now = OffsetDateTime::now_utc();
+        for i in 0..300 {
+            let item = ContentItem {
+                id: Uuid::new_v4(),
+                url: Some(format!("https://example.com/{i}")),
+                title: format!("Item {i}"),
+                author: None,
+                content_type: ContentType::Article,
+                status: DocumentStatus::Inbox,
+                content_text: Some("lorem ipsum ".repeat(200)),
+                excerpt: None,
+                published_at: None,
+                created_at: now,
+                updated_at: now,
+                read_at: None,
+            };
+            src.insert_content_item(&item)
+                .unwrap_or_else(|e| unreachable!("{e}"));
+        }
+        let mut archive = Cursor::new(Vec::new());
+        export(&src, &mut archive).unwrap_or_else(|e| unreachable!("{e}"));
+
+        // An empty destination capped at its current size: any insert overflows.
+        let dst = Database::open_in_memory().unwrap_or_else(|e| unreachable!("{e}"));
+        let pages: i64 = dst
+            .connection()
+            .query_row("PRAGMA page_count", [], |r| r.get(0))
+            .unwrap_or_else(|e| unreachable!("{e}"));
+        dst.connection()
+            .execute_batch(&format!("PRAGMA max_page_count = {pages};"))
+            .unwrap_or_else(|e| unreachable!("{e}"));
+
+        let Err(err) = restore(&dst, Cursor::new(archive.into_inner())) else {
+            unreachable!("restore into a full database must fail");
+        };
+        assert!(matches!(err, BackupError::InsufficientSpace), "{err:?}");
+        assert!(
+            dst.list_all_content_items()
+                .unwrap_or_else(|e| unreachable!("{e}"))
+                .is_empty()
+        );
+    }
 }

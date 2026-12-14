@@ -187,9 +187,9 @@ before changing an area:
 | Area | ADRs |
 | --- | --- |
 | Product direction and alpha scope | **034** (iPhone + Mac first) |
-| Core model and storage | 001 zero-I/O core, 002 content taxonomy, 006 schema + FTS5, 010 bookmark vs article |
+| Core model and storage | 001 zero-I/O core, 002 content taxonomy, 006 schema + FTS5, 010 bookmark vs article, 035 atomic restore and undo |
 | Content | 003 feed parsing, 004 extraction, 005 FSRS |
-| Platforms | 007 platform boundaries (amended by 034), 019 UniFFI boundary, 020 mobile storage, 021 share extension |
+| Platforms | 007 platform boundaries (amended by 034), 019 UniFFI boundary, 020 mobile storage (amended by 035), 021 share extension |
 | Sync | 022 protocol and envelope, 024 device onboarding and keys, 025 background scheduling, 030 trust hardening (amended by 034 for the CloudKit transport); 023 conflict policy (retained) |
 | CLI | 009 CLI/TUI (amended by 034: no longer the primary surface) |
 | Dormant for the alpha | 016 web + WASM, 017 web auth, 018 Docker, 026 sync server deployment, 027 browser extension, 028 AI boundary, 029 server auth, 031 relay concurrency |
@@ -214,7 +214,8 @@ Choose the lightest layer that is safe:
    `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. Required when a change touches
    persisted data, migrations, or file formats; encryption, keys, backup, recovery, or sync;
    the UniFFI surface (`kento-uniffi` / `KentoKit`); adds a user journey; spans several PRs; or
-   has open decisions with real trade-offs.
+   has open decisions with real trade-offs. The issue forms' "Needs a spec?" checkboxes list
+   these triggers; any tick means a spec, and triage adds the `spec` label.
 4. **ADR** in `docs/adr/` for lasting trade-offs found while planning; `Proposed` until the
    maintainer accepts it.
 
@@ -261,7 +262,8 @@ The [CHANGELOG](CHANGELOG.md) is the detailed record. In short:
   metadata, and PDF extraction; importers for Raindrop, Pocket, Kindle, Readwise.
 - **Apple app (`apps/ios`, iOS only today):** on-device SQLite library; inbox triage; offline
   reader; highlights and notes; review queue; faceted search; tags and collections; backup
-  export and restore (restore is not yet safe against a bad archive); share extension that stages captures for the app to ingest. Not yet: feed
+  export (optionally passphrase-protected), safe restore with a preview and one-step undo, OPML
+  and JSON export; share extension that stages captures for the app to ingest. Not yet: feed
   subscribe/refresh, fetching and extracting saved URLs, importers, sync UI, macOS target, app
   icon. See `docs/release-alpha.md` for the plan.
 - **Sync (built CLI-first, relay transport):** E2EE crypto, wire protocol, conflict policy,

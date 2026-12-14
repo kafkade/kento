@@ -29,6 +29,7 @@ use kento_core::model::{
 use kento_core::rule::{ContentRule, RuleAction};
 use kento_core::status::DocumentStatus;
 
+use crate::backup::BackupError;
 use crate::error::StorageError;
 
 // ======================================================================
@@ -182,6 +183,11 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "web_sync_setup",
         include_str!("../migrations/V16__web_sync_setup.sql"),
     ),
+    (
+        17,
+        "local_library_state",
+        include_str!("../migrations/V17__local_library_state.sql"),
+    ),
 ];
 
 /// Run all pending migrations inside a transaction.
@@ -211,6 +217,18 @@ fn run_migrations(conn: &Connection) -> Result<(), StorageError> {
     }
 
     Ok(())
+}
+
+/// The local-only restore marker of a database file (`local_library_state`,
+/// migration V17, ADR-035). Never synced and never written to backups.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LocalLibraryState {
+    /// The restore that produced this library, if any.
+    pub restore_id: Option<String>,
+    /// In a kept previous copy: the restore that replaced it.
+    pub kept_for_restore: Option<String>,
+    /// In a kept previous copy: when it was replaced (RFC 3339).
+    pub replaced_at: Option<String>,
 }
 
 /// `SQLite` database for kento content storage.
@@ -3320,6 +3338,156 @@ impl Database {
             items.push(row?);
         }
         Ok(items)
+    }
+
+    /// Replace every library table with the contents of the database at
+    /// `source`, in one transaction (ADR-035).
+    ///
+    /// `source` must have this build's schema (a staged restore or a kept
+    /// previous copy opened with [`Self::open`]). Tables in
+    /// [`crate::restore::REPLACED_TABLES`] are emptied and refilled; the
+    /// migration history is left alone. If anything fails, or the process
+    /// is terminated before the commit, the library is unchanged. `stage`
+    /// names the operation (`"replace"` or `"undo"`) for fault injection.
+    ///
+    /// # Errors
+    ///
+    /// [`BackupError::InsufficientSpace`] when the disk is full,
+    /// [`BackupError::Damaged`] when the copied rows break a foreign key, or
+    /// another [`BackupError`] if `SQLite` fails.
+    pub fn replace_from(&self, source: &Path, stage: &str) -> Result<(), BackupError> {
+        use crate::restore::REPLACED_TABLES;
+
+        let source = source
+            .to_str()
+            .ok_or_else(|| BackupError::Io("source path is not valid UTF-8".to_owned()))?;
+        self.conn.execute("ATTACH DATABASE ?1 AS src", [source])?;
+        self.conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+
+        let result = (|| -> Result<(), BackupError> {
+            self.conn.execute_batch("BEGIN IMMEDIATE;")?;
+            let copy = (|| -> Result<(), BackupError> {
+                for table in REPLACED_TABLES {
+                    self.conn
+                        .execute_batch(&format!("DELETE FROM main.{table};"))?;
+                }
+                crate::fault::hit(&format!("{stage}:after-delete"));
+                for table in REPLACED_TABLES {
+                    let sql = if *table == "content_items_fts" {
+                        "INSERT INTO main.content_items_fts \
+                         (rowid, content_item_id, title, author, content_text, tags) \
+                         SELECT rowid, content_item_id, title, author, content_text, tags \
+                         FROM src.content_items_fts"
+                            .to_owned()
+                    } else {
+                        format!("INSERT INTO main.{table} SELECT * FROM src.{table}")
+                    };
+                    self.conn.execute_batch(&sql)?;
+                }
+                let mut check = self.conn.prepare("PRAGMA main.foreign_key_check")?;
+                if check.query([])?.next()?.is_some() {
+                    return Err(BackupError::Damaged(
+                        "restored records break a reference between tables".to_owned(),
+                    ));
+                }
+                Ok(())
+            })();
+            match copy {
+                Ok(()) => {
+                    if let Err(e) = self.conn.execute_batch("COMMIT;") {
+                        let _ = self.conn.execute_batch("ROLLBACK;");
+                        return Err(e.into());
+                    }
+                    Ok(())
+                }
+                Err(e) => {
+                    let _ = self.conn.execute_batch("ROLLBACK;");
+                    Err(e)
+                }
+            }
+        })();
+
+        let _ = self.conn.execute_batch("PRAGMA foreign_keys = ON;");
+        let _ = self.conn.execute_batch("DETACH DATABASE src;");
+        if result.is_ok() {
+            crate::fault::hit(&format!("{stage}:after-commit"));
+        }
+        result
+    }
+
+    /// Write a compact, consistent copy of this database to `dest`
+    /// (`VACUUM INTO`). `dest` must not exist.
+    pub fn vacuum_into(&self, dest: &Path) -> Result<(), BackupError> {
+        let dest = dest
+            .to_str()
+            .ok_or_else(|| BackupError::Io("copy path is not valid UTF-8".to_owned()))?;
+        self.conn.execute("VACUUM INTO ?1", [dest])?;
+        Ok(())
+    }
+
+    /// Remove all sync enrollment and bookkeeping, as for a library that was
+    /// never enrolled (spec D2): sync tables are emptied and the single-row
+    /// state tables reset to their migration defaults.
+    pub fn clear_sync_state(&self) -> Result<(), StorageError> {
+        self.in_transaction(|db| {
+            for table in crate::restore::SYNC_TABLES {
+                db.conn.execute_batch(&format!("DELETE FROM {table};"))?;
+            }
+            db.conn.execute_batch(
+                "DELETE FROM sync_state; INSERT INTO sync_state (id) VALUES (1);
+                 DELETE FROM sync_local_seq; INSERT INTO sync_local_seq (id) VALUES (1);
+                 DELETE FROM web_sync_runtime;
+                 INSERT INTO web_sync_runtime (id, needs_login) VALUES (1, 0);",
+            )?;
+            Ok::<(), StorageError>(())
+        })
+    }
+
+    /// The local-only restore marker of this database file (ADR-035).
+    pub fn local_library_state(&self) -> Result<LocalLibraryState, StorageError> {
+        Ok(self.conn.query_row(
+            "SELECT restore_id, kept_for_restore, replaced_at FROM local_library_state WHERE id = 1",
+            [],
+            |row| {
+                Ok(LocalLibraryState {
+                    restore_id: row.get(0)?,
+                    kept_for_restore: row.get(1)?,
+                    replaced_at: row.get(2)?,
+                })
+            },
+        )?)
+    }
+
+    /// Record which restore produced this library (`None` clears it).
+    pub fn set_restore_id(&self, restore_id: Option<&str>) -> Result<(), StorageError> {
+        self.conn.execute(
+            "UPDATE local_library_state SET restore_id = ?1 WHERE id = 1",
+            params![restore_id],
+        )?;
+        Ok(())
+    }
+
+    /// Mark this database as the previous library kept for `restore_id`,
+    /// replaced at `replaced_at` (RFC 3339).
+    pub fn set_kept_for_restore(
+        &self,
+        restore_id: &str,
+        replaced_at: &str,
+    ) -> Result<(), StorageError> {
+        self.conn.execute(
+            "UPDATE local_library_state SET kept_for_restore = ?1, replaced_at = ?2 WHERE id = 1",
+            params![restore_id, replaced_at],
+        )?;
+        Ok(())
+    }
+
+    /// Clear the kept-copy marker (`kept_for_restore` and `replaced_at`).
+    pub fn clear_kept_for_restore(&self) -> Result<(), StorageError> {
+        self.conn.execute(
+            "UPDATE local_library_state SET kept_for_restore = NULL, replaced_at = NULL WHERE id = 1",
+            [],
+        )?;
+        Ok(())
     }
 
     /// Return the current migration version.
