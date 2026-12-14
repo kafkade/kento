@@ -58,12 +58,29 @@ fn run_child(dir: &Path, scenario: &str, stage: &str) {
         .env("KENTO_FAULT_AT", stage)
         .status()
         .unwrap();
-    // `abort()` ends the child by a signal; a panic would exit with code 101
-    // and a missed stage with 0, so require "no exit code".
+    // A panic exits with code 101 and a missed stage with 0; only an abort at
+    // the stage passes.
     assert!(
-        status.code().is_none(),
+        aborted(status),
         "{scenario}: the child exited with {status} instead of aborting at {stage}"
     );
+}
+
+/// `true` if the child ended through `std::process::abort()`: SIGABRT on Unix,
+/// the fast-fail status `STATUS_STACK_BUFFER_OVERRUN` (0xC0000409) on Windows,
+/// where there are no signals.
+#[cfg(unix)]
+fn aborted(status: std::process::ExitStatus) -> bool {
+    use std::os::unix::process::ExitStatusExt;
+    const SIGABRT: i32 = 6;
+    status.signal() == Some(SIGABRT)
+}
+
+#[cfg(windows)]
+fn aborted(status: std::process::ExitStatus) -> bool {
+    #[allow(clippy::cast_possible_wrap)]
+    const STATUS_STACK_BUFFER_OVERRUN: i32 = 0xC000_0409_u32 as i32;
+    status.code() == Some(STATUS_STACK_BUFFER_OVERRUN)
 }
 
 /// Library A at `dir/kento.db` and a backup of library B at `dir/b.zip`.
