@@ -125,7 +125,8 @@ Collections and tags organize documents. Triage moves documents through
 - **Naming:** the product name is lowercase in prose, UI, and docs.
 - **PR titles:** conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`,
   `chore:`), with a component scope when useful: `feat(ios): add feed refresh`.
-- **Changelog:** add user-facing entries under `## [Unreleased]` in `CHANGELOG.md`.
+- **Changelog:** add user-facing entries under `## [Unreleased]` in `CHANGELOG.md`; see
+  [Specs and releases](#specs-and-releases).
 
 ## Build and test
 
@@ -158,6 +159,10 @@ crates; CI doesn't build the CLI or the dormant server crates. Renaming `CI`, or
 another check, needs a matching github-infra change, or every PR stays blocked. `ios.yml`
 (*Build & test*) runs on Apple-related paths and is not a required check. Workflows in
 `.github/dormant-workflows/` never run. Always flag CI changes that touch merge gates.
+
+Spec Kit paths (`specs/`, `.specify/`, `.claude/`) are documentation-only: they trigger no Rust
+or Apple jobs. Markdown lint covers authored specs in `specs/` but ignores the generated
+`.specify/` and `.claude/` (`.markdownlint-cli2.jsonc`).
 
 ## Git policy
 
@@ -192,6 +197,59 @@ before changing an area:
 
 ADR numbers 032 and 033 are reserved by open issues (#190, #191).
 
+## Spec-Driven Workflow
+
+This repository uses [Spec Kit](https://github.com/github/spec-kit) v1.5.0 with the kafkade
+preset (`presets/kafkade` in `kafkade/agentkit`). `.specify/memory/constitution.md` points back
+to this file; this file stays authoritative. The Claude integration's skills in
+`.claude/skills/` serve both Claude Code and Copilot CLI; `CLAUDE.md` only imports this file.
+
+Choose the lightest layer that is safe:
+
+1. **Release contract:** requirement IDs (`R-xx`, `N-xx`) in `docs/release-alpha.md`. Scope
+   changes need maintainer approval.
+2. **Issue:** the default for one PR-sized change, with scope, requirement IDs, and acceptance
+   criteria.
+3. **Spec Kit feature** in `specs/NNN-short-name/`, created with `/speckit-specify`,
+   `/speckit-plan`, `/speckit-tasks`, and `/speckit-implement`. Required when a change touches
+   persisted data, migrations, or file formats; encryption, keys, backup, recovery, or sync;
+   the UniFFI surface (`kento-uniffi` / `KentoKit`); adds a user journey; spans several PRs; or
+   has open decisions with real trade-offs.
+4. **ADR** in `docs/adr/` for lasting trade-offs found while planning; `Proposed` until the
+   maintainer accepts it.
+
+Run one Spec Kit command per maintainer request, then stop. The maintainer accepts the spec
+before planning and the plan before tasks, and separately authorizes implementation. Record an
+approval in an artifact's Approval table only when the maintainer states it. Optional
+`/speckit-clarify`, `/speckit-analyze`, and `/speckit-checklist` runs do not replace approval.
+
+Spec Kit's Git extension is not installed; do not install it (see [Git policy](#git-policy)).
+Do not edit generated files under `.specify/` or `.claude/skills/` by hand; change the preset
+in agentkit and update it with `specify preset update`. Spec Kit's scripts need a Python with
+PyYAML: if a command reports that PyYAML is required, set `SPECKIT_PYTHON_EXECUTABLE` as the
+preset README describes rather than installing packages into the system Python.
+
+## Specs and releases
+
+A spec is not a release. Specs and issues add user-facing entries under `## [Unreleased]` in
+`CHANGELOG.md` as they merge; tooling and internal changes need none. The maintainer cuts a
+release when a coherent set is ready (a stage in `docs/release-alpha.md`, or a build worth
+installing); the alpha ships only when its "Release is ready when" gate passes. The release
+workflow is dormant (`.github/dormant-workflows/release.yml`). Choose the bump from what
+accumulated:
+
+- Before 1.0: features or incompatible changes bump the minor version; fixes-only releases
+  bump the patch.
+- From 1.0: Semantic Versioning, with incompatible changes as major.
+
+Release notes name the specs they include and call out persisted format changes that older
+builds can't read. Persisted formats keep their own version numbers, independent of the app
+version: the SQLite schema (`crates/kento-storage/migrations/`), the backup archive and its
+encrypted envelope (`crates/kento-storage/src/backup.rs`), the JSON and Markdown export
+`schema_version` ([`docs/export-format.md`](docs/export-format.md)), and the sync wire
+`PROTOCOL_VERSION` (`crates/kento-sync/src/wire.rs`, ADR-022; relay deployment in
+[`docs/sync-server.md`](docs/sync-server.md)).
+
 ## What exists today
 
 The [CHANGELOG](CHANGELOG.md) is the detailed record. In short:
@@ -218,6 +276,8 @@ The [CHANGELOG](CHANGELOG.md) is the detailed record. In short:
 - Product direction: [ADR-034](docs/adr/034-iphone-mac-first-product-direction.md)
 - Long-term vision and history: [`docs/roadmap.md`](docs/roadmap.md)
 - ADR index: [`docs/adr/README.md`](docs/adr/README.md)
+- Spec Kit constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md);
+  features in `specs/`
 - Apple app: [`apps/ios/README.md`](apps/ios/README.md)
 - Brand (mark, app icons, lockups): [`brand/brand-guidelines.md`](brand/brand-guidelines.md).
   SVGs, `brand/preview.html`, and `brand/fonts/` are generated by `brand/build.py`; edit it,
