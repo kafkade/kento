@@ -85,6 +85,15 @@ cargo test --all-features
 
 5. **Open a pull request** against `main`.
 
+### Issues, specs, and ADRs
+
+Most changes need only an issue that cites the requirement IDs in
+[`docs/release-alpha.md`](docs/release-alpha.md). Changes that touch persisted data or
+formats, encryption, backup, recovery, or sync, the UniFFI surface, or a new user journey, or
+that span several PRs, get a [Spec Kit](https://github.com/github/spec-kit) feature in
+`specs/NNN-short-name/` first; lasting trade-offs become an ADR in `docs/adr/`. See
+"Spec-Driven Workflow" in [`AGENTS.md`](AGENTS.md).
+
 ### Commit Messages
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/):
