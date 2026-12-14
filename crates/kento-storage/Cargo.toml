@@ -12,6 +12,12 @@ authors.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Test-only abort points for interruption tests (see `fault::hit`). Aborts only
+# when `KENTO_FAULT_AT` names a stage, so enabling it in `--all-features` builds
+# is harmless.
+fault-injection = []
+
 [dependencies]
 kento-core = { workspace = true }
 kento-crypto = { workspace = true }

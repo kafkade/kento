@@ -50,6 +50,25 @@ final class AppEnvironment: ObservableObject {
     /// share-sheet capture is inert and finalization is a no-op.
     let staging: StagingInbox?
 
+    /// `true` while a backup restore or undo is being checked or applied
+    /// (spec 001, FR-013). Share captures wait in the staging folder meanwhile,
+    /// so none lands in a library that is about to be replaced; they are
+    /// ingested once, into the resulting library, when this turns `false`.
+    @Published var isRestoring = false {
+        didSet {
+            if oldValue, !isRestoring { finalizePendingCaptures() }
+        }
+    }
+
+    /// The capture drain in flight, if any; a restore waits for it so no
+    /// capture is ingested into the library being replaced.
+    private var finalizeTask: Task<Void, Never>?
+
+    /// Waits for an in-flight capture drain to finish.
+    func waitForPendingCaptures() async {
+        await finalizeTask?.value
+    }
+
     init() {
         // 1. Resolve + prepare the on-device storage container (ADR-020). This
         //    creates the App Group directory tree and excludes blobs from
@@ -87,9 +106,9 @@ final class AppEnvironment: ObservableObject {
     /// back on the main actor. Called on launch and on every foreground, so a
     /// page saved from the share sheet appears the next time the app is seen.
     func finalizePendingCaptures() {
-        guard let staging else { return }
+        guard let staging, !isRestoring else { return }
         let library = self.library
-        Task.detached(priority: .utility) {
+        finalizeTask = Task.detached(priority: .utility) {
             let result = StagingFinalizer(library: library, inbox: staging).drain()
             guard result.didChange else { return }
             await MainActor.run {

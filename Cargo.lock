@@ -2359,13 +2359,18 @@ version = "1.0.0"
 dependencies = [
  "kento-core",
  "kento-crypto",
+ "kento-export",
  "kento-extract",
+ "kento-feed",
  "kento-storage",
  "kento-sync",
+ "rusqlite",
+ "serde_json",
  "thiserror 2.0.21",
  "time",
  "uniffi",
  "uuid",
+ "zip",
 ]
 
 [[package]]

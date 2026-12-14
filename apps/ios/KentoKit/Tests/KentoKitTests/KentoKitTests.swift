@@ -431,5 +431,68 @@ final class KentoKitTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Backup, restore, undo (spec 001)
+
+    private func tempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kentokit-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    func testBackupPrepareCommitAndUndoRoundTrip() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let archive = dir.appendingPathComponent("backup.zip")
+        let source = Library()
+        let summary = try source.exportBackup(path: archive.path, passphrase: nil)
+        XCTAssertGreaterThan(summary.total, 0)
+
+        let target = try Library.open(path: dir.appendingPathComponent("kento.db").path)
+        let pending = try target.prepareRestore(path: archive.path, passphrase: nil)
+        XCTAssertEqual(pending.preview().items + pending.preview().highlights, UInt64(summary.contentItems))
+        _ = try pending.commit(keepPrevious: true)
+        XCTAssertNotNil(target.previousLibrary())
+        _ = try target.undoLastRestore()
+        XCTAssertNil(target.previousLibrary())
+    }
+
+    func testProtectedBackupNeedsPassphraseAndRefusalsAreTyped() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let archive = dir.appendingPathComponent("backup.kentobackup")
+        _ = try library.exportBackup(path: archive.path, passphrase: "secret")
+        let target = try Library.open(path: dir.appendingPathComponent("kento.db").path)
+        XCTAssertThrowsError(try target.prepareRestore(path: archive.path, passphrase: nil)) { error in
+            guard case RestoreError.PassphraseRequired = error else {
+                return XCTFail("expected PassphraseRequired, got \(error)")
+            }
+        }
+        XCTAssertThrowsError(try target.prepareRestore(path: archive.path, passphrase: "wrong")) { error in
+            guard case RestoreError.WrongPassphraseOrDamaged = error else {
+                return XCTFail("expected WrongPassphraseOrDamaged, got \(error)")
+            }
+        }
+        let pending = try target.prepareRestore(path: archive.path, passphrase: "secret")
+        XCTAssertTrue(pending.preview().encrypted)
+        pending.cancel()
+        XCTAssertThrowsError(try target.undoLastRestore()) { error in
+            guard case RestoreError.NothingToUndo = error else {
+                return XCTFail("expected NothingToUndo, got \(error)")
+            }
+        }
+    }
+
+    func testOpmlAndJsonExport() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let opml = dir.appendingPathComponent("subs.opml")
+        let json = dir.appendingPathComponent("library.json")
+        _ = try library.exportOpml(path: opml.path)
+        let items = try library.exportJson(path: json.path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: opml.path))
+        XCTAssertGreaterThan(items, 0)
+    }
 }
 

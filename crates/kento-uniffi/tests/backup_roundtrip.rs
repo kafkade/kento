@@ -60,7 +60,7 @@ fn ios_export_restores_through_cli_path() {
     // iOS path: open a seeded on-device library and export a backup.
     let lib = Library::open(path_string(&dir.join("ios.db"))).expect("open ios library");
     let summary = lib
-        .export_backup(path_string(&archive))
+        .export_backup(path_string(&archive), None)
         .expect("export via ffi");
     assert!(summary.total > 0, "seeded library should export records");
 
@@ -96,7 +96,7 @@ fn cli_export_restores_through_ios_ffi() {
     // produced on the CLI" artifact).
     let seed_archive = dir.join("seed.zip");
     reference
-        .export_backup(path_string(&seed_archive))
+        .export_backup(path_string(&seed_archive), None)
         .expect("seed archive");
     let cli_db = Database::open(&dir.join("cli.db")).expect("cli db");
     let seed_file = std::fs::File::open(&seed_archive).expect("open seed archive");
@@ -107,9 +107,12 @@ fn cli_export_restores_through_ios_ffi() {
     kento_storage::backup::export(&cli_db, out).expect("export via cli path");
 
     // iOS path: restore the CLI-produced archive into a fresh library (which
-    // starts seeded; restore_backup resets it first) and assert parity.
+    // starts seeded; the restore replaces it) and assert parity.
     let ios = Library::open(path_string(&dir.join("ios.db"))).expect("ios lib");
-    ios.restore_backup(path_string(&cli_archive))
+    ios.clone()
+        .prepare_restore(path_string(&cli_archive), None)
+        .expect("prepare via ffi")
+        .commit(false)
         .expect("restore via ffi");
 
     assert_eq!(ios.items().len(), expected_items, "documents preserved");

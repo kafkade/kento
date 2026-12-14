@@ -63,7 +63,7 @@ struct InboxView: View {
                 filterMenu
             }
             .sheet(isPresented: $showingSettings) {
-                SettingsView()
+                SettingsView(environment: environment)
             }
         }
         .onAppear(perform: reload)

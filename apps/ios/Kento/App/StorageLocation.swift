@@ -10,7 +10,9 @@ import Foundation
 /// ```text
 /// <AppGroup>/Library/Application Support/kento/
 /// ├── kento.db         # SQLite: metadata, extracted text, FTS5, annotations, cards
-/// └── blobs/           # content-addressed raw assets (excluded from backup)
+/// ├── blobs/           # content-addressed raw assets (excluded from backup)
+/// ├── previous/        # library kept to undo the last restore (excluded, ADR-035)
+/// └── restore-staging/ # a backup being checked before restore (excluded, ADR-035)
 /// ```
 ///
 /// ## Status
@@ -61,6 +63,13 @@ struct StorageLocation {
         create(directory: root, fileManager: fileManager)
         create(directory: blobs, fileManager: fileManager)
         excludeFromBackup(blobs)
+        // The kept previous library and a staged restore are working copies,
+        // not data of record: keep them out of iCloud/device backup (ADR-035).
+        for name in ["previous", "restore-staging"] {
+            let url = root.appendingPathComponent(name, isDirectory: true)
+            create(directory: url, fileManager: fileManager)
+            excludeFromBackup(url)
+        }
 
         return StorageLocation(
             root: root,
@@ -103,8 +112,9 @@ struct StorageLocation {
         }
     }
 
-    /// Excludes the blob cache from iCloud / device backup (ADR-020 §4): it is
-    /// large and reconstructable, so backing it up wastes the user's quota.
+    /// Excludes a directory from iCloud / device backup (ADR-020 §4): the blob
+    /// cache is large and reconstructable, and the restore working copies are
+    /// temporary (ADR-035), so backing them up wastes the user's quota.
     private static func excludeFromBackup(_ url: URL) {
         var url = url
         var values = URLResourceValues()
