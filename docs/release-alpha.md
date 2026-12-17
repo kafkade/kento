@@ -68,7 +68,7 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | R-09 | Review (J7) | Due cards are shown with the source passage; grading follows FSRS-5 in `kento-core`; the due count matches the core for the same database. |
 | R-10 | Search and organize (J8, J9) | Faceted search through a paged query; tags and nested collections can be created, assigned, renamed, and removed from both devices. |
 | R-11 | Import (J10) | Pick a file in the system file picker on iPhone and Mac; preview counts and warnings; commit in one transaction; re-importing the same file creates no duplicates and never overwrites user edits. Sources: OPML, Readwise CSV, Kindle *My Clippings.txt*, Raindrop CSV, Pocket HTML. |
-| R-12 | Backup, export, restore (J11) | Backup to Files (plaintext ZIP, or passphrase-encrypted per OD-2); restore validates the archive before touching the library (today it resets first), and tests show a corrupt, unsupported, or interrupted restore leaves the original library intact; a clean-device restore recovers items, extracted text, highlights, notes, tags, collections, subscriptions, and review state (raw HTML snapshots are refetched, as the backup holds table snapshots only); OPML and JSON export through the share sheet; restore defines what happens to sync enrollment. |
+| R-12 | Backup, export, restore (J11) | Backup to Files (plaintext ZIP, or passphrase-encrypted per OD-2); restore validates the archive before touching the library, and tests show a corrupt, unsupported, or interrupted restore leaves the original library intact; a clean-device restore recovers items, extracted text, highlights, notes, tags, collections, subscriptions, and review state (raw HTML snapshots are refetched, as the backup holds table snapshots only); OPML and JSON export through the share sheet; a restore, or an undo of one, turns sync off, and the reader sets it up again (spec 001 D2). |
 | R-13 | Native Mac app | The same target runs as a native Mac app with a sidebar layout, keyboard shortcuts for triage and reading, and the share extension; no UIKit-only APIs in shared code. |
 | R-14 | Signing and identity | Bundle ID `com.kafkade.kento`, App Group `group.com.kafkade.kento`, iCloud container `iCloud.com.kafkade.kento`; App Store Connect record named "kento" with iOS and macOS platforms; the app's display name is "kento"; share → relaunch verified on a **signed** iPhone and a **signed** Mac, not only the Simulator. If one multiplatform target fails distribution validation, the owner decides how to proceed. |
 | R-15 | CloudKit transport spike (gates M2) | Two devices: durable outbox/inbox with checkpoints; retry and dedupe; first-device bootstrap and a fresh second device; resumable interrupted pulls; reinstall does not create a second library; the ADR-030 signer/roster guarantees are kept or their replacement is written down; decides whether article bodies and blobs sync or are refetched. Findings recorded in an ADR before R-16 starts. |
@@ -148,10 +148,11 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
 
 - **OD-1 (2026-12-06): platform floor is iOS 26 / macOS 26**, matching toku and the owner's
   devices. Applied to XcodeGen, SwiftPM, `scripts/build-ios.sh`, and CI in #246.
+- **OD-2 (2026-12-14): backups can be passphrase-protected**, using the existing encrypted
+  backup format as an option; plaintext stays the default (spec 001 D1). Shipped in #275.
 
 ## Open decisions
 
 | ID | Question | Proposal |
 | --- | --- | --- |
-| OD-2 | Backup encryption in the app | Offer the existing passphrase-encrypted backup format as an option; plaintext stays the default. |
 | OD-3 | Do article bodies and blobs sync? | Decided by the R-15 spike: sync extracted text and highlights; refetch raw HTML per device unless the spike shows it is cheap. |
