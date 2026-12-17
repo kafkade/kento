@@ -9,7 +9,8 @@ description: >
 
 # Markdown Lint
 
-Lint markdown files after every create or edit using markdownlint rules, respecting the project's `.github/.markdownlint.json` configuration.
+Lint markdown files after every create or edit, using the project's
+`.markdownlint-cli2.jsonc` (the same file CI's *Markdown lint* job uses).
 
 ## When to Run
 
@@ -21,26 +22,22 @@ Run this skill automatically:
 
 ## Steps
 
-### 1. Read the project configuration
+### 1. Run the linter
 
-Read `.github/.markdownlint.json` to know which rules are disabled for this project. Current config:
+Run the version CI's action bundles, from the repository root:
 
-```json
-{
-  "default": true,
-  "MD013": false,
-  "MD033": false,
-  "MD041": false
-}
+```sh
+npx markdownlint-cli2@0.24.2 "**/*.md"
 ```
 
-This means:
+`.markdownlint-cli2.jsonc` is the only source of truth for enabled rules and
+ignored paths; read it rather than relying on a copy here. Today it enables
+every rule except MD013 (line length), MD036 (emphasis as heading), MD041
+(first-line heading) and MD060 (table column style), and allows only `a`,
+`img`, `p`, `picture` and `source` as inline HTML (MD033). It skips
+git-ignored files and the generated `.specify/` and `.claude/`.
 
-- **MD013 disabled** — No line length limit enforced
-- **MD033 disabled** — Inline HTML is allowed (tables, GitHub alerts, etc.)
-- **MD041 disabled** — First line does not need to be a top-level heading
-
-All other rules are **enabled by default**.
+If `npx` isn't available, check the document by hand against the rules below.
 
 ### 2. Check the document against enabled rules
 
@@ -54,7 +51,7 @@ For every markdown file you just created or edited, verify compliance with these
 - **MD019** — Single space after `#` (not `#  Heading`)
 - **MD022** — Blank line before and after headings
 - **MD024** — No duplicate heading text within the same nesting level
-- **MD025** — Single top-level heading (`# Title`) per document (when MD041 is enabled — currently disabled)
+- **MD025** — Single top-level heading (`# Title`) per document
 
 #### Lists
 
@@ -92,7 +89,7 @@ For every markdown file you just created or edited, verify compliance with these
 #### Structure
 
 - **MD028** — No blank line inside a blockquote (looks like separate blockquotes)
-- **MD036** — Don't use emphasis instead of a heading (`**Not a heading**` on its own line)
+- **MD033** — Inline HTML only from the allowed list above
 
 #### Tables
 
@@ -115,6 +112,9 @@ When you find violations:
 
 ### 4. Do NOT flag these (disabled rules)
 
-- Long lines (MD013 is off) — do not wrap or warn about long lines
-- Inline HTML (MD033 is off) — `<details>`, `<summary>`, GitHub `> [!NOTE]` alerts are all fine
-- First line not being a heading (MD041 is off) — files can start with anything
+- Long lines (MD013 is off): do not wrap or warn about long lines
+- Bold or italic lines used as labels (MD036 is off)
+- First line not being a heading (MD041 is off)
+- Unaligned table pipes (MD060 is off)
+
+GitHub alerts (`> [!NOTE]`) are Markdown, not HTML, and are always fine.

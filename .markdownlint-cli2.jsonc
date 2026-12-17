@@ -1,12 +1,22 @@
 {
+  // Keep the schema version in step with the markdownlint-cli2 bundled by the CI action.
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/schema/markdownlint-cli2-config-schema.json",
   "config": {
     "default": true,
+    // Prose isn't hard-wrapped consistently; line length is left to review.
     "MD013": false,
-    "MD033": false,
+    // README's centred logo (<p>, <picture>) and named anchors (<a id>).
+    "MD033": { "allowed_elements": ["a", "img", "p", "picture", "source"] },
+    // docs/roadmap.md uses bold lines as labels.
     "MD036": false,
+    // README opens with the logo; the PR template opens at ## because it is a PR body.
     "MD041": false,
+    // Table pipe alignment (new in markdownlint 0.39) isn't kept by hand.
     "MD060": false
   },
+  // Skip whatever git ignores (.build/, .pr-ready/, node_modules/, ...) so local runs
+  // lint the same files as CI's fresh checkout.
+  "gitignore": true,
   // Spec Kit output is generated (specify init / preset update); authored specs/ stay linted.
   "ignores": ["target/", ".specify/", ".claude/"]
 }

@@ -90,7 +90,7 @@ impl BackoffPolicy {
         let rand01 = rand01.clamp(0.0, 1.0);
         let ceiling = self.ceiling(retry).as_secs_f64();
         let half = ceiling / 2.0;
-        Duration::from_secs_f64(half + half * rand01)
+        Duration::from_secs_f64(half * (1.0 + rand01))
     }
 }
 
