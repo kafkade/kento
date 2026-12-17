@@ -10,7 +10,7 @@
 # Builder stage: compile the sync server binary in release mode. The Rust
 # version matches the pin used by the web image (Dockerfile).
 # ----------------------------------------------------------------------
-FROM rust:1.96-bookworm AS builder
+FROM rust:1.100-bookworm AS builder
 
 WORKDIR /build
 

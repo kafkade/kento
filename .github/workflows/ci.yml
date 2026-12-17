@@ -25,6 +25,7 @@ jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -59,6 +60,8 @@ jobs:
             docs:
               - '**/*.md'
               - '.markdownlint-cli2.jsonc'
+              # Action bumps can bring new markdownlint rules; lint them on the PR.
+              - '.github/workflows/ci.yml'
 
   # ── Documentation ─────────────────────────────────────────────────────────────
 
@@ -67,10 +70,14 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # v25.1.0 bundles markdownlint-cli2 0.24.2. When it changes, update the
+      # `npx markdownlint-cli2@…` pin in AGENTS.md and .github/skills/md-lint, and
+      # the `$schema` version in .markdownlint-cli2.jsonc.
       - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: "**/*.md"
@@ -79,20 +86,20 @@ jobs:
   # The gating jobs build the workspace's `default-members` (Cargo.toml): the
   # crates the iPhone + Mac alpha ships (ADR-034). The developer CLI and the
   # dormant server crates are not built in CI. fmt and the lockfile audit stay
-  # workspace-wide.
+  # workspace-wide. `rustup toolchain install` with no argument installs the
+  # toolchain and components pinned in rust-toolchain.toml, the one place to bump.
 
   check:
     name: Check
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
-        with:
-          toolchain: stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
       - run: cargo check --all-features
 
@@ -101,6 +108,7 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -109,9 +117,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
-        with:
-          toolchain: stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
       - run: cargo test --all-features
 
@@ -120,14 +126,12 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
-        with:
-          toolchain: stable
-          components: clippy
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
       - run: cargo clippy --all-features --all-targets -- -D warnings
 
@@ -136,14 +140,12 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
-        with:
-          toolchain: stable
-          components: rustfmt
+      - run: rustup toolchain install
       - run: cargo fmt --all -- --check
 
   msrv:
@@ -151,6 +153,11 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # rust-toolchain.toml pins a newer toolchain and beats `rustup default`;
+      # RUSTUP_TOOLCHAIN beats the file, so cargo really runs on the MSRV.
+      RUSTUP_TOOLCHAIN: "1.95"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -168,6 +175,7 @@ jobs:
     needs: changes
     if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       # rustsec/audit-check publishes a check run and opens advisory issues.
@@ -189,6 +197,7 @@ jobs:
     if: always()
     needs: [changes, markdown, check, test, clippy, fmt, msrv, audit]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Fail if any dependency failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

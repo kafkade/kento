@@ -4,7 +4,7 @@
 # Builder stage: compile the web server and CLI binaries in release mode.
 # The Rust version matches the workspace pin in rust-toolchain.toml.
 # ----------------------------------------------------------------------
-FROM rust:1.96-bookworm AS builder
+FROM rust:1.100-bookworm AS builder
 
 WORKDIR /build
 

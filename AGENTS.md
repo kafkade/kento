@@ -141,7 +141,7 @@ cargo fmt --all --check
 
 # Developer CLI and dormant server crates (not built in CI; run before reviving)
 cargo test -p kento-cli -p kento-server -p kento-sync-server --all-features
-npx markdownlint-cli2 "**/*.md"           # docs
+npx markdownlint-cli2@0.24.2 "**/*.md"    # docs (version bundled by CI's action)
 
 # Apple app
 ./scripts/build-ios.sh                    # XCFramework + Swift bindings

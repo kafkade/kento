@@ -134,6 +134,9 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 todo = "deny"
+# New in Rust 1.100. Its fix, `assert_eq!(v, [] as [T; 0])`, reads worse than
+# `assert!(v.is_empty())`.
+assert_is_empty = "allow"
 
 [profile.release]
 lto = "thin"

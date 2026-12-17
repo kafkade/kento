@@ -32,6 +32,8 @@ missing_docs = "warn"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+# Mirrors the workspace allow (see the root Cargo.toml).
+assert_is_empty = "allow"
 
 [features]
 # Test-only abort points for the restore interruption tests (tests/restore_faults.rs).

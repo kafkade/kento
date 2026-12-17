@@ -152,7 +152,10 @@ fn extract_news_article() {
     );
     assert!(article.title.is_some());
     assert!(article.metadata.og_image.is_some());
-    assert!(article.metadata.site_name.as_deref() == Some("World Tech News"));
+    assert_eq!(
+        article.metadata.site_name.as_deref(),
+        Some("World Tech News")
+    );
     // Should extract the article body, not nav/footer.
     assert!(article.content_text.contains("semiconductor"));
 }

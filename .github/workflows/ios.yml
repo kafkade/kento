@@ -51,18 +51,18 @@ jobs:
     # Pinned (not macos-latest) so the image always ships an Xcode with the
     # iOS 26 / macOS 26 SDKs the deployment targets need.
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The active toolchain is pinned by rust-toolchain.toml (1.96.0); install it
-      # explicitly with the Apple targets the XCFramework needs (device +
-      # simulator + macOS host) so the build never has to add them on the fly.
-      - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
-        with:
-          toolchain: "1.96.0"
-          targets: aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-apple-darwin
+      # Install the toolchain pinned by rust-toolchain.toml, plus the Apple targets
+      # the XCFramework needs (device + simulator + macOS host) so the build never
+      # has to add them on the fly.
+      - run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
 
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
