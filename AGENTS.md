@@ -160,6 +160,10 @@ another check, needs a matching github-infra change, or every PR stays blocked. 
 (*Build & test*) runs on Apple-related paths and is not a required check. Workflows in
 `.github/dormant-workflows/` never run. Always flag CI changes that touch merge gates.
 
+When hosted macOS runners are short of capacity, the macOS jobs can run on the maintainer's Mac
+(repository variable `MACOS_RUNNER`; never for forks): see
+[`docs/ci-self-hosted-mac.md`](docs/ci-self-hosted-mac.md).
+
 Spec Kit paths (`specs/`, `.specify/`, `.claude/`) are documentation-only: they trigger no Rust
 or Apple jobs. Markdown lint covers authored specs in `specs/` but ignores the generated
 `.specify/` and `.claude/` (`.markdownlint-cli2.jsonc`).
