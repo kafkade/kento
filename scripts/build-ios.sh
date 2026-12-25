@@ -33,7 +33,7 @@ GEN_DIR="$PKG_DIR/Sources/KentoBindings"
 XCF="$PKG_DIR/Frameworks/KentoFFI.xcframework"
 
 # Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
-# apps/ios/project.yml, apps/ios/KentoKit/Package.swift, and .github/workflows/ios.yml.
+# apps/ios/project.yml, apps/ios/KentoKit/Package.swift, and .github/workflows/ci.yml.
 export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-26.0}"
 # MACOSX_DEPLOYMENT_TARGET is deliberately not exported: it also applies to host
 # proc-macros, which the pinned toolchain then cannot load on newer macOS hosts.

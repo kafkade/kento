@@ -156,8 +156,14 @@ Branch protection is managed in Terraform in `kafkade/github-infra` (`repos/kent
 The only required check is the aggregate **`CI`** job in `.github/workflows/ci.yml`; its child
 jobs can change freely as long as they stay in its `needs`. The Rust jobs cover only the alpha
 crates; CI doesn't build the CLI or the dormant server crates. Renaming `CI`, or requiring
-another check, needs a matching github-infra change, or every PR stays blocked. `ios.yml`
-(*Build & test*) runs on Apple-related paths and is not a required check. Workflows in
+another check, needs a matching github-infra change, or every PR stays blocked. *Build & test*
+(the Apple app) is in the same workflow but not in `CI`'s `needs`, so it doesn't block. `CI` fails
+closed: a job may be skipped only when its own output of `changes` is `false`.
+
+The jobs that need a Mac run on pull requests, nightly, and by hand, not on pushes to `main`: the
+branch rules require pull requests to be up to date, so a merge has been tested already. A full run
+must have passed on a release commit: see [`docs/ci-jobs.md`](docs/ci-jobs.md). `ci-retry.yml` (not a
+required check) reruns jobs that never got a Mac. Workflows in
 `.github/dormant-workflows/` never run. Always flag CI changes that touch merge gates.
 
 When hosted macOS runners are short of capacity, the macOS jobs can run on the maintainer's Mac
