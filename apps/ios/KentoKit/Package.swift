@@ -13,7 +13,7 @@ import PackageDescription
 let package = Package(
     name: "KentoKit",
     // Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
-    // apps/ios/project.yml, scripts/build-ios.sh, and .github/workflows/ios.yml.
+    // apps/ios/project.yml, scripts/build-ios.sh, and .github/workflows/ci.yml.
     platforms: [
         .iOS("26.0"),
         // macOS is supported so `swift test` runs natively on the host (a fast

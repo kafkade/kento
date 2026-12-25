@@ -5,10 +5,18 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Everything, at night (10:37 UTC) when main changed. Failures open an issue ("Nightly report"
+  # below). By hand, for a branch or a release commit: `gh workflow run ci.yml --ref <branch>`.
+  # See docs/ci-jobs.md.
+  schedule:
+    - cron: "37 10 * * *"
+  workflow_dispatch:
 
+# A newer push to a pull request supersedes its running checks. Other runs get their own group
+# (event and commit), so none is cancelled or replaced while pending.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege by default: individual jobs opt into more where needed.
 permissions:
@@ -19,34 +27,43 @@ env:
   RUSTFLAGS: -Dwarnings
 
 jobs:
+  # Only runs on main save the Rust caches (`save-if`), and every pull request reads them: the
+  # copies each one saved filled GitHub's 10 GB per repository and pushed main's out.
+
   # ── Change detection ──────────────────────────────────────────────────────────
-  # Determines which component groups were modified so downstream jobs can skip
-  # irrelevant work on PRs. Push-to-main always runs everything.
+  # Decides which jobs run (docs/ci-jobs.md). On PRs, from what changed. A push to main runs
+  # everything except the jobs that need a Mac, which its PR already ran on the same files.
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
-      rust: ${{ steps.filter.outputs.rust }}
-      docs: ${{ steps.filter.outputs.docs }}
+      # Each is exactly "true" or "false"; anything else fails `CI`.
+      rust: ${{ steps.plan.outputs.rust }}
+      docs: ${{ steps.plan.outputs.docs }}
+      ios: ${{ steps.plan.outputs.ios }}
+      # The systems the Rust tests run on, as a JSON list.
+      test-os: ${{ steps.plan.outputs.test-os }}
       # Labels of the self-hosted Mac for this run, or empty for GitHub's macOS images.
       local-mac: ${{ steps.runner.outputs.labels }}
     steps:
       # Temporary fallback when GitHub's macOS runners are short of capacity (see
       # docs/ci-self-hosted-mac.md): with the repository variable MACOS_RUNNER set to a JSON
-      # list of runner labels, the macOS jobs run there instead. Only pushes to main and pull
+      # list of runner labels, the macOS jobs run there instead. Only manual runs and pull
       # requests from this repository's own branches go to it; a fork's pull request runs
-      # its code on GitHub's machines, never on the maintainer's Mac.
+      # its code on GitHub's machines, never on the maintainer's Mac. So does the nightly run.
       - name: Choose the macOS runner
         id: runner
         env:
           MACOS_RUNNER: ${{ vars.MACOS_RUNNER }}
-          TRUSTED: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+          EVENT: ${{ github.event_name }}
+          TRUSTED: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          if [ -z "$MACOS_RUNNER" ]; then
+          if [ -z "$MACOS_RUNNER" ] || [ "$EVENT" = push ] || [ "$EVENT" = schedule ]; then
             exit 0
           fi
           if ! labels=$(jq -ce 'select(type == "array" and length > 0 and all(.[]; type == "string"))' <<<"$MACOS_RUNNER"); then
@@ -64,6 +81,8 @@ jobs:
           persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        # Other events don't look at what changed.
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             # Alpha crates only (Cargo.toml `default-members`): changes confined to
@@ -88,13 +107,76 @@ jobs:
               - '.markdownlint-cli2.jsonc'
               # Action bumps can bring new markdownlint rules; lint them on the PR.
               - '.github/workflows/ci.yml'
+            # The app, and every crate that kento-uniffi links into it
+            # (`cargo tree -p kento-uniffi`).
+            ios:
+              - 'apps/ios/**'
+              - 'crates/kento-core/**'
+              - 'crates/kento-crypto/**'
+              - 'crates/kento-export/**'
+              - 'crates/kento-extract/**'
+              - 'crates/kento-feed/**'
+              - 'crates/kento-storage/**'
+              - 'crates/kento-sync/**'
+              - 'crates/kento-uniffi/**'
+              - 'Cargo.*'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - 'scripts/build-ios.sh'
+              - '.github/workflows/ci.yml'
+      # A nightly run of a commit that a nightly or manual run already passed has nothing new
+      # to test. (A push run doesn't count: it leaves out the jobs that need a Mac.)
+      - name: Look for an earlier full run of this commit
+        id: earlier
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          passed=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f status=success -f per_page=100 \
+            --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].html_url // ""')
+          if [ -n "$passed" ]; then
+            echo "::notice::main hasn't changed since the full run $passed; nothing to test."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Decide which jobs run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PASSED: ${{ steps.earlier.outputs.passed }}
+          RUST: ${{ steps.filter.outputs.rust }}
+          DOCS: ${{ steps.filter.outputs.docs }}
+          IOS: ${{ steps.filter.outputs.ios }}
+        run: |
+          flag() {
+            if [ "$EVENT" != pull_request ]; then
+              if [ "$PASSED" = true ]; then echo false; else echo true; fi
+            elif [ "$1" = true ] || [ "$1" = false ]; then echo "$1"
+            else echo invalid
+            fi
+          }
+          # A merge leaves main with exactly the files its pull request tested: the branch rules
+          # require it to be up to date.
+          on_a_mac() { if [ "$EVENT" = push ]; then echo false; else flag "$1"; fi; }
+          if [ "$(on_a_mac "$RUST")" = true ]; then
+            test_os='["ubuntu-latest","macos-latest","windows-latest"]'
+          else
+            test_os='["ubuntu-latest","windows-latest"]'
+          fi
+          {
+            echo "rust=$(flag "$RUST")"
+            echo "docs=$(flag "$DOCS")"
+            echo "ios=$(on_a_mac "$IOS")"
+            echo "test-os=$test_os"
+          } | tee -a "$GITHUB_OUTPUT"
 
   # ── Documentation ─────────────────────────────────────────────────────────────
 
   markdown:
     name: Markdown lint
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.docs == 'true'
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -118,7 +200,7 @@ jobs:
   check:
     name: Check
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -127,19 +209,21 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --all-features
 
   test:
     name: Test
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     # The macOS leg runs on the self-hosted Mac when `changes` chose it; its name stays.
     runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.local-mac && fromJSON(needs.changes.outputs.local-mac) || matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.changes.outputs.test-os) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,12 +233,14 @@ jobs:
       # upload its builds for GitHub's runners to restore (docs/ci-self-hosted-mac.md).
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         if: runner.environment != 'self-hosted'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --all-features
 
   clippy:
     name: Clippy
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -163,12 +249,14 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --all-features --all-targets -- -D warnings
 
   fmt:
     name: Formatting
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -181,7 +269,7 @@ jobs:
   msrv:
     name: MSRV (1.95)
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -198,12 +286,13 @@ jobs:
       - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           key: msrv
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --all-features
 
   audit:
     name: Security audit
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -219,9 +308,131 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  # ── Apple app (non-gating) ────────────────────────────────────────────────────
+  # Builds the Rust core as an XCFramework (iOS device + simulator + macOS host),
+  # runs the KentoKit Swift unit tests natively on the macOS host slice, and
+  # compiles the SwiftUI app for the iOS Simulator. Deliberately not in `ci.needs`,
+  # so a failure shows on the PR but doesn't block it. To make it a merge gate, add
+  # it to `ci.needs` and to the map in that job; `CI` stays the only required check.
+
+  ios:
+    name: Build & test
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    # Pinned (not macos-latest) so the image always ships an Xcode with the
+    # iOS 26 / macOS 26 SDKs the deployment targets need.
+    runs-on: ${{ fromJSON(needs.changes.outputs.local-mac || '"macos-26"') }}
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: ""
+      # Platform floor: iOS 26 / macOS 26 (ADR-034 D-14). Keep in sync with
+      # apps/ios/project.yml, apps/ios/KentoKit/Package.swift, and scripts/build-ios.sh.
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+      # MACOSX_DEPLOYMENT_TARGET is deliberately unset; see scripts/build-ios.sh.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode version
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | awk 'END {print $NF}')" >> "$GITHUB_OUTPUT"
+
+      # Building the framework takes most of this job. The same sources and compilers give the
+      # same one, so a change to the app alone reuses it, and needs no Rust at all.
+      - name: Reuse KentoFFI.xcframework if its sources haven't changed
+        id: framework
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/ios/KentoKit/Frameworks/KentoFFI.xcframework
+            apps/ios/KentoKit/Sources/KentoBindings/kento_uniffi.swift
+          key: >-
+            kento-xcframework-xcode${{ steps.xcode.outputs.build }}-${{
+            hashFiles('crates/kento-core/**', 'crates/kento-crypto/**', 'crates/kento-export/**',
+            'crates/kento-extract/**', 'crates/kento-feed/**', 'crates/kento-storage/**',
+            'crates/kento-sync/**', 'crates/kento-uniffi/**', 'Cargo.toml', 'Cargo.lock',
+            '.cargo/**', 'rust-toolchain.toml', 'scripts/build-ios.sh') }}
+
+      # Install the toolchain pinned by rust-toolchain.toml, plus the Apple targets
+      # the XCFramework needs (device + simulator + macOS host) so the build never
+      # has to add them on the fly.
+      - name: Install Rust with the Apple targets
+        if: steps.framework.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
+
+      # Not on the self-hosted Mac: the cache would prune that machine's cargo registry and
+      # upload its builds for GitHub's runners to restore (docs/ci-self-hosted-mac.md).
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+        if: runner.environment != 'self-hosted' && steps.framework.outputs.cache-hit != 'true'
+        with:
+          # Distinct cache: this job builds three Apple targets in release, unlike
+          # the debug builds of the Rust jobs above.
+          key: ios-xcframework
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Cache Swift build artifacts (SwiftPM resolution + Xcode DerivedData) to
+      # speed up `swift test` and the app build across runs. Never on the self-hosted Mac: its
+      # DerivedData holds every project the maintainer builds, and this repository is public.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.environment != 'self-hosted'
+        with:
+          path: |
+            apps/ios/KentoKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData
+          key: ${{ runner.os }}-swift-${{ hashFiles('apps/ios/KentoKit/Package.swift', 'apps/ios/project.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-swift-
+
+      - name: Build XCFramework + Swift bindings
+        if: steps.framework.outputs.cache-hit != 'true'
+        run: ./scripts/build-ios.sh
+
+      # Runs natively on the macOS host slice of the XCFramework — fast, no
+      # Simulator required.
+      - name: Swift unit tests (KentoKit)
+        run: swift test --package-path apps/ios/KentoKit
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      # Build the SwiftUI app (and the embedded share extension) for the iOS
+      # Simulator. Notes:
+      #   - Code signing is disabled: simulator builds don't need a team, and the
+      #     App Group entitlement is applied ad-hoc by the toolchain.
+      #   - ARCHS=arm64: the XCFramework ships only an arm64 iOS-simulator slice
+      #     (scripts/build-ios.sh builds aarch64-apple-ios-sim). A generic
+      #     simulator destination would otherwise also build x86_64 and fail to
+      #     link. macos-latest runners are Apple Silicon, so arm64 is the right
+      #     (and only needed) simulator architecture.
+      - name: Build app (iOS Simulator)
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Kento.xcodeproj \
+            -scheme Kento \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
   # ── Summary gate ──────────────────────────────────────────────────────────────
   # Single required status check for branch protection. Downstream jobs may be
-  # skipped (path filters) — that is OK; only failures or cancellations block.
+  # skipped when `changes` decided so; failures and cancellations block. `ios` is
+  # deliberately not in `needs`.
   ci:
     name: CI
     if: always()
@@ -229,8 +440,63 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if any dependency failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-      - name: All checks passed
-        run: echo "All CI checks passed"
+      # Fails closed. `changes` must succeed, and a job may be skipped only when its own output
+      # of `changes` is "false": a failed, cancelled, or missing result, or a renamed output,
+      # fails the gate.
+      - name: Check every needed job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '
+            . as $needs
+            # The output of `changes` that decides whether each job runs.
+            | {
+                "markdown": "docs", "check": "rust", "test": "rust", "clippy": "rust",
+                "fmt": "rust", "msrv": "rust", "audit": "rust"
+              } as $decides
+            | ($needs.changes.result == "success")
+              and ([$needs | keys[] | select(. != "changes")] == ($decides | keys))
+              and ($decides | to_entries | all(
+                  $needs[.key].result == "success"
+                  or ($needs[.key].result == "skipped" and $needs.changes.outputs[.value] == "false")))
+          ' <<<"$NEEDS" > /dev/null
+
+  # Nobody watches the nightly run: a failure opens an issue (or adds to the open one), and
+  # the next night that passes closes it. Not a gate.
+  nightly-report:
+    name: Nightly report
+    if: always() && github.event_name == 'schedule'
+    needs: [ci, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # The app isn't a merge gate, but nobody would see it fail at night.
+          RESULT: ${{ needs.ci.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.ios.result) && 'success' || 'failure' }}
+          JOBS: "CI: ${{ needs.ci.result }}, Apple app: ${{ needs.ios.result }}"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          TITLE: "Nightly CI failed on main"
+        run: |
+          set -euo pipefail
+          issue=$(gh issue list --state open --label ci --limit 100 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // \"\"")
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Passed on \`${GITHUB_SHA:0:7}\`: $RUN"
+            fi
+            exit 0
+          fi
+          body="The full run failed on \`${GITHUB_SHA:0:7}\` ($JOBS): $RUN
+
+          Pull requests run only the jobs their changes can affect, and the Apple app doesn't block them, so the cause can be any change merged since the last nightly run that passed, or a new Xcode version. \"cancelled\" usually means that no Mac was free; those jobs are retried up to twice, and this issue closes by itself when a run passes. See docs/ci-jobs.md."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$TITLE" --label ci --body "$body"
+          fi

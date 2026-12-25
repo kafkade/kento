@@ -8,19 +8,22 @@ change.
 | Workflow | Job | Hosted runner |
 | --- | --- | --- |
 | `ci.yml` | Test (macos-latest) | `macos-latest` |
-| `ios.yml` | Build & test (not a required check) | `macos-26` |
+| `ci.yml` | Build & test (not a required check) | `macos-26` |
 
 ## How the switch works
 
 - The repository variable `MACOS_RUNNER` holds the runner's labels as a JSON list. When it's
-  unset, the macOS jobs run on GitHub's images. The choice is made once per run (*Detect changes* in `ci.yml`, *Choose the macOS runner* in `ios.yml`)
+  unset, the macOS jobs run on GitHub's images. The choice is made once per run (*Detect changes*)
   and logged as a notice.
 - **A fork's pull request always runs on GitHub's runners.** The repository is public, and a
-  self-hosted runner runs a pull request's code as the maintainer's user. Only pushes to `main`
-  and pull requests from this repository's own branches go to the Mac.
+  self-hosted runner runs a pull request's code as the maintainer's user. Only pull requests
+  from this repository's own branches and runs started by hand go to the Mac.
+- **The nightly run always uses GitHub's runners**, and a merge to `main` runs no macOS job
+  ([which jobs run when](ci-jobs.md)).
 - The Rust build cache is skipped on the Mac: it would prune the runner's cargo registry and
-  upload its builds for GitHub's runners to restore.
-- The Swift cache in `ios.yml` is skipped too. It saves all of
+  upload its builds for GitHub's runners to restore. `KentoFFI.xcframework` is still reused when
+  nothing in it changed; its cache is kept apart by Xcode version.
+- The Swift cache is skipped too. It saves all of
   `~/Library/Developer/Xcode/DerivedData`, which on the Mac holds every project built there, to
   a public repository's cache.
 
