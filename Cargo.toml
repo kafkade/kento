@@ -44,7 +44,7 @@ authors = ["The kento authors"]
 # Shared dependency versions. Members opt in via `dep = { workspace = true }`.
 [workspace.dependencies]
 # Rehearsal only: this branch is never merged.
-kafkade-rehearsal = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.0.1", version = "0.0.1" }
+kafkade-rehearsal = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.0.2", version = "0.0.2" }
 kento-core = { path = "crates/kento-core", version = "1.0.0" }
 kento-storage = { path = "crates/kento-storage", version = "1.0.0" }
 kento-feed = { path = "crates/kento-feed", version = "1.0.0" }
