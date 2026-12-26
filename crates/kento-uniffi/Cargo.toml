@@ -40,6 +40,8 @@ assert_is_empty = "allow"
 fault-injection = ["kento-storage/fault-injection"]
 
 [dependencies]
+# Rehearsal only: this branch is never merged.
+kafkade-rehearsal = { workspace = true }
 kento-core = { workspace = true }
 kento-storage = { workspace = true }
 kento-extract = { workspace = true }

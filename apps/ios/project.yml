@@ -24,6 +24,10 @@ settings:
 # package (which vendors the generated bindings + KentoFFI.xcframework built
 # by scripts/build-ios.sh). There is no hand-written FFI glue in the app.
 packages:
+  # Rehearsal only: this branch is never merged.
+  KafkadeKit:
+    url: https://github.com/kafkade/kafkade-core
+    exactVersion: 0.0.1
   KentoKit:
     path: KentoKit
 
@@ -38,6 +42,8 @@ targets:
       # the share extension so both speak one on-disk contract (ADR-021).
       - path: Shared
     dependencies:
+      - package: KafkadeKit
+        product: KafkadeRehearsal
       - package: KentoKit
         product: KentoKit
       # Embeds the share extension into the app bundle (adds the "Embed App
