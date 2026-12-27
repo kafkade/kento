@@ -18,7 +18,7 @@ it, `AGENTS.md` wins; note the conflict in the artifact.
 
 `PRODUCT.md` describes product truth: who kento is for, its purpose,
 positioning, and product principles. `docs/release-alpha.md` is the scope
-source of truth for the iPhone + Mac alpha: journeys, requirements R-01…R-18
+source of truth for the iPhone + Mac alpha: journeys, requirements R-01…R-19
 (functional) and N-01…N-10 (non-functional), stages, open decisions, and the
 release gate. Every spec cites the requirement IDs it serves, or states why
 none apply (for example a security fix in dormant code). Where `PRODUCT.md`,
@@ -72,4 +72,4 @@ Change this file only when the list of principle sections or the product
 truth documents change, and bump its version: MINOR when a section is added
 or removed, PATCH for wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 1.0.1 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-26

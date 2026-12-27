@@ -1,6 +1,7 @@
 # ADR-034: iPhone + Mac First Product Direction, and the Rename to kento
 
-**Status**: Accepted
+**Status**: Accepted (D-08 and D-10 amended 2026-12-26 by
+[ADR-036](036-adopt-shared-kafkade-vault-format.md))
 **Date**: 2026-12-06
 **Deciders**: kafkade
 **Amends**: ADR-007 (platform boundaries: who performs HTTP), ADR-009 (the CLI is no longer the
@@ -69,6 +70,17 @@ word's meaning and length.
 | D-12 | **Storage fallback and restore safety (amends ADR-020).** The app never drains or acknowledges share captures without a durable library, surfaces a failed open to the user, and never seeds demo content into a real library. Restore validates the archive before replacing the library, and a failed or interrupted restore leaves the original intact. |
 | D-13 | **The alpha ships in two measurable stages**: **M1 local dogfood** (one device at a time, offline, everything except sync, including backup and restore) and **M2 sync** (after the D-09 spike: seed, then bidirectional encrypted sync between the owner's iPhone and Mac), followed by a 14-day daily-use gate on the TestFlight build. Personal distribution only (development and TestFlight internal builds). |
 | D-14 | **Platform floor is iOS 26 / macOS 26**, matching the sibling apps and the owner's devices (confirmed 2026-12-06, release-alpha OD-1). Applied consistently to XcodeGen, SwiftPM, `scripts/build-ios.sh`, and CI (#246). |
+
+> **Amended by [ADR-036](036-adopt-shared-kafkade-vault-format.md) (2026-12-26).** kento adopts
+> the shared [kafkade vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md).
+> **D-10:** encryption at rest is always on, with no off switch and no unencrypted fallback,
+> once kento adopts the shared store; until then, use only data you can afford to lose. The sync key stays out of
+> iCloud Keychain by default: a second device uses the shared recovery code or a QR code from a
+> device already set up, and iCloud Keychain is the reader's choice. The shared code replaces
+> the recovery kit. "A missing Keychain item never means new library" is kept. **D-08:** what
+> the app syncs is the shared sealed record, not kento's envelope; the conflict model (ADR-023)
+> and CloudKit as the transport are kept. ADR-030's signed device list goes for the app
+> (ADR-036 D-06).
 
 ## Consequences
 

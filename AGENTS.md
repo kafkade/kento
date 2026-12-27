@@ -200,7 +200,8 @@ before changing an area:
 | Core model and storage | 001 zero-I/O core, 002 content taxonomy, 006 schema + FTS5, 010 bookmark vs article, 035 atomic restore and undo |
 | Content | 003 feed parsing, 004 extraction, 005 FSRS |
 | Platforms | 007 platform boundaries (amended by 034), 019 UniFFI boundary, 020 mobile storage (amended by 035), 021 share extension |
-| Sync | 022 protocol and envelope, 024 device onboarding and keys, 025 background scheduling, 030 trust hardening (amended by 034 for the CloudKit transport); 023 conflict policy (retained) |
+| Vault format: encryption at rest, backups, keys, sync record | **036** (adopts the shared [kafkade vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md); amends 022, 024, 030, 034, and spec 001 D1) |
+| Sync | 022 protocol and envelope, 024 device onboarding and keys, 025 background scheduling, 030 trust hardening (amended by 034 for the CloudKit transport, and by 036 for the Apple app); 023 conflict policy (retained) |
 | CLI | 009 CLI/TUI (amended by 034: no longer the primary surface) |
 | Dormant for the alpha | 016 web + WASM, 017 web auth, 018 Docker, 026 sync server deployment, 027 browser extension, 028 AI boundary, 029 server auth, 031 relay concurrency |
 | Licensing | 008 Apache-2.0 + AGPL-3.0 |

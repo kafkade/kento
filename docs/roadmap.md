@@ -6,7 +6,7 @@
 > plugin, and Phase 8 moonshots are dormant. Scope and the release gate live in
 > [release-alpha.md](release-alpha.md); the decision is
 > [ADR-034](adr/034-iphone-mac-first-product-direction.md). The product is now named **kento**
-> (Section 17). This roadmap is kept as the long-term vision and history; where it disagrees on
+> (Section 17); the alpha ships its tinted mark ([#287](https://github.com/kafkade/kento/issues/287)). This roadmap is kept as the long-term vision and history; where it disagrees on
 > scope or platform priority, the alpha scope wins.
 
 Original summary (May 2026):

@@ -41,13 +41,13 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | J10 | Import from OPML, Readwise CSV, Kindle *My Clippings.txt*, Raindrop CSV, and Pocket HTML, with a preview before committing. | Idempotent re-import. |
 | J11 | Back up to Files, export open formats, and restore from a backup. | Offline; no Apple ID needed. |
 | J12 | Opt in to sync: changes on the iPhone appear on the Mac and back, including offline edits on both. | Same Apple ID, CloudKit private database, ciphertext only. |
-| J13 | Recover sync on a fresh device from iCloud Keychain or the recovery kit. | No server-side recovery. |
+| J13 | Recover sync on a fresh device with the recovery code or a QR code from a device already set up, or from iCloud Keychain if the reader turned it on (ADR-036). | No server-side recovery. |
 
 ## Stages
 
 | Stage | Exit criteria |
 | --- | --- |
-| **M1 — local dogfood** | Signed builds on iPhone and Mac (R-14) and the native Mac app (R-13); durable library and capture safety (R-01, R-02); feeds (R-03, R-04); save and extract (R-05); triage, reader, highlights, review, search, organize (R-06…R-10); importers (R-11); backup and restore (R-12); relaunch offline. |
+| **M1 — local dogfood** | Signed builds on iPhone and Mac (R-14) and the native Mac app (R-13); durable library and capture safety (R-01, R-02); feeds (R-03, R-04); save and extract (R-05); triage, reader, highlights, review, search, organize (R-06…R-10); importers (R-11); backup and restore (R-12); encryption at rest (R-19); relaunch offline. |
 | **M2 — sync** | The CloudKit spike passes (R-15); bidirectional encrypted foreground sync on fixtures and on the owner's devices (R-16, N-01); recovery on a fresh device (R-17); version safety (R-18). |
 | **Gate** | The 14-day daily-use run on the TestFlight distribution candidate (see "Release is ready when"). |
 
@@ -68,13 +68,14 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | R-09 | Review (J7) | Due cards are shown with the source passage; grading follows FSRS-5 in `kento-core`; the due count matches the core for the same database. |
 | R-10 | Search and organize (J8, J9) | Faceted search through a paged query; tags and nested collections can be created, assigned, renamed, and removed from both devices. |
 | R-11 | Import (J10) | Pick a file in the system file picker on iPhone and Mac; preview counts and warnings; commit in one transaction; re-importing the same file creates no duplicates and never overwrites user edits. Sources: OPML, Readwise CSV, Kindle *My Clippings.txt*, Raindrop CSV, Pocket HTML. |
-| R-12 | Backup, export, restore (J11) | Backup to Files (plaintext ZIP, or passphrase-encrypted per OD-2); restore validates the archive before touching the library, and tests show a corrupt, unsupported, or interrupted restore leaves the original library intact; a clean-device restore recovers items, extracted text, highlights, notes, tags, collections, subscriptions, and review state (raw HTML snapshots are refetched, as the backup holds table snapshots only); OPML and JSON export through the share sheet; a restore, or an undo of one, turns sync off, and the reader sets it up again (spec 001 D2). |
+| R-12 | Backup, export, restore (J11) | Backup to Files, always encrypted with a passphrase, with an unencrypted copy only as a separate choice after a warning (OD-2, ADR-036); restore validates the archive before touching the library, and tests show a corrupt, unsupported, or interrupted restore leaves the original library intact; a clean-device restore recovers items, extracted text, highlights, notes, tags, collections, subscriptions, and review state (raw HTML snapshots are refetched, as the backup holds table snapshots only); OPML and JSON export through the share sheet; a restore, or an undo of one, turns sync off, and the reader sets it up again (spec 001 D2). |
 | R-13 | Native Mac app | The same target runs as a native Mac app with a sidebar layout, keyboard shortcuts for triage and reading, and the share extension; no UIKit-only APIs in shared code. |
 | R-14 | Signing and identity | Bundle ID `com.kafkade.kento`, App Group `group.com.kafkade.kento`, iCloud container `iCloud.com.kafkade.kento`; App Store Connect record named "kento" with iOS and macOS platforms; the app's display name is "kento"; share → relaunch verified on a **signed** iPhone and a **signed** Mac, not only the Simulator. If one multiplatform target fails distribution validation, the owner decides how to proceed. |
 | R-15 | CloudKit transport spike (gates M2) | Two devices: durable outbox/inbox with checkpoints; retry and dedupe; first-device bootstrap and a fresh second device; resumable interrupted pulls; reinstall does not create a second library; the ADR-030 signer/roster guarantees are kept or their replacement is written down; decides whether article bodies and blobs sync or are refetched. Findings recorded in an ADR before R-16 starts. |
 | R-16 | CloudKit sync (J12) | Opt-in; changes appear on the other device during foreground sync once both are online; offline edits on both converge regardless of delivery order, duplication, or retry; every relationship the alpha writes (items, status, read state, highlights, notes, review cards and logs, tags, collections and memberships, subscriptions) syncs incrementally; joining a second populated library is refused without data loss. |
-| R-17 | Sync recovery (J13) | Enrollment distinguishes new remote library, existing remote with a verified key, existing remote awaiting the key or recovery kit, and an unavailable or changed iCloud account; a fresh device recovers from iCloud Keychain or the recovery kit; a wrong kit is rejected; signing out of iCloud pauses sync without deleting local data. |
+| R-17 | Sync recovery (J13) | Enrollment distinguishes new remote library, existing remote with a verified key, existing remote awaiting the key, and an unavailable or changed iCloud account; a fresh device recovers with the recovery code or a device QR code, or from iCloud Keychain if the reader turned it on (ADR-036); a wrong code is rejected; signing out of iCloud pauses sync without deleting local data. |
 | R-18 | Version safety | Records carry a schema/envelope version; a device that receives records it cannot apply pauses sync, keeps them pending, keeps local data intact, and tells the user to update. |
+| R-19 | Encryption at rest, always on (J1) | Added 2026-12-26 by [ADR-036](adr/036-adopt-shared-kafkade-vault-format.md). The library is always encrypted through kafkade-core's shared store, with a random key kept on this device only; there is no setting to turn it off and no fallback to an unencrypted library; a missing key or a failed key check never creates, resets or replaces a library; nothing readable is left in the library's files, journals or temporary files. Depends on kafkade-core's [Phase 1](https://github.com/kafkade/kafkade-core/blob/main/docs/roadmap.md#phase-1-storage-and-keys). |
 
 ### Non-functional
 
@@ -88,7 +89,7 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | N-06 | Responsiveness | Inbox and search render and actions complete in under 100 ms with 20,000 items, 500 feeds, and 5,000 highlights on the owner's devices. |
 | N-07 | Accessibility baseline | VoiceOver labels on all controls, Dynamic Type, no meaning by colour alone. |
 | N-08 | FFI safety | No panics escape the FFI; one owner opens, uses, and closes the database handle; network work never holds the database handle; cancellation on backgrounding is defined and tested. |
-| N-09 | Distribution readiness | Privacy manifest and required-reason API declarations, export-compliance answers, app icon from the kento brand, and the CloudKit production schema are in place before the distribution candidate. |
+| N-09 | Distribution readiness | Privacy manifest and required-reason API declarations, export-compliance answers, app icon from the kento brand (the tinted mark, [#287](https://github.com/kafkade/kento/issues/287)), and the CloudKit production schema are in place before the distribution candidate. |
 | N-10 | Data ownership promise | Settings shows that the library stays on the user's devices with no kento account or servers, that data is never sold or shared, and exactly what network traffic happens: fetching the feeds the user subscribed to, discovering a feed from a site address the user typed, fetching pages the user saved (following redirects within a bounded limit), and, only if the user opts in, end-to-end-encrypted sync through their own iCloud. There are no analytics, telemetry, or third-party services. Every statement stays true of the shipped build. |
 
 ## Explicitly not in the alpha
@@ -100,14 +101,13 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 - iPad-specific layouts, widgets, Siri and App Intents, watchOS.
 - Silent-push or guaranteed background sync (foreground and launch sync only), merging two
   populated libraries.
-- Local at-rest database encryption (OS data protection only; ADR-024).
 - Languages other than English.
 - Public App Store release and an external security review (both required before a public
   release, not for this personal alpha).
 
 ## Release is ready when
 
-1. R-01…R-18 and N-01…N-10 pass their acceptance criteria.
+1. R-01…R-19 and N-01…N-10 pass their acceptance criteria.
 2. The owner has used the TestFlight distribution candidate daily on both devices for 14
    consecutive days with no data loss; a data-integrity fix restarts the clock.
 3. A clean-device recovery (J13) and an offline backup restore (J11) have each succeeded at
@@ -150,6 +150,9 @@ Each row says whether it has **landed** or is **planned** (tracked in the alpha 
   devices. Applied to XcodeGen, SwiftPM, `scripts/build-ios.sh`, and CI in #246.
 - **OD-2 (2026-12-14): backups can be passphrase-protected**, using the existing encrypted
   backup format as an option; plaintext stays the default (spec 001 D1). Shipped in #275.
+  Amended 2026-12-26 by [ADR-036](adr/036-adopt-shared-kafkade-vault-format.md): a normal
+  backup is always encrypted, in the shared format, and an unencrypted copy is a separate
+  choice with a warning.
 
 ## Open decisions
 

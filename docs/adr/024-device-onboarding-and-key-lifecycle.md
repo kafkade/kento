@@ -1,8 +1,17 @@
 # ADR-024: Device Onboarding and Key Lifecycle
 
-**Status**: Accepted  
+**Status**: Accepted (amended 2026-12-26 for the Apple app by
+[ADR-036](036-adopt-shared-kafkade-vault-format.md))  
 **Date**: 2026-07-03  
 **Deciders**: kafkade
+
+> **Amended by [ADR-036](036-adopt-shared-kafkade-vault-format.md) (2026-12-26).** For the
+> Apple app, the shared [kafkade vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md)
+> replaces this ADR's key custody, enrollment, recovery, and envelope: the library is always
+> encrypted at rest, the sync key stays out of iCloud Keychain by default, and a new device
+> uses the shared recovery code or a device QR code. This ADR still describes the relay
+> onboarding and `kento-crypto` code used by the developer CLI and the dormant relay. Keys
+> still never go into a backup.
 
 ## Context
 
@@ -454,6 +463,8 @@ ADR-022 wire fields change.
   local-vault complexity on day one; OS disk encryption plus E2EE sync is the
   right first compromise. Local encryption can be layered later without changing
   this scheme.
+  *Amended by [ADR-036](036-adopt-shared-kafkade-vault-format.md) (2026-12-26):
+  the Apple app's library is always encrypted at rest, through the shared store.*
 - **Deciding the wire contract or conflict policy here.** Rejected as scope:
   those are ADR-022 and ADR-023. This ADR adds no wire fields and lets keys,
   envelope, and conflict resolution evolve independently.
