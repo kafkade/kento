@@ -1,6 +1,7 @@
 # ADR-022: Sync Protocol and Envelope Model
 
-**Status**: Accepted  
+**Status**: Accepted (envelope amended 2026-12-26 for the Apple app by
+[ADR-036](036-adopt-shared-kafkade-vault-format.md))  
 **Date**: 2026-07-02  
 **Deciders**: kafkade
 
@@ -136,6 +137,12 @@ a modern AEAD and that the AAD cover those fields.
 > `device_id` and `entity_ref`, so a hostile or rolled-back server can neither
 > forge an event nor re-attribute/re-route one without detection. See ADR-030 for
 > the signature digest and the exact expanded AAD framing.
+>
+> **Amended by [ADR-036](036-adopt-shared-kafkade-vault-format.md) (2026-12-26).** What the
+> Apple app syncs is the shared
+> [sealed record](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#sealed-record)
+> (XChaCha20-Poly1305, HKDF-SHA256), not this envelope. This envelope remains the relay's
+> wire format.
 
 **Why identity lives inside the ciphertext.** `entity_type`, `entity_id`, the
 clock, and the field changes are all in the encrypted body. The server orders

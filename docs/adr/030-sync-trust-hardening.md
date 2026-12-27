@@ -1,8 +1,15 @@
 # ADR-030: Sync Trust Hardening — Event Authenticity, AAD Identity Binding, Rollback Detection, and Forward-Secret Revocation
 
-**Status**: Accepted  
+**Status**: Accepted (amended 2026-12-26 for the Apple app by
+[ADR-036](036-adopt-shared-kafkade-vault-format.md))  
 **Date**: 2026-07-27  
 **Deciders**: kafkade
+
+> **Amended by [ADR-036](036-adopt-shared-kafkade-vault-format.md) (2026-12-26).** For the
+> Apple app, the shared
+> [sealed record](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#sealed-record)
+> replaces the envelope this ADR hardens, and the Apple app drops the per-device signatures
+> and signed device list (ADR-036 D-06). This ADR still describes the relay sync code.
 
 ## Context
 

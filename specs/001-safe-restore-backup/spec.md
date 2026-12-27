@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-14
 
-**Status**: Accepted
+**Status**: Accepted (D1 replaced 2026-12-26 by
+[ADR-036](../../docs/adr/036-adopt-shared-kafkade-vault-format.md); see [D1](#d1-offer-passphrase-protected-backups-in-the-alpha-od-2))
 
 **Input**: User description: "Start with #252: fix(ios): safe restore and backup on iPhone and Mac (R-12, OD-2)"
 
@@ -180,11 +181,15 @@ record-for-record A; then confirm the undo is no longer offered.
 - **FR-007**: Restore MUST work offline and without an Apple ID or iCloud.
 - **FR-008**: Backups made on iPhone MUST restore on Mac and the reverse, and backups made by
   the developer CLI MUST restore in the app (one shared format).
+  *From kafkade-core's Phase 2, that one format is the shared kafkade backup file, for the app
+  and the CLI alike (ADR-036 D-08).*
 - **FR-009**: The reader MUST be able to save a backup to Files or any share destination on
   iPhone and Mac.
 - **FR-010**: The reader MUST be able to protect a backup with a passphrase, entered twice;
   backups are plain unless the reader chooses a passphrase (D1). Restore MUST detect a
   protected backup and ask for the passphrase.
+  *D1 was replaced on 2026-12-26: from kafkade-core's Phase 2, a normal backup is always
+  encrypted, and an unencrypted copy is a separate choice with a warning (see D1).*
 - **FR-011**: The app MUST NOT offer an incomplete backup file for saving.
 - **FR-012**: Backup and restore MUST NOT freeze the interface; the reader sees progress and
   the app stays responsive.
@@ -324,6 +329,16 @@ record-for-record A; then confirm the undo is no longer offered.
   the passphrase UI, and a backup in iCloud Drive is otherwise the whole library in plain
   text. C makes a forgotten passphrase lose the backup.
 - **Status**: Decided 2026-12-14: A (maintainer).
+- **Replaced**: 2026-12-26 (maintainer), by
+  [ADR-036](../../docs/adr/036-adopt-shared-kafkade-vault-format.md), when kento adopted the
+  shared [kafkade vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md).
+  A normal backup is always encrypted: an
+  [age file with a passphrase](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#backup-file)
+  (scrypt, 256 MiB) around a restricted tar archive. It replaces kento's own archive and its
+  optional passphrase container in the app, in kafkade-core's Phase 2. An unencrypted copy is
+  a separate choice: never automatic or the default, never holding keys or codes, and only
+  after a warning the reader confirms. D2 and D3 are unchanged. The plan, contracts, and
+  tasks record the build under the original D1.
 
 ### D2: What a restore does to sync enrollment
 
@@ -352,3 +367,4 @@ record-for-record A; then confirm the undo is no longer offered.
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-14 | Spec | Accepted by the maintainer with D1: A, D2: A, D3: B. Planning not yet requested. |
+| 2026-12-26 | D1 | Replaced by the maintainer with the shared vault format's backup rules (ADR-036). |

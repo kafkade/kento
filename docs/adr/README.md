@@ -37,3 +37,4 @@ They follow the [MADR](https://adr.github.io/madr/) format.
 | [ADR-031](031-sync-server-concurrency-and-scaling.md) | Sync Server Concurrency and Scaling | Accepted |
 | [ADR-034](034-iphone-mac-first-product-direction.md) | iPhone + Mac First Product Direction, and the Rename to kento | Accepted |
 | [ADR-035](035-atomic-library-restore-and-undo.md) | Atomic Library Restore and One-Step Undo | Accepted |
+| [ADR-036](036-adopt-shared-kafkade-vault-format.md) | Adopt the Shared kafkade Vault Format | Accepted |

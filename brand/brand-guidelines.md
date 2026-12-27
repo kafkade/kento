@@ -16,19 +16,21 @@ concept rounds that led here are archived in
 
 ## The mark
 
-A closing quotation mark whose second ball is the ember dot. A highlight is a quotation you
-keep, and kento brings it back.
+A closing quotation mark made of one comma laid over another, the ember dot set into the
+front one. A highlight is a quotation you keep, and kento brings it back: the passage as you
+first read it, then as it returns.
 
-- **Two balls** of the same size: outer radius 156, 56 units apart, centred on the grid.
-  The first is solid; the second is a 36-unit ring.
-- **Two tails** of the family's 96-unit stroke with round caps. Each hangs from the right
-  of its ball and ends under the ball's left edge.
-- **The dot** (radius 100) is the kafkade signature, set into the second ball's ring with a
-  20-unit cut-out, as in toku and rook. The cut shows whatever is behind, so one geometry
-  serves light, dark, and tinted.
-- **The second tail grows from the ring's outside.** It is masked so it never enters the
-  cut-out or covers the dot.
-- The mark spans 172–852 on the 1024 grid.
+- **Two commas**, the same shape twice: a ball of radius 190 whose right side sweeps down
+  into a pointed tail. The ball centres are (366, 390) and (646, 390), so the front comma
+  overlaps the back one by 100 units and the two make one silhouette.
+- **The tint.** Solid is now; a tint is what came before, what comes next, or the surface
+  underneath. Here it is what came before: the first reading. The back comma is the glyph
+  colour at 50 % opacity, so every appearance stays one ink, and the front comma masks it,
+  so the overlap never darkens.
+- **The dot** (radius 104) is the kafkade signature, set into the front comma with a
+  20-unit cut-out. The cut goes through both commas and shows whatever is behind, so one
+  geometry serves light, dark, and tinted.
+- The mark spans 176–836 across and 200–827 down on the 1024 grid.
 - The name: *kentō* (見当) are the woodblock printer's registration marks that make every
   pass line up; the word also means one's bearings. The story is for the about screen and
   the website, not the icon.
@@ -51,7 +53,8 @@ keep, and kento brings it back.
 | Paper | `#FFFCF0` | Glyph on sumi; light background; wordmark on dark. |
 
 Paper on sumi is 14.5 : 1 and bright ember on sumi 3.4 : 1, so the dot needs no paper seat;
-its ring belongs to the quotation mark. Light grey on night is 8.4 : 1. Sumi is the colour
+its cut-out belongs to the quotation mark. Light grey on night is 8.4 : 1. The tint is
+4.8 : 1 on sumi, 3.1 : 1 on night, and 2.9 : 1 in the tinted appearance. Sumi is the colour
 of the printer's ink, and as a neutral tile it keeps ember the one colour in the mark. The
 dark appearance keeps the night tile, which is close to sumi, so dark differs mainly by the
 softer glyph. Figures come from `tools/contrast.py`; every app's tile colour and measured
@@ -91,22 +94,25 @@ and macOS apply the mask:
 
 - `kento-appicon-{light,dark,tinted}-1024.svg` and `.png`: one 1024×1024 image per iOS 26
   appearance.
-- `layers/quotes.svg` and `layers/dot.svg`: separate foreground layers for Icon Composer
-  (`.icon`), with sumi `#282726` as the background fill. The same layers serve every
-  appearance. Let the system add the Liquid Glass highlights; don't bake shadows or
-  gradients into the layers.
+- `layers/comma-back.svg`, `layers/comma-front.svg`, and `layers/dot.svg`, back to front:
+  separate foreground layers for Icon Composer (`.icon`), with sumi `#282726` as the
+  background fill. The back comma is drawn as an opaque tint (`#94928B`) so the layers stack
+  cleanly; for the dark appearance, recolour it `#6A6863` and the front comma `#B7B5AC`. Let
+  the system add the Liquid Glass highlights; don't bake shadows or gradients into the
+  layers.
 
 ## Clear space and minimum size
 
 - Keep at least one dot diameter clear around the icon and around any lockup.
-- The icon holds down to 16 px. Below 24 px in a lockup, drop "by kafkade".
+- The icon holds down to 16 px, where the tint softens and the solid comma and dot carry
+  the mark. Below 24 px in a lockup, drop "by kafkade".
 
 ## Don't
 
-- Let the second tail run into the ring, close the cut-out, take the dot out of its ring, or
-  fill the second ball.
-- Turn it into an opening quotation mark (66), mirror it, or add a third ball.
-- Make the balls different sizes or close the 56-unit gap.
+- Close the cut-out, take the dot out of the front comma, or move it to the back one.
+- Draw the back comma at full strength, let the overlap darken, or put the tint in front.
+- Turn it into an opening quotation mark (66), mirror it, or add a third comma.
+- Make the commas different sizes, pull them apart, or round their tails.
 - Recolour the dot.
 - Use brega's yellow, toku's teal, fond's olive, ldgr's navy, or rook's blue as kento's tile.
 - Set the wordmark in another typeface, in capitals, or with a capital K.
