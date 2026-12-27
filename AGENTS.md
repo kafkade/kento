@@ -174,20 +174,27 @@ Spec Kit paths (`specs/`, `.specify/`, `.claude/`) are documentation-only: they 
 or Apple jobs. Markdown lint covers authored specs in `specs/` but ignores the generated
 `.specify/` and `.claude/` (`.markdownlint-cli2.jsonc`).
 
-## Git policy
+## Git Policy
 
-- **Never modify git history.** Do not run any command that creates, modifies,
-  or deletes commits, refs, or tags. This includes but is not limited to:
-  `git commit`, `git push`, `git rebase`, `git merge`, `git cherry-pick`,
-  `git revert`, `git reset`, `git tag`, `git am`, `git stash drop`.
-- **Read-only git is fine.** Commands that only inspect state are permitted:
-  `git status`, `git diff`, `git log`, `git show`, `git branch --list`,
-  `git stash list`, `git rev-parse`, etc.
-- **Staging is fine.** `git add`, `git mv`, and `git stash push` are permitted for
-  preparing diffs or preserving work, since they don't alter commit history.
-- Always present proposed changes and let the user decide when to commit.
-- This applies to **all** agents, sub-agents, and automated workflows —
-  no exceptions, including CI-related or "cleanup" commits.
+**Agents never create a commit; the maintainer makes every one.** Within that rule, agents may:
+
+- read Git state, and `git fetch`;
+- stage with `git add`;
+- create and switch branches with `git switch`, `/speckit-specify`, and
+  `/speckit-kafkade-switch`;
+- `git stash push` with a message, and `git stash pop` or `git stash apply`;
+- update with `git pull --ff-only`;
+- push a feature branch the maintainer has committed to, with `git push -u origin <branch>` the
+  first time.
+
+Agents never commit or amend, merge, rebase, cherry-pick, revert, reset, restore or check out
+files over changes, clean, tag, drop or clear stashes, delete branches, force-push, or push the
+default branch. They don't create or change pull requests, issues, or milestones unless the
+maintainer asks.
+
+After each change, stage it and propose a commit as `/speckit-git-commit` describes: show the
+staged files and a ready `git commit -m '…'` command with a message in this repository's commit
+style (see [Conventions](#conventions)), then stop. The maintainer reviews, edits, and runs it.
 
 ## ADRs
 
@@ -235,11 +242,17 @@ before planning and the plan before tasks, and separately authorizes implementat
 approval in an artifact's Approval table only when the maintainer states it. Optional
 `/speckit-clarify`, `/speckit-analyze`, and `/speckit-checklist` runs do not replace approval.
 
-Spec Kit's Git extension is not installed; do not install it (see [Git policy](#git-policy)).
-Do not edit generated files under `.specify/` or `.claude/skills/` by hand; change the preset
-in agentkit and update it with `specify preset update`. Spec Kit's scripts need a Python with
-PyYAML: if a command reports that PyYAML is required, set `SPECKIT_PYTHON_EXECUTABLE` as the
-preset README describes rather than installing packages into the system Python.
+Each Spec Kit feature lives on its own branch. `/speckit-specify` creates it through Spec Kit's
+Git extension, from the default branch, with the same `NNN-short-name` as its spec directory.
+Use `/speckit-kafkade-switch` to move between features: it stashes unfinished work under the
+branch's name, switches, fast-forwards, restores that branch's stash, and points
+`.specify/feature.json`, which Git ignores, at the branch's spec. The preset replaces the
+extension's auto-commit with `/speckit-git-commit`, which stages the work and proposes a commit
+without making it (see [Git Policy](#git-policy)). Do not edit generated files under `.specify/`
+or `.claude/skills/` by hand; change the preset in agentkit and update it with
+`specify preset update`. Spec Kit's scripts need a Python with PyYAML: if a command reports that
+PyYAML is required, set `SPECKIT_PYTHON_EXECUTABLE` as the preset README describes rather than
+installing packages into the system Python.
 
 ## Specs and releases
 
