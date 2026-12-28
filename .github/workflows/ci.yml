@@ -208,7 +208,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --all-features
@@ -231,7 +231,7 @@ jobs:
       - run: rustup toolchain install
       # Not on the self-hosted Mac: the cache would prune that machine's cargo registry and
       # upload its builds for GitHub's runners to restore (docs/ci-self-hosted-mac.md).
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         if: runner.environment != 'self-hosted'
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -248,7 +248,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --all-features --all-targets -- -D warnings
@@ -283,7 +283,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master
         with:
           toolchain: "1.95"
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           key: msrv
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -367,7 +367,7 @@ jobs:
 
       # Not on the self-hosted Mac: the cache would prune that machine's cargo registry and
       # upload its builds for GitHub's runners to restore (docs/ci-self-hosted-mac.md).
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         if: runner.environment != 'self-hosted' && steps.framework.outputs.cache-hit != 'true'
         with:
           # Distinct cache: this job builds three Apple targets in release, unlike
