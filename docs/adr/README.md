@@ -16,7 +16,7 @@ They follow the [MADR](https://adr.github.io/madr/) format.
 | [ADR-005](005-spaced-repetition-algorithm-fsrs.md) | Spaced Repetition Algorithm — FSRS | Accepted |
 | [ADR-006](006-database-schema-and-fts5-strategy.md) | Database Schema and FTS5 Strategy | Accepted |
 | [ADR-007](007-platform-boundaries.md) | Platform Boundaries | Accepted |
-| [ADR-008](008-licensing-apache-20-agpl-30.md) | Licensing — Apache-2.0 + AGPL-3.0 | Accepted |
+| [ADR-008](008-licensing-apache-20-agpl-30.md) | Licensing — Apache-2.0 + AGPL-3.0 | Superseded: AGPL-3.0-only (2026-12-29) |
 | [ADR-009](009-clitui-design-and-command-structure.md) | CLI/TUI Design and Command Structure | Accepted |
 | [ADR-010](010-bookmark-vs-article-unified-content-model.md) | Bookmark vs Article — Unified Content Model | Accepted |
 | [ADR-016](016-web-architecture-and-wasm-boundary.md) | Web Architecture and WASM Boundary | Accepted |

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Client-side mirror of the server's ADR-022 wire frame types.
 //!
-//! These are byte-for-byte serde-compatible with the AGPL server's
-//! `kento-sync-server::envelope` types, but defined here so the Apache-2.0
+//! These are byte-for-byte serde-compatible with the server's
+//! `kento-sync-server::envelope` types, but defined here so the
 //! client never links the server crate. The server sees only these headers plus
 //! the opaque `ciphertext_b64` body; the plaintext [`ChangeBody`] semantics live
 //! exclusively inside that ciphertext.

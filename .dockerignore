@@ -8,7 +8,6 @@ target/
 # Documentation and metadata (not needed to build the binaries)
 docs/
 *.md
-LICENSE
 CODE_OF_CONDUCT.md
 CONTRIBUTING.md
 CHANGELOG.md

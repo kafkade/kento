@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Minimal, dependency-free byte-cursor for parsing the crate's canonical wire
 //! encodings (signed device records and attestations).

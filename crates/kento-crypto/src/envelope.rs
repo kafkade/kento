@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Authenticated encryption of ADR-022 **event bodies**, plus `entity_ref`
 //! blinding and per-device event signing (ADR-030).

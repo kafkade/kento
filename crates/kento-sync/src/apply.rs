@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Applying a decrypted [`ChangeBody`] onto local storage through the ADR-023
 //! merge policy.

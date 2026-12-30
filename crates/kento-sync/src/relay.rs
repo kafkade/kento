@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! The [`RelayTransport`] abstraction for ADR-024 onboarding artifacts, plus an
 //! in-memory test double.

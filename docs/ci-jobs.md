@@ -16,6 +16,10 @@ new.
 The app contains every crate that `cargo tree -p kento-uniffi` lists. When that changes, update the
 `ios` filter and the framework's cache key in `ci.yml`.
 
+The *Check* job also runs the licence and source check (`deny.toml`) on what the app ships:
+`kento-uniffi` for the targets `scripts/build-ios.sh` builds. A change to either file runs the Rust
+jobs.
+
 *Build & test* isn't a merge gate: a failure shows on the pull request but doesn't block it, and
 auto-merge doesn't wait for it. A failure at night opens an issue. A path that isn't on any list runs no job except the Markdown lint, so add new folders to the
 filters in `ci.yml` when a build or test reads them.

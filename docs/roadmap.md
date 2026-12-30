@@ -33,7 +33,7 @@ The roadmap below assumes a **local-first, CLI/TUI-first knowledge ingestion sys
 | 1 | What is kento’s core job? | **Be the canonical local library for personal reading inputs and derived knowledge.** | It keeps the product coherent: ingestion, search, annotation, review, and resurfacing all belong to one system. | 🟢 | [Validated] | If kento becomes “everything PKM,” scope explodes and quality drops. |
 | 2 | Who is the first release for? | **Power users leaving Inoreader + Readwise + Reader + Raindrop.** | They feel the pain sharply enough to tolerate a CLI/TUI-first v1 and provide high-quality feedback. | 🟢 | [Validation Required] | If the real audience is casual users, CLI-first sequencing is wrong. |
 | 3 | What is the development model? | **Solo-developer, milestone-driven, 3–5 meaningful deliverables per phase.** | This matches kafkade project DNA and prevents architectural overreach. | 🟢 | [Validated] | Overscoped phases will stall the project before cross-platform reuse pays off. |
-| 4 | What is the license split? | **Apache-2.0 for all client/core crates; AGPL-3.0 for `kento-server`.** | This mirrors the ldgr/tock pattern and keeps server-side improvements open. | 🟢 | [Validated] | License churn later is painful and can fracture contributions. |
+| 4 | What is the license split? | **Apache-2.0 for all client/core crates; AGPL-3.0 for `kento-server`.** | This mirrors the ldgr/tock pattern and keeps server-side improvements open. | 🟢 | Replaced 2026-12-29: AGPL-3.0-only for everything ([kafkade's licensing decision](https://github.com/kafkade/kafkade-core/blob/main/docs/licensing.md), #289) | License churn later is painful and can fracture contributions. |
 | 5 | What platforms ship first? | **Desktop CLI + ratatui TUI first; iOS second; web third; no native desktop GUI pre-1.0.** | The desktop terminal is the fastest way to validate the data model and workflows. | 🟡 | [Validated] | If mobile capture is more critical than expected, adoption may lag until sync/iOS arrive. |
 | 6 | Which content types are in scope? | **RSS/Atom feeds, web articles, email newsletters, PDFs, Kindle highlights.** | These are the user-confirmed replacement targets and form a coherent ingestion graph. | 🟢 | [Validated] | Adding more types early dilutes the ingestion architecture. |
 | 7 | Which content types are explicitly out of scope? | **No podcast playback, no social features, no collaborative libraries.** | Podcast playback belongs in kora; social features violate the product’s personal/local-first identity. | 🟢 | [Validated] | If ignored, the roadmap sprawls into unrelated product categories. |
@@ -2666,6 +2666,8 @@ A short example:
 
 ### 11.1 License Recommendation
 
+*Replaced on 2026-12-29 by [kafkade's licensing decision](https://github.com/kafkade/kafkade-core/blob/main/docs/licensing.md): all of kento is AGPL-3.0-only, with a [names policy](../TRADEMARKS.md), and outside code isn't accepted for now (#289, ADR-008). Kept as history.*
+
 **Recommendation:** use the same split-license pattern as **ldgr/tock** — **Apache-2.0 for everything client-side and shared**, **AGPL-3.0 for the sync server only**. **[Validated]**
 
 | Scope | License | Why |
@@ -3501,7 +3503,7 @@ If the answer is no, vanity metrics do not matter. **[Validated]**
 | 11 | Web app architecture | **Axum server + server-rendered HTML (Askama) + HTMX** | Maximizes Rust reuse and deployment simplicity for a solo-developer self-hosted app (ADR-016) | **Decided [Validated]** |
 | 12 | iOS architecture | **SwiftUI consuming Rust via UniFFI** | Best blend of native UX and shared business logic | **Decided [Validated]** |
 | 13 | Sync protocol | **encrypted blobs/events with typed merge policies; server never sees plaintext** | Matches local-first trust model while enabling optional hosting | **Deferred to Phase 7 [Validation Required]** |
-| 14 | License / commercialization model | **Apache-2.0 for app/core, AGPL-3.0 for server, Sponsors + optional managed sync** | Maximizes openness while protecting the hosted server boundary | **Decided [Validated]** |
+| 14 | License / commercialization model | **Apache-2.0 for app/core, AGPL-3.0 for server, Sponsors + optional managed sync** | Maximizes openness while protecting the hosted server boundary | **Licence replaced 2026-12-29: AGPL-3.0-only for everything (#289)** |
 | 15 | Product and binary name | **kento** | Precise meaning, terminal-friendly, portfolio-fit inside kafkade | **Decided [Validated]** |
 
 **Open questions that still deserve explicit validation**

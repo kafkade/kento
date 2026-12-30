@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Device-to-device onboarding: Short Authentication String (SAS) verification
 //! and sealed enrollment bundles (ADR-024).

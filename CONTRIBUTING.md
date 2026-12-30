@@ -3,6 +3,10 @@
 Thank you for your interest in contributing to kento! This document covers how to
 build the project, our development workflow, and contribution requirements.
 
+**Outside code isn't accepted for now.** kento is licensed under AGPL-3.0-only, and there
+isn't yet a rule for taking in code from others that can ship in the App Store
+([kafkade's licensing decision](https://github.com/kafkade/kafkade-core/blob/main/docs/licensing.md)). Bug reports and feature ideas are welcome.
+
 ## Code of Conduct
 
 This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). Please be respectful and constructive in all interactions.
@@ -154,9 +158,10 @@ used by projects like the Linux kernel and many CNCF projects.
 
 ## License
 
-All code is licensed under [Apache-2.0](LICENSE).
+All of kento is licensed under [AGPL-3.0-only](LICENSE). The kento name, mark and icon are
+covered by the [names policy](TRADEMARKS.md), not by the licence. Material from elsewhere is
+listed, with its own terms, in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-A future sync server (`crates/kento-server/`) will be licensed under AGPL-3.0.
-
-By contributing, you agree that your contributions will be licensed under the
-same license as the component you are contributing to.
+A Rust dependency the app ships must pass `deny.toml`
+(`cargo deny --manifest-path crates/kento-uniffi/Cargo.toml --locked check licenses sources`).
+A Swift or binary dependency, or a new MPL-2.0 crate, needs its licence checked by hand.

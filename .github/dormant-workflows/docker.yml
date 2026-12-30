@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Phase 5 web server (Apache-2.0 workspace; see ADR-018).
+          # Phase 5 web server (see ADR-018).
           - name: web
             image: kafkade/kento-web
             dockerfile: Dockerfile

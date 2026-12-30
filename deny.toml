@@ -1,0 +1,40 @@
+# The licence and source check for the dependencies kento ships: kento-uniffi, inside the iPhone +
+# Mac app's XCFramework, with its default features, for the targets scripts/build-ios.sh builds,
+# without dev-dependencies. Keep [graph] in step with that script. The CLI and the dormant crates
+# are outside this graph. Swift or binary dependencies aren't seen here; none exist today, and one
+# needs its licence checked by hand. A new or upgraded MPL-2.0 crate is checked for an
+# "Incompatible With Secondary Licenses" notice, which would rule it out.
+
+[graph]
+targets = [
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "aarch64-apple-darwin",
+]
+exclude-dev = true
+
+[licenses]
+confidence-threshold = 0.93
+# AGPL-3.0-only is kento's own licence; every other licence here must allow combining with it
+# (kafkade-core docs/licensing.md).
+allow = [
+    "AGPL-3.0-only",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    # UniFFI, and cssparser and selectors through the HTML scraper; none carries the notice above.
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+exceptions = [
+    # Mozilla's root certificates as data, under a permissive data licence.
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+    # UniFFI's binding-generator target parser; the LLVM exception only adds permissions.
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

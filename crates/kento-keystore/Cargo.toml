@@ -1,7 +1,7 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 [package]
 name = "kento-keystore"
-description = "Apache-2.0 device-key storage for kento sync (ADR-024): OS keychain and Argon2id-encrypted key file backends, shared by the CLI and web server."
+description = "Device-key storage for kento sync (ADR-024): OS keychain and Argon2id-encrypted key file backends, shared by the CLI and web server."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

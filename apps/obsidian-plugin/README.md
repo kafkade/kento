@@ -72,4 +72,4 @@ npm run lint   # type-check
 
 ## License
 
-Apache-2.0 — same as the main kento project.
+AGPL-3.0-only — same as the main kento project.

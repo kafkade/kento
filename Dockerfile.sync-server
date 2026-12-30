@@ -49,7 +49,7 @@ RUN groupadd -g 1000 kento \
 COPY --from=builder /usr/local/bin/kento-sync-server /usr/local/bin/kento-sync-server
 
 # Ship the AGPL-3.0 license text alongside the binary (source-availability).
-COPY --from=builder /build/crates/kento-sync-server/LICENSE /usr/share/doc/kento-sync-server/LICENSE
+COPY --from=builder /build/LICENSE /usr/share/doc/kento-sync-server/LICENSE
 
 # Data directory for the SQLite database, owned by the app user.
 # Mount a volume here in Compose / `docker run` for persistence.

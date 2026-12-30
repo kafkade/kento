@@ -24,6 +24,7 @@ cd "$ROOT"
 
 CRATE="kento-uniffi"
 LIB="libkento_uniffi.a"
+# deny.toml's [graph] checks the licences of these targets; keep the two in step.
 IOS_TARGET="aarch64-apple-ios"
 SIM_TARGET="aarch64-apple-ios-sim"
 MAC_TARGET="aarch64-apple-darwin"

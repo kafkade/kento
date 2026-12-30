@@ -4,10 +4,9 @@
 //!
 //! Optional, end-to-end-encrypted multi-device sync server for kento.
 //!
-//! This crate is licensed under **AGPL-3.0**. See the `LICENSE` file in this
-//! crate's directory. All client-side kento crates are Apache-2.0; per
-//! ADR-008 the license boundary is kept clean by keeping server code out of
-//! those crates.
+//! Licensed under AGPL-3.0-only, like all of kento (see the repository's
+//! `LICENSE`). Server code stays out of the client crates, which never link
+//! this one.
 //!
 //! The server implements the wire contract from ADR-022 and nothing more: it
 //! is a **blind, append-only ordering and storage service**. It keeps two
@@ -16,7 +15,7 @@
 //! on a server-assigned `server_seq`, deduplicates on the client's `change_id`,
 //! stores blobs by ciphertext hash, and serves cursors. **It never sees
 //! plaintext:** event bodies and blobs are opaque ciphertext, and all payload
-//! semantics live in the Apache-2.0 client.
+//! semantics live in the client.
 //!
 //! ## Endpoints
 //! - `GET  /health` — liveness/version.

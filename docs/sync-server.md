@@ -690,7 +690,7 @@ same endpoint; no `curl`/`wget` is installed in the image.
 ## Licensing (AGPL-3.0)
 
 `kento-sync-server` is licensed under the **GNU Affero General Public License
-v3.0 (AGPL-3.0-only)** — unlike the rest of kento, which is Apache-2.0 (see
+v3.0 (AGPL-3.0-only)**, like all of kento (see
 [ADR-008](adr/008-licensing-apache-20-agpl-30.md)). The container image ships
 this AGPL binary, and the image is labelled
 `org.opencontainers.image.licenses=AGPL-3.0-only`. A copy of the license text is
