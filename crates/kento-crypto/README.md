@@ -4,9 +4,8 @@ Client-side **end-to-end encryption** for kento's optional multi-device sync.
 It implements the key scheme fixed by [ADR-024] on top of the [ADR-022] wire
 envelope, so the sync server only ever stores and relays opaque ciphertext.
 
-This crate is **Apache-2.0**, like every other client/core crate. The AGPL-3.0
-`kento-sync-server` never links it — the server is blind and interprets none
-of the bytes this crate produces. Keeping all cryptography here (and out of
+The `kento-sync-server` relay never links it — the server is blind and
+interprets none of the bytes this crate produces. Keeping all cryptography here (and out of
 `kento-core`) preserves [ADR-001]'s zero-I/O core: derivations are pure, and
 only key/nonce generation touches the OS CSPRNG.
 

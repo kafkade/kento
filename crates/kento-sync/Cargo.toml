@@ -1,7 +1,7 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 [package]
 name = "kento-sync"
-description = "Apache-2.0 client-side sync engine for kento (ADR-022/023/024): local change tracking, push/pull with cursors, end-to-end encryption glue, and typed conflict resolution."
+description = "Client-side sync engine for kento (ADR-022/023/024): local change tracking, push/pull with cursors, end-to-end encryption glue, and typed conflict resolution."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,8 +19,7 @@ default = []
 # in-memory test double stay dependency-light.
 http = ["dep:reqwest"]
 # OPAQUE client helpers for hosted-sync server auth (WP-3a, ADR-029). Off by
-# default so the core engine stays crypto-light; `opaque-ke` is dual
-# MIT/Apache-2.0. `sha2-opaque` is `sha2 0.10` for the cipher suite.
+# default so the core engine stays crypto-light. `sha2-opaque` is `sha2 0.10` for the cipher suite.
 auth = ["dep:opaque-ke", "dep:rand", "dep:sha2-opaque", "dep:argon2"]
 
 [dependencies]

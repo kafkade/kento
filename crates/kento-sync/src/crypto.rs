@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! The encryption glue between the engine and `kento-crypto` (ADR-024,
 //! ADR-030).

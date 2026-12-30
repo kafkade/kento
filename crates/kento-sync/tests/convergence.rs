@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Two-database convergence tests for the client sync engine, driven over the
 //! in-memory [`MemoryTransport`] double (issue #126).

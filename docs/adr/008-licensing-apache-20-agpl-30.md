@@ -1,8 +1,29 @@
 # ADR-008: Licensing — Apache-2.0 + AGPL-3.0
 
-**Status**: Accepted  
+**Status**: Superseded 2026-12-29 by [kafkade's licensing decision](https://github.com/kafkade/kafkade-core/blob/main/docs/licensing.md):
+all of kento is AGPL-3.0-only (#289)  
 **Date**: 2026-05-22  
 **Deciders**: kafkade
+
+## Update (2026-12-29)
+
+kafkade decided on 2026-12-25 that every kafkade app, shared package and server is licensed
+under AGPL-3.0, with a [names policy](../../TRADEMARKS.md) for the names and logos. kento
+applied it in #289:
+
+- Every crate, the Apple app, and the dormant Obsidian plugin are `AGPL-3.0-only`. There is
+  one [`LICENSE`](../../LICENSE), and the per-crate copies in the server crates are gone.
+- The Apache/AGPL boundary below no longer applies. Server code still stays out of the client
+  crates, for the reasons in ADR-007 and ADR-022 (a blind relay, and a client that never links
+  it), not for licensing. Duplications made only to respect the boundary, such as the OPAQUE
+  cipher suite and the token binding bytes, can be merged when the dormant server is revived.
+- Dependencies the app ships must pass `deny.toml`, which allows `AGPL-3.0-only` and the
+  licences that combine with it. Material from elsewhere is listed in
+  [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
+- Releases and source published before the change stay available under their earlier terms.
+- kento must be relicensed before it ships a shared kafkade-core package (ADR-036).
+
+The original decision follows, kept as history.
 
 ## Context
 

@@ -42,7 +42,7 @@ Pocket HTML.
 ## Capabilities and Constraints
 
 See `README.md`, `docs/release-alpha.md` (current scope and requirement IDs), and
-`docs/roadmap.md` (long-term vision). iPhone + Mac first; Apache-2.0 (server crates AGPL-3.0).
+`docs/roadmap.md` (long-term vision). iPhone + Mac first; AGPL-3.0-only, with a names policy (`TRADEMARKS.md`).
 The code and the repository use the new name too (`kento-*` crates, `kento` CLI, `KentoKit`,
 `kafkade/kento`); only the Apple bundle identifiers still say pergamon.
 

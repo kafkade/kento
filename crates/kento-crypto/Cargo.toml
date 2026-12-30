@@ -1,7 +1,7 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 [package]
 name = "kento-crypto"
-description = "Apache-2.0 client-side end-to-end encryption for kento sync (ADR-024): key hierarchy, envelope/blob AEAD, device keys, enrollment, recovery."
+description = "Client-side end-to-end encryption for kento sync (ADR-024): key hierarchy, envelope/blob AEAD, device keys, enrollment, recovery."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

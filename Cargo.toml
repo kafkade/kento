@@ -36,7 +36,7 @@ default-members = [
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.95"
-license = "Apache-2.0"
+license = "AGPL-3.0-only"
 repository = "https://github.com/kafkade/kento"
 homepage = "https://github.com/kafkade/kento"
 authors = ["The kento authors"]
@@ -60,7 +60,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["compression-gzip", "cors", "trace", "fs"] }
 # Per-IP rate limiting for the AGPL sync server's pre-auth abuse controls (WP-4,
-# #195). MIT OR Apache-2.0 (AGPL-compatible), backed by the `governor` GCRA
+# #195). Backed by the `governor` GCRA
 # limiter. `default-features = false` drops the unused `tonic` integration; the
 # `axum` feature pulls the `ConnectInfo`-based peer-IP key extractors.
 tower_governor = { version = "0.8", default-features = false, features = ["axum"] }
@@ -88,11 +88,10 @@ url = "2"
 base64 = "0.23"
 sha2 = "0.11"
 
-# OPAQUE aPAKE for hosted-sync server auth identity (WP-3a, ADR-029). Dual
-# MIT/Apache-2.0, so it is usable from both the AGPL server and the Apache
-# client. `opaque-ke 4.x` is built on the `digest 0.10` generation, so its
-# `TripleDh<_, Sha512>` cipher suite requires `sha2 0.10` (aliased below as
-# `sha2-opaque`), distinct from the workspace `sha2 = 0.11` used for `ct_hash`.
+# OPAQUE aPAKE for hosted-sync server auth identity (WP-3a, ADR-029), used by
+# both the server and the client. `opaque-ke 4.x` is built on the `digest 0.10`
+# generation, so its `TripleDh<_, Sha512>` cipher suite requires `sha2 0.10`
+# (aliased below as `sha2-opaque`), distinct from the workspace `sha2 = 0.11` used for `ct_hash`.
 # It also uses `rand 0.8` (`rand_core 0.6`) for its OS CSPRNG, so `rand` is
 # pinned to 0.8 here: the `OsRng` we hand to `opaque-ke` must implement that
 # crate's `rand_core 0.6` traits. Do not bump without an `opaque-ke` release on

@@ -153,8 +153,8 @@ rsvg-convert -w 1280 -h 640 social/banner-github-1280x640.svg -o social/banner-g
 
 ## Licensing
 
-- The kento name, mark, and wordmark identify kafkade's app. The repository's Apache-2.0
-  licence covers the code and does not grant trademark rights. Use the assets to refer to
-  kento; don't use them for other products or in ways that suggest endorsement.
+- The kento name, mark, and wordmark identify kafkade's app. The repository's
+  AGPL-3.0-only licence covers the code, not the names and logos: those follow the
+  [names policy](../TRADEMARKS.md).
 - The fonts in `fonts/` are distributed under the SIL Open Font License 1.1
   (`fonts/OFL-*.txt`).

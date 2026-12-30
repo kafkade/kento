@@ -1,14 +1,12 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! OPAQUE client helpers for hosted-sync server auth (WP-3a, #189).
 //!
 //! # ⚠️ NOT YET EXTERNALLY SECURITY-REVIEWED — DO NOT DEPLOY ⚠️
 //!
 //! This is the **client** half of the OPAQUE flows whose server half lives in
-//! the AGPL `kento-sync-server` crate. It is gated behind the `auth` feature
-//! so the core sync engine stays crypto-light. `opaque-ke` is dual
-//! MIT/Apache-2.0, so it is fine in this Apache-2.0 crate; nothing here crosses
-//! the AGPL/Apache boundary.
+//! the `kento-sync-server` crate. It is gated behind the `auth` feature
+//! so the core sync engine stays crypto-light.
 //!
 //! The password (optionally folded with a high-entropy Secret Key by a higher
 //! layer — the server is agnostic, design §Part 4 Q2) never leaves the device:
@@ -17,7 +15,7 @@
 //! ## Cross-crate cipher-suite parity
 //! [`KentoCipherSuite`] must stay byte-for-byte parameter-identical to the
 //! server's definition in `kento-sync-server::auth::cipher_suite`. The two
-//! are deliberately duplicated to respect the AGPL/Apache split; the server↔
+//! are duplicated so the client never links the server crate; the server↔
 //! client round-trip integration test guards against drift. **Keep them in
 //! sync.**
 //!
@@ -179,11 +177,11 @@ impl ClientLoginFlow {
 // The device signs a domain-tagged, single-use message with its ADR-024 Ed25519
 // key to prove possession at token **issuance** (folded into `login/finish`) and
 // at token **refresh**. The binding bytes below are **byte-for-byte identical**
-// to the server's `kento-sync-server::auth::token` (deliberately duplicated
-// to respect the AGPL/Apache boundary); the server↔client interop test
+// to the server's `kento-sync-server::auth::token` (duplicated so the
+// client never links the server crate); the server↔client interop test
 // (`e2e_tokens.rs`) is the guardrail against drift. **Keep them in sync.**
 //
-// This is the Apache client half: it produces the PoP signatures and the request
+// This is the client half: it produces the PoP signatures and the request
 // bodies, and parses the token responses. It never touches the ARK or any
 // content key — a session token authorizes the account for the server (quotas /
 // billing) but the auth plane stays orthogonal to the content plane (ADR-029).

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! # kento-sync
 //!
 //! The **client-side sync engine** for kento's optional, end-to-end-encrypted
-//! multi-device sync (issue #126). It is Apache-2.0 and never links the AGPL
+//! multi-device sync (issue #126). It never links the relay
 //! `kento-sync-server`; it speaks that server's ADR-022 wire protocol over an
 //! abstract [`Transport`], encrypts every event body with `kento-crypto`
 //! (ADR-024), and resolves concurrent edits with the ADR-023 conflict policy in

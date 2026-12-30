@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! V2 auth orchestration. Auth proves relay authority, never content recovery.
 //! NOT EXTERNALLY SECURITY-REVIEWED: DO NOT DEPLOY.

@@ -62,7 +62,7 @@ Store.
   The CLI/TUI stays as a developer tool.
 - **Retain, don't just save.** Built-in spaced repetition resurfaces your highlights so
   knowledge sticks — not just accumulates.
-- **Open source.** Apache-2.0 licensed. Contributions welcome.
+- **Open source.** AGPL-3.0-only, so every changed copy that's shared stays open too.
 
 ## Features
 
@@ -113,8 +113,8 @@ kento/
 │   ├── kento-import/        # Importers (Inoreader, Raindrop, Readwise, Pocket, Kindle)
 │   ├── kento-export/        # Exporters (OPML, JSON, CSV, Markdown, Obsidian)
 │   ├── kento-cli/           # CLI + TUI developer tool (clap + ratatui)
-│   ├── kento-server/        # Axum web server + admin diagnostics (AGPL-3.0, dormant)
-│   ├── kento-sync-server/    # E2E-encrypted multi-device sync server (AGPL-3.0, dormant)
+│   ├── kento-server/        # Axum web server + admin diagnostics (dormant)
+│   ├── kento-sync-server/    # E2E-encrypted multi-device sync server (dormant)
 │   ├── kento-crypto/        # Client end-to-end encryption (zero I/O)
 │   ├── kento-keystore/      # Encrypted key store
 │   ├── kento-sync/          # Client sync engine
@@ -207,4 +207,8 @@ apps:
 
 ## License
 
-[Apache-2.0](LICENSE)
+[AGPL-3.0-only](LICENSE). The kento name, mark and icon are covered by the
+[names policy](TRADEMARKS.md), not by the licence. Material from elsewhere keeps its own terms
+([THIRD_PARTY.md](THIRD_PARTY.md)). Releases and source published before 2026-12-29 stay
+available under their earlier terms: Apache-2.0, with the server crates under AGPL-3.0. Why:
+[kafkade's licensing decision](https://github.com/kafkade/kafkade-core/blob/main/docs/licensing.md).

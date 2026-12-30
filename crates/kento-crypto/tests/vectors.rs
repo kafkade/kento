@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Known-answer vectors and cross-module round-trips for the kento E2EE
 //! scheme (ADR-024).

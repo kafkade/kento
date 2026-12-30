@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! # kento-crypto
 //!
@@ -6,8 +6,7 @@
 //! sync, implementing the scheme fixed by ADR-024 on top of the ADR-022 wire
 //! envelope.
 //!
-//! This crate is **Apache-2.0** (like every other client/core crate). The
-//! AGPL-3.0 `kento-sync-server` never links it: the server only stores and
+//! The `kento-sync-server` relay never links it: the server only stores and
 //! relays the opaque ciphertext this crate produces. Keeping all cryptography
 //! here — and out of `kento-core` — preserves ADR-001's zero-I/O core, since
 //! key generation and nonces require a CSPRNG.

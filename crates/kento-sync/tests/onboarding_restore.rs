@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 //! Acceptance test for issue #128: a brand-new device, onboarded through the
 //! full enrollment flow, restores a large library and its review state without

@@ -4,8 +4,8 @@
 //!
 //! Axum-based web server for kento — unified personal information system.
 //!
-//! This crate is licensed under AGPL-3.0. See the `LICENSE` file in this
-//! crate's directory. All other kento crates are Apache-2.0.
+//! Licensed under AGPL-3.0-only, like all of kento (see the repository's
+//! `LICENSE`).
 
 mod auth;
 mod error;
