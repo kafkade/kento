@@ -20,6 +20,9 @@ The *Check* job also runs the licence and source check (`deny.toml`) on what the
 `kento-uniffi` for the targets `scripts/build-ios.sh` builds. A change to either file runs the Rust
 jobs.
 
+*Detect changes* runs on every event and also checks `brand/` against `brand/SHA256SUMS`, so a
+hand-edited brand file fails `CI`.
+
 *Build & test* isn't a merge gate: a failure shows on the pull request but doesn't block it, and
 auto-merge doesn't wait for it. A failure at night opens an issue. A path that isn't on any list runs no job except the Markdown lint, so add new folders to the
 filters in `ci.yml` when a build or test reads them.

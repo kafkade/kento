@@ -8,14 +8,6 @@ ships are checked by [`deny.toml`](deny.toml). The dormant Obsidian plugin's npm
 dependencies are listed in `apps/obsidian-plugin/package-lock.json` and aren't
 in this repository.
 
-## Fonts
-
-- **IBM Plex** and **Space Grotesk**, subset by `brand/build.py` for the
-  wordmark, lockups and `brand/preview.html`. They aren't in the app.
-- **License**: SIL Open Font License 1.1, with the licence files alongside
-  (`brand/fonts/OFL-IBMPlex.txt`, `brand/fonts/OFL-SpaceGrotesk.txt`).
-- **Files**: `brand/fonts/`
-
 ## htmx and Pico CSS (dormant web UI)
 
 - **Source**: [htmx](https://htmx.org) 2.0.4 and [Pico CSS](https://picocss.com)

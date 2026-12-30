@@ -53,15 +53,16 @@ The code and the repository use the new name too (`kento-*` crates, `kento` CLI,
 - The name: *kentō* (見当), the woodblock printer's registration marks — an L-shaped corner
   (*kagi kentō*) and a straight edge (*hikitsuke kentō*) that make every pass line up; also
   one's bearings. Formerly *pergamon* (renamed for an App Store conflict, ADR-034).
-- kento is a kafkade app and follows the kafkade app system
-  ([kafkade/brand](https://github.com/kafkade/brand/blob/main/docs/app-system.md)): Flexoki
-  palette, a flat mark of one or two shapes on the superellipse tile, the ember dot (`#AF3029`
-  light / `#D14D41` dark) doing a job in the mark, one tile colour per app from the colour
-  registry (not brega's yellow, toku's teal, fond's olive, ldgr's navy, or rook's blue), Space
-  Grotesk SemiBold lowercase wordmark, IBM Plex for text, **by kafkade** endorsement.
-- Mark (chosen 2026-12-06): a closing quotation mark whose second ball holds the ember dot in a
-  ring with a cut-out, on a sumi-ink tile `#282726` (the family's one neutral tile); see
-  `brand/brand-guidelines.md`. Built by `brand/build.py` through `kafkade_brand`.
+- kento is a kafkade app and follows the kafkade app system: Flexoki palette, a flat mark of
+  one or two shapes on the superellipse tile, the ember dot (`#AF3029` light / `#D14D41` dark)
+  doing a job in the mark, one tile colour per app (not brega's yellow, toku's teal, fond's
+  olive, ldgr's navy, or rook's blue), Space Grotesk SemiBold lowercase wordmark, IBM Plex for
+  text, **by kafkade** endorsement.
+- Mark (chosen 2026-12-06): a closing quotation mark of two commas, the back one tinted, with
+  the ember dot set into the front one through a cut-out, on a sumi-ink tile `#282726` (the
+  family's one neutral tile); see
+  `brand/brand-guidelines.md`. The files in `brand/` are drawn in kafkade's private brand
+  repository and copied in; don't edit them here.
 - toku is also Japanese-named and also about reading; kento's mark and copy must stay clearly
   distinct from toku's pilcrow.
 - Rejected across kafkade marks: category clichés (open books as the whole idea, RSS waves,
