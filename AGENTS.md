@@ -28,7 +28,9 @@ URLs.
 
 The product is **iPhone + Mac first**. The scope, requirement IDs (`R-xx` / `N-xx`), stages, and
 release gate live in [`docs/release-alpha.md`](docs/release-alpha.md), tracked by the GitHub
-milestone *Alpha — kento iPhone + Mac (personal)* (epic #263). The decision record is
+milestone *Alpha — kento iPhone + Mac (personal)*. The order of work is the roadmap issue #263
+(*Roadmap: kento iPhone + Mac alpha*): work it top to bottom, keep its list and sub-issues in that
+order as issues open and close, and put a session's handoff issue first. The decision record is
 [ADR-034](docs/adr/034-iphone-mac-first-product-direction.md).
 
 Where `docs/roadmap.md` or older ADRs disagree with `docs/release-alpha.md` on scope or platform
