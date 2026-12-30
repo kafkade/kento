@@ -2,7 +2,7 @@
 
 **Status:** Approved 2026-12-06 (owner), with open decisions listed at the end.
 Product direction: [ADR-034](adr/034-iphone-mac-first-product-direction.md).
-GitHub milestone: *Alpha — kento iPhone + Mac (personal)*; tracking epic #263.
+GitHub milestone: *Alpha — kento iPhone + Mac (personal)*; order of work: roadmap issue #263.
 
 ## Which document governs
 
