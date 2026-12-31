@@ -9,13 +9,13 @@ checks every file against [`SHA256SUMS`](SHA256SUMS) and fails if one has change
 | Path | What it is |
 | --- | --- |
 | `assets/kento-icon-{light,dark,tinted}.svg` | The app icon on its rounded tile, for documents, websites, and presentations |
-| `assets/kento-icon-dimensional.svg` | The icon with a dimensional finish, for marketing only |
 | `assets/kento-glyph.svg` | The mark alone, in one colour (menu bar, templates, small favicons) |
 | `assets/kento-wordmark.svg` | The name alone |
 | `assets/kento-lockup-horizontal-{paper,night,sumi}.svg` | Icon and name side by side, for light, dark, and sumi backgrounds |
 | `assets/kento-lockup-stacked-{paper,night}.svg` | Icon above name, for light and dark backgrounds |
-| `assets/app-icon/kento-appicon-{light,dark,tinted}-1024.{svg,png}` | The 1024 px app icon masters, one per appearance: full-bleed squares with no rounded corners or transparency; the system applies the mask |
-| `assets/app-icon/layers/` | The icon's foreground layers, back to front `comma-back.svg`, `comma-front.svg`, `dot.svg`, for Icon Composer |
+| `assets/app-icon/kento.icon` | The app icon as an Icon Composer document, for light, dark, tinted, and clear; the app uses it, and the system adds the shadows |
+| `assets/app-icon/kento-appicon-{light,dark,tinted}-1024.{svg,png}` | The 1024 px full-bleed app icon, one per appearance, with the shadows drawn in: for the web and older asset catalogs, never for Icon Composer |
+| `assets/app-icon/layers/` | The layers alone, back to front: `comma-back` (the darker comma behind), `comma-front`, `well` (where the dot sits), and `dot` |
 | `social/banner-github-1280x640.{svg,png}` | The repository's social preview |
 | `SHA256SUMS` | The list of files above, with their hashes |
 
