@@ -303,12 +303,22 @@ final class BackupController: ObservableObject {
         return destination
     }
 
-    /// Runs `work` off the main actor within an expiring background activity.
+    /// Runs `work` off the main actor, kept alive until it finishes: an
+    /// expiring background activity on iPhone; on Mac, which doesn't suspend
+    /// apps, a user-initiated activity that keeps the Mac from sleeping.
     private nonisolated static func background<T: Sendable>(
         _ reason: String,
         _ work: @escaping @Sendable () throws -> T
     ) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
+        #if os(macOS)
+        let activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled],
+            reason: reason
+        )
+        defer { ProcessInfo.processInfo.endActivity(activity) }
+        return try await Task.detached(priority: .userInitiated) { try work() }.value
+        #else
+        return try await withCheckedThrowingContinuation { continuation in
             let once = Once()
             ProcessInfo.processInfo.performExpiringActivity(withReason: reason) { _ in
                 // Called once to start (on a background thread) and possibly
@@ -318,6 +328,7 @@ final class BackupController: ObservableObject {
                 continuation.resume(with: Result { try work() })
             }
         }
+        #endif
     }
 
     /// One plain sentence per refusal (contracts/backup-ui.md).
@@ -439,7 +450,7 @@ struct RestoreConfirmationView: View {
             }
             .accessibilityIdentifier("restore-preview")
             .navigationTitle("Restore Backup?")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
@@ -496,7 +507,7 @@ struct BackupOptionsView: View {
                 }
             }
             .navigationTitle("Back Up Library")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)

@@ -26,9 +26,9 @@ import Foundation
 ///
 /// ## Simulator fallback
 ///
-/// `containerURL(forSecurityApplicationGroupIdentifier:)` returns `nil` when the
-/// App Group entitlement is not provisioned (common on a bare simulator with no
-/// signing team). Rather than crash — which would break "the app launches on a
+/// The App Group container is unavailable when the entitlement is not
+/// provisioned: on a bare simulator with no signing team, and in an unsigned or
+/// ad-hoc Mac build (`AppGroup.containerURL` checks that it can be written). Rather than crash — which would break "the app launches on a
 /// simulator" — we fall back to the app's own Application Support directory.
 /// The layout is identical; only the parent container differs.
 struct StorageLocation {
@@ -83,9 +83,7 @@ struct StorageLocation {
     /// The `.../kento` directory that holds `kento.db` and `blobs/`, plus
     /// whether it lives in the shared App Group container.
     private static func rootURL(fileManager: FileManager) -> (URL, Bool) {
-        if let group = fileManager.containerURL(
-            forSecurityApplicationGroupIdentifier: appGroupIdentifier
-        ) {
+        if let group = AppGroup.containerURL(fileManager: fileManager) {
             // Mirror the desktop layout inside the App Group container so the
             // core's storage code stays platform-agnostic.
             return (group.appendingPathComponent(subpath, isDirectory: true), true)

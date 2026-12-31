@@ -42,7 +42,7 @@ struct OrganizeSheet: View {
                 }
             }
             .navigationTitle("Organize")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -86,7 +86,7 @@ struct OrganizeSheet: View {
                 Image(systemName: Tag.systemImage)
                     .foregroundStyle(.secondary)
                 TextField("Add a tag", text: $newTag)
-                    .textInputAutocapitalization(.never)
+                    .noAutocapitalization()
                     .autocorrectionDisabled()
                     .onSubmit(addTypedTag)
                 Button("Add", action: addTypedTag)

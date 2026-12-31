@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// The production kento iPhone app.
+/// The production kento app for iPhone and Mac. Each platform brings its own
+/// `RootView` (`Kento/iOS`: tabs; `Kento/macOS`: a sidebar) over the shared
+/// library, screens, and flows in `Kento/Shared`.
 ///
 /// Content is served entirely by the Rust `kento-core` library through the
 /// KentoKit wrapper (UniFFI bindings) — the Swift side only renders it, with
@@ -21,6 +23,14 @@ struct KentoApp: App {
                 LibraryUnavailableView(failure: failure, onRetry: bootstrap.retry)
             }
         }
+        #if os(macOS)
+        .defaultSize(width: 1100, height: 720)
+        #endif
+        #if os(macOS)
+        Settings {
+            SettingsWindow(bootstrap: bootstrap)
+        }
+        #endif
     }
 }
 

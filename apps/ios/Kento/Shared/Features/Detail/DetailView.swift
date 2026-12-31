@@ -33,24 +33,24 @@ struct DetailView: View {
             }
         }
         .navigationTitle("Reader")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             if let item {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         showingHighlightComposer = true
                     } label: {
                         Label("Highlight", systemImage: "highlighter")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         showingOrganize = true
                     } label: {
                         Label("Organize", systemImage: "tag")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     actionsMenu(for: item)
                 }
             }

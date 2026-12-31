@@ -39,7 +39,7 @@ struct ReviewView: View {
             .navigationTitle("Review")
             .toolbar {
                 if !queue.isEmpty, current != nil {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .primaryAction) {
                         Text("\(index + 1) of \(queue.count)")
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(.secondary)
