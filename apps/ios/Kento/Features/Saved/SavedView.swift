@@ -314,5 +314,5 @@ struct TagItemsView: View {
 
 #Preview {
     SavedView()
-        .environmentObject(AppEnvironment())
+        .environmentObject(AppEnvironment.preview())
 }

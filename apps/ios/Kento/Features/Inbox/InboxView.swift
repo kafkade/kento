@@ -200,5 +200,5 @@ struct InboxView: View {
 
 #Preview {
     InboxView()
-        .environmentObject(AppEnvironment())
+        .environmentObject(AppEnvironment.preview())
 }

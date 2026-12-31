@@ -15,39 +15,33 @@ extension Notification.Name {
 /// The app's dependency-injection container and single owner of the Rust core
 /// handle.
 ///
-/// One `AppEnvironment` is created at launch, injected into the view tree with
-/// `.environmentObject`, and read by every screen — so the whole app shares a
-/// single `Library` rather than each view constructing its own. This is the
-/// composition root: when the data layer grows (a SQLite-backed `Library` from
-/// #118, background services, settings), it is wired here and the views keep
-/// reading `library` unchanged.
+/// One `AppEnvironment` exists per open library: ``LibraryBootstrap`` creates it
+/// once `Library.open` succeeds, and injects it into the view tree with
+/// `.environmentObject`, so every screen shares a single `Library`. There is no
+/// environment without a durable library: if the open fails, the app shows
+/// ``LibraryUnavailableView`` instead, and share captures stay staged (R-02,
+/// ADR-034 D-12).
 ///
 /// `Library` is a reference-type UniFFI object handle whose reads are
 /// synchronous and thread-safe (ADR-019), so it is safe to hold here and call
 /// from view models.
 @MainActor
 final class AppEnvironment: ObservableObject {
-    /// The stateful entry point into `kento-core`. Backed by the on-device
-    /// SQLite store at `storage.databaseURL` (#118), or — if that database
-    /// cannot be opened — by an in-memory seeded corpus so the app still
-    /// launches. See `usingPersistentStore`.
+    /// The stateful entry point into `kento-core`, backed by the on-device
+    /// SQLite store at `storage.databaseURL` (#118). SwiftUI previews use the
+    /// in-memory demo library instead (``preview()``).
     let library: Library
 
-    /// Where the on-device store lives (ADR-020). Resolved and prepared on
-    /// launch and handed to `Library.open` (#118).
+    /// Where the on-device store lives (ADR-020).
     let storage: StorageLocation
 
     /// The resolved `kento-core` version, surfaced in the UI as provenance.
     let coreVersion: String
 
-    /// `true` when `library` is backed by the persistent SQLite database;
-    /// `false` when the app fell back to the in-memory seed (e.g. a corrupt or
-    /// unwritable database). Surfaced in the backup/settings UI.
-    let usingPersistentStore: Bool
-
     /// The share-extension staging drop folder (ADR-021), or `nil` when the App
-    /// Group is unavailable (a bare Simulator with no signing team). When `nil`,
-    /// share-sheet capture is inert and finalization is a no-op.
+    /// Group is unavailable (a bare Simulator with no signing team), or in
+    /// previews. When `nil`, share-sheet capture is inert and finalization is a
+    /// no-op.
     let staging: StagingInbox?
 
     /// `true` while a backup restore or undo is being checked or applied
@@ -69,33 +63,29 @@ final class AppEnvironment: ObservableObject {
         await finalizeTask?.value
     }
 
-    init() {
-        // 1. Resolve + prepare the on-device storage container (ADR-020). This
-        //    creates the App Group directory tree and excludes blobs from
-        //    backup.
-        let storage = StorageLocation.resolve()
+    init(library: Library, storage: StorageLocation, staging: StagingInbox?) {
+        self.library = library
         self.storage = storage
-
-        // 2. Open the SQLite-backed library at `storage.databaseURL` (#118),
-        //    seeding the demo corpus on first launch. If opening fails (a
-        //    corrupt database, an unwritable container), fall back to the
-        //    in-memory seed so the app always launches.
-        do {
-            self.library = try Library.open(path: storage.databaseURL.path)
-            self.usingPersistentStore = true
-        } catch {
-            print("[bootstrap] failed to open SQLite library at \(storage.databaseURL.path): \(error)")
-            print("[bootstrap] falling back to in-memory seeded corpus")
-            self.library = Library()
-            self.usingPersistentStore = false
-        }
+        self.staging = staging
         self.coreVersion = libraryVersion()
+    }
 
-        // 3. Resolve the shared staging drop folder the share extension writes
-        //    to (ADR-021). Absent on a Simulator with no provisioned App Group.
-        self.staging = StagingInbox.shared()
+    /// Opens the on-device library at `storage.databaseURL` (#118). A new
+    /// library starts empty; nothing is seeded into it (R-01).
+    ///
+    /// - Throws: the core's error when the database can't be opened or
+    ///   migrated. The caller shows it; there is no in-memory fallback (R-02).
+    static func open(storage: StorageLocation, staging: StagingInbox?) throws -> AppEnvironment {
+        let library = try Library.open(path: storage.databaseURL.path)
+        let environment = AppEnvironment(library: library, storage: storage, staging: staging)
+        environment.logBootstrap()
+        return environment
+    }
 
-        logBootstrap()
+    /// An environment over the in-memory demo library, for SwiftUI previews
+    /// only. It has no staging folder, so it never drains share captures.
+    static func preview() -> AppEnvironment {
+        AppEnvironment(library: Library(), storage: .resolve(), staging: nil)
     }
 
     /// Drains any captures the share extension has staged into the library, then
@@ -120,9 +110,7 @@ final class AppEnvironment: ObservableObject {
 
     private func logBootstrap() {
         let backing = storage.usingAppGroup ? "App Group" : "app container (fallback)"
-        let store = usingPersistentStore ? "SQLite" : "in-memory seed (fallback)"
         print("[bootstrap] kento-core \(coreVersion)")
-        print("[bootstrap] library: \(store)")
         print("[bootstrap] storage: \(backing) → \(storage.databaseURL.path)")
         print("[bootstrap] blobs (backup-excluded): \(storage.blobsURL.path)")
         if let staging {

@@ -43,7 +43,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                         .disabled(controller.isBlocking)
                 }
@@ -121,21 +121,17 @@ struct SettingsView: View {
                     ? BackupController.message(for: RestoreError.WrongPassphraseOrDamaged)
                     : "This backup is protected with a passphrase.")
             }
-            .confirmationDialog(
-                "Undo Last Restore?",
-                isPresented: $showingUndoConfirmation,
-                titleVisibility: .visible
-            ) {
+            // Alerts rather than confirmation dialogs: at the largest text sizes
+            // a dialog's popover cuts off the warning (N-07).
+            .alert("Undo Last Restore?", isPresented: $showingUndoConfirmation) {
                 Button("Undo Restore", role: .destructive) { controller.undoLastRestore() }
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Put back the library replaced on \(replacedAt)? Changes made since then will be lost.")
             }
-            .confirmationDialog(
-                "Remove Previous Library?",
-                isPresented: $showingRemoveConfirmation,
-                titleVisibility: .visible
-            ) {
+            .alert("Remove Previous Library?", isPresented: $showingRemoveConfirmation) {
                 Button("Remove", role: .destructive) { controller.removePrevious() }
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("You won't be able to undo the last restore.")
             }
@@ -165,10 +161,6 @@ struct SettingsView: View {
 
     @ViewBuilder private var storageSection: some View {
         Section("Storage") {
-            LabeledContent(
-                "Store",
-                value: environment.usingPersistentStore ? "On-device SQLite" : "In-memory (fallback)"
-            )
             if let info {
                 LabeledContent("Documents", value: "\(info.documentCount)")
                 LabeledContent("Highlights", value: "\(info.highlightCount)")
@@ -261,7 +253,7 @@ struct SettingsView: View {
 }
 
 #Preview {
-    let environment = AppEnvironment()
+    let environment = AppEnvironment.preview()
     SettingsView(environment: environment)
         .environmentObject(environment)
 }

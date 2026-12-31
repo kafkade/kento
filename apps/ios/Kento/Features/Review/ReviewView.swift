@@ -183,5 +183,5 @@ struct ReviewView: View {
 
 #Preview {
     ReviewView()
-        .environmentObject(AppEnvironment())
+        .environmentObject(AppEnvironment.preview())
 }

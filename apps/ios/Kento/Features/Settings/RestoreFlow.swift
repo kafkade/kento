@@ -437,7 +437,9 @@ struct RestoreConfirmationView: View {
                     }
                 }
             }
+            .accessibilityIdentifier("restore-preview")
             .navigationTitle("Restore Backup?")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
@@ -448,7 +450,12 @@ struct RestoreConfirmationView: View {
     }
 
     static func formatted(_ rfc3339: String) -> String {
-        guard let date = ISO8601DateFormatter().date(from: rfc3339) else { return rfc3339 }
+        // The core writes fractional seconds, which the default options reject.
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = fractional.date(from: rfc3339) ?? ISO8601DateFormatter().date(from: rfc3339) else {
+            return rfc3339
+        }
         return date.formatted(date: .abbreviated, time: .shortened)
     }
 }
@@ -489,6 +496,7 @@ struct BackupOptionsView: View {
                 }
             }
             .navigationTitle("Back Up Library")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)

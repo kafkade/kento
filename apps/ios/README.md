@@ -10,10 +10,13 @@ Swift package) landed with issue #113.
 `apps/ios/Kento` is the production SwiftUI iPhone app: a tab/navigation shell
 (**Inbox**, **Saved**, **Search**, **Review**) over content served entirely by
 the Rust core via the `Library` handle. It consumes the XCFramework through the
-KentoKit package with **no hand-written FFI glue**. The corpus is an in-memory
-seed today; the on-device SQLite store lands with the offline-database work
-(#118 / [ADR-020](../../docs/adr/020-mobile-storage-ownership-and-cache-policy.md)),
-behind the same `Library` surface.
+KentoKit package with **no hand-written FFI glue**. The library is the
+on-device SQLite store (#118 /
+[ADR-020](../../docs/adr/020-mobile-storage-ownership-and-cache-policy.md)). A
+fresh install starts empty; the demo corpus (`Library()`) is only for SwiftUI
+previews and tests. If the library can't be opened, the app shows
+`LibraryUnavailableView` with recovery steps instead of the tabs, and share
+captures wait in the staging folder until it opens (R-01, R-02, ADR-034 D-12).
 
 `apps/ios/ShareExtension` is the **share-sheet capture extension**: it accepts a
 URL and/or selected text from any app's share sheet and stages it for the main
@@ -53,8 +56,7 @@ staged captures on its next launch/foreground.
   (`library.sources()`), and read/unread state, and exposes per-item swipe
   actions — mark read/unread, save for later, archive — that call the `Library`
   triage mutations and refresh in place. The reader offers the same actions from
-  its toolbar. Mutations apply to the in-memory corpus today; the SQLite store
-  (#118) persists them across launches behind the same surface.
+  its toolbar. Mutations persist in the on-device library across launches.
 - **Search** (`SearchView`) runs `library.searchFiltered(query:facets:)` with
   faceted filters — content type, status, tag, source, and a published-within
   date preset — mirroring the CLI/web facet set. Active facets show as removable
@@ -104,7 +106,7 @@ for #119 and happens later behind the same `Library` surface.
 | `KentoKit/Sources/KentoKit/*.swift` | yes | idiomatic wrapper (re-exports, `Identifiable`, `Date`, labels) |
 | `KentoKit/Tests/KentoKitTests/*.swift` | yes | XCTest suite (`swift test`) |
 | `Kento/App/*.swift` | yes | app entry point, DI container, ADR-020 storage seam, ADR-021 finalizer |
-| `Kento/Root/RootView.swift` | yes | tab/navigation shell |
+| `Kento/Root/*.swift` | yes | tab/navigation shell; the screen shown when the library can't open |
 | `Kento/Features/**/*.swift` | yes | Inbox, Saved, Search, Review, Detail, Organize screens |
 | `Kento/Components/*.swift` | yes | shared list row, wrapping chip layout |
 | `Kento/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints) |
@@ -113,6 +115,7 @@ for #119 and happens later behind the same `Library` surface.
 | `ShareExtension/ShareViewController.swift` | yes | share-sheet capture → staged JSON |
 | `ShareExtension/Info.plist` | yes | `NSExtension` share activation rules |
 | `ShareExtension/ShareExtension.entitlements` | yes | App Group `group.dev.pergamon` |
+| `KentoUITests/*.swift` | yes | UI checks on the iPhone Simulator (`scripts/ui-checks.sh`) |
 | `HostSmoke/main.swift` | yes | host-side smoke test (`scripts/smoke-macos.sh`) |
 | `project.yml` | yes | xcodegen spec for the app target |
 | `KentoKit/Sources/KentoBindings/*.swift` | no (generated) | UniFFI Swift bindings |
@@ -146,6 +149,31 @@ slice:
 ```sh
 cd apps/ios/KentoKit && swift test
 ```
+
+## Run the UI checks (iPhone Simulator)
+
+`KentoUITests` drives the app on the Simulator: an empty library on a fresh
+install, a failed open and the captures that wait for it (#247), and the backup,
+restore, undo, and export flows of spec 001 (quickstart §4). From the repo root,
+after `./scripts/build-ios.sh`:
+
+```sh
+./scripts/ui-checks.sh                         # every check
+./scripts/ui-checks.sh BackupRestoreUITests    # one class (or Class/testName)
+```
+
+The script writes the backup files the checks restore
+(`crates/kento-uniffi/tests/ui_fixtures.rs`) into the Simulator's Files app,
+then runs `xcodebuild test`. It uses a simulator named "kento restore checks"
+(or `KENTO_SIMULATOR`). Keep it for kento alone: UI tests from another project
+running at the same time can interrupt these. Leave the keyboard and mouse
+alone while it runs. CI doesn't run these checks.
+
+Debug builds accept launch arguments the checks use: `-KentoUITestReset YES`
+deletes the library first, `-KentoForceOpenFailure YES` makes the open fail,
+`-KentoStageCapture <url>` stages a capture as the share extension would, and
+`-KentoForceNoRoomForUndo YES` makes a restore skip undo. Release builds have
+none of them.
 
 ## Build & run the app
 

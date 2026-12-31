@@ -21,7 +21,8 @@ import Foundation
 /// wired: `AppEnvironment` opens `Library.open(databaseURL.path)` against the
 /// resolved container, the blob tree is excluded from iCloud backup (ADR-020
 /// §4), and the path is logged on launch. If the database cannot be opened the
-/// app falls back to an in-memory seed so it always launches.
+/// app says so and offers recovery steps (`LibraryUnavailableView`); there is no
+/// in-memory fallback (R-02).
 ///
 /// ## Simulator fallback
 ///
