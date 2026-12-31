@@ -291,9 +291,10 @@ The [CHANGELOG](CHANGELOG.md) is the detailed record. In short:
 - **Apple app (`apps/ios`, iOS only today):** on-device SQLite library; inbox triage; offline
   reader; highlights and notes; review queue; faceted search; tags and collections; backup
   export (optionally passphrase-protected), safe restore with a preview and one-step undo, OPML
-  and JSON export; share extension that stages captures for the app to ingest. Not yet: feed
-  subscribe/refresh, fetching and extracting saved URLs, importers, sync UI, macOS target, app
-  icon. See `docs/release-alpha.md` for the plan.
+  and JSON export; share extension that stages captures for the app to ingest; the app icon
+  (`brand/assets/app-icon/kento.icon`). Not yet: feed subscribe/refresh, fetching and
+  extracting saved URLs, importers, sync UI, macOS target. See `docs/release-alpha.md` for the
+  plan.
 - **Sync (built CLI-first, relay transport):** E2EE crypto, wire protocol, conflict policy,
   onboarding, recovery, scheduler, and the relay. The alpha replaces the relay with a
   CloudKit transport (ADR-034).
