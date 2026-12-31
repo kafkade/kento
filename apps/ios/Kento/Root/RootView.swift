@@ -51,5 +51,5 @@ struct RootView: View {
 
 #Preview {
     RootView()
-        .environmentObject(AppEnvironment())
+        .environmentObject(AppEnvironment.preview())
 }

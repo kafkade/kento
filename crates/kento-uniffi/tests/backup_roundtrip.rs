@@ -50,6 +50,23 @@ fn path_string(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// Opens an on-device library at `path` holding the demo corpus. `Library::open`
+/// never seeds (#247), so the corpus comes from the in-memory demo library
+/// through a backup and restore.
+fn seeded_library(dir: &TempDir, name: &str) -> std::sync::Arc<Library> {
+    let demo = dir.join(&format!("{name}-demo.zip"));
+    Library::new()
+        .export_backup(path_string(&demo), None)
+        .expect("export demo corpus");
+    let lib = Library::open(path_string(&dir.join(&format!("{name}.db")))).expect("open library");
+    lib.clone()
+        .prepare_restore(path_string(&demo), None)
+        .expect("prepare demo restore")
+        .commit(false)
+        .expect("restore demo corpus");
+    lib
+}
+
 /// A backup exported through the iOS FFI restores cleanly through the CLI code
 /// path with identical record counts.
 #[test]
@@ -58,7 +75,7 @@ fn ios_export_restores_through_cli_path() {
     let archive = dir.join("from-ios.zip");
 
     // iOS path: open a seeded on-device library and export a backup.
-    let lib = Library::open(path_string(&dir.join("ios.db"))).expect("open ios library");
+    let lib = seeded_library(&dir, "ios");
     let summary = lib
         .export_backup(path_string(&archive), None)
         .expect("export via ffi");
@@ -84,7 +101,7 @@ fn cli_export_restores_through_ios_ffi() {
     let dir = TempDir::new();
 
     // Capture the seeded library's shape from a reference iOS library.
-    let reference = Library::open(path_string(&dir.join("ref.db"))).expect("ref lib");
+    let reference = seeded_library(&dir, "ref");
     let expected_items = reference.items().len();
     let expected_tags = reference.tags().len();
     let expected_collections = reference.collections().len();
@@ -106,8 +123,8 @@ fn cli_export_restores_through_ios_ffi() {
     let out = std::fs::File::create(&cli_archive).expect("create cli archive");
     kento_storage::backup::export(&cli_db, out).expect("export via cli path");
 
-    // iOS path: restore the CLI-produced archive into a fresh library (which
-    // starts seeded; the restore replaces it) and assert parity.
+    // iOS path: restore the CLI-produced archive into a fresh, empty library
+    // and assert parity.
     let ios = Library::open(path_string(&dir.join("ios.db"))).expect("ios lib");
     ios.clone()
         .prepare_restore(path_string(&cli_archive), None)

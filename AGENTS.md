@@ -152,6 +152,7 @@ npx markdownlint-cli2@0.24.2 "**/*.md"    # docs (version bundled by CI's action
 (cd apps/ios/KentoKit && swift test)      # Swift package tests on the host
 (cd apps/ios && xcodegen generate)        # then build the Kento scheme with xcodebuild
 ./scripts/smoke-macos.sh                  # fast binding smoke test
+./scripts/ui-checks.sh                    # UI checks on the "kento restore checks" Simulator (not in CI)
 ```
 
 ## CI and branch protection

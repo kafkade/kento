@@ -206,5 +206,5 @@ struct SearchView: View {
 
 #Preview {
     SearchView()
-        .environmentObject(AppEnvironment())
+        .environmentObject(AppEnvironment.preview())
 }

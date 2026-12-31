@@ -269,8 +269,6 @@ fn restores_every_record_kind() {
 
     let fresh = dir.file("fresh").join("kento.db");
     std::fs::create_dir_all(fresh.parent().unwrap()).unwrap();
-    // Library::open seeds demo content into an empty database until #247;
-    // the restore replaces it either way.
     let lib = Library::open(path_string(&fresh)).unwrap();
 
     lib.prepare_restore(path_string(&archive), None)
