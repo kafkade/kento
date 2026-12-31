@@ -98,7 +98,7 @@ struct HighlightComposer: View {
                 }
             }
             .navigationTitle(isEditingNote ? "Edit Note" : "New Highlight")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
