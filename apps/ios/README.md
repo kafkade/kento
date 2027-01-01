@@ -1,4 +1,4 @@
-# kento iOS app + KentoKit
+# kento Apple app (iPhone and Mac) + KentoKit
 
 The Rust `kento-core` library is consumed on Apple platforms through
 **KentoKit** — an idiomatic Swift wrapper over the UniFFI-generated bindings,
@@ -7,13 +7,27 @@ packaged with the Rust core as an `XCFramework`. The conventions are fixed by
 implementation (flat `KentoError`, the stateful `Library` handle, and the
 Swift package) landed with issue #113.
 
-`apps/ios/Kento` is the production SwiftUI iPhone app: a tab/navigation shell
-(**Inbox**, **Saved**, **Search**, **Review**) over content served entirely by
-the Rust core via the `Library` handle. It consumes the XCFramework through the
-KentoKit package with **no hand-written FFI glue**. The corpus is an in-memory
-seed today; the on-device SQLite store lands with the offline-database work
-(#118 / [ADR-020](../../docs/adr/020-mobile-storage-ownership-and-cache-policy.md)),
-behind the same `Library` surface.
+`apps/ios/Kento` is the production SwiftUI app, one target for iPhone and Mac
+(N-04) over content served entirely by the Rust core via the `Library` handle.
+Each platform has its own layout and capabilities over shared code:
+
+- `Kento/Shared`: the app entry point, library bootstrap and environment, the
+  reader, review, the backup and restore flows (`SettingsForm`), and the shared
+  components. Small platform-only modifiers live in
+  `Presentation/PlatformModifiers.swift`.
+- `Kento/iOS`: the iPhone tab shell (**Inbox**, **Saved**, **Search**,
+  **Review**) and Settings as a sheet.
+- `Kento/macOS`: the Mac sidebar shell (**Inbox**, **Later**, **Archive**,
+  **All Items**, **Review**) with the list beside the reader, toolbar search, and
+  Settings as a window (⌘,). This is a first, plain layout; the Mac design and
+  keyboard shortcuts come with #254 (R-13). It consumes the XCFramework through the
+KentoKit package with **no hand-written FFI glue**. The library is the
+on-device SQLite store (#118 /
+[ADR-020](../../docs/adr/020-mobile-storage-ownership-and-cache-policy.md)). A
+fresh install starts empty; the demo corpus (`Library()`) is only for SwiftUI
+previews and tests. If the library can't be opened, the app shows
+`LibraryUnavailableView` with recovery steps instead of the tabs, and share
+captures wait in the staging folder until it opens (R-01, R-02, ADR-034 D-12).
 
 `apps/ios/ShareExtension` is the **share-sheet capture extension**: it accepts a
 URL and/or selected text from any app's share sheet and stages it for the main
@@ -53,8 +67,7 @@ staged captures on its next launch/foreground.
   (`library.sources()`), and read/unread state, and exposes per-item swipe
   actions — mark read/unread, save for later, archive — that call the `Library`
   triage mutations and refresh in place. The reader offers the same actions from
-  its toolbar. Mutations apply to the in-memory corpus today; the SQLite store
-  (#118) persists them across launches behind the same surface.
+  its toolbar. Mutations persist in the on-device library across launches.
 - **Search** (`SearchView`) runs `library.searchFiltered(query:facets:)` with
   faceted filters — content type, status, tag, source, and a published-within
   date preset — mirroring the CLI/web facet set. Active facets show as removable
@@ -72,7 +85,9 @@ staged captures on its next launch/foreground.
 sheet is fast and offline-safe, and all ingestion logic lives in one place (the
 Rust core), never duplicated in the extension.
 
-- **`ShareViewController`** is the extension entry point. It reads the shared
+- **`ShareCaptureSaver`** (`ShareExtension/Shared`) does the work on both
+  platforms; **`ShareViewController`** (`ShareExtension/iOS`, UIKit, and
+  `ShareExtension/macOS`, AppKit) shows the status. Together they read the shared
   `NSItemProvider`s — a URL, plain text, or both — classifies the capture
   (`url`, `url_with_selection`, or `text`), and writes a single `StagedCapture`
   to the App Group drop folder, then completes immediately. It never touches the
@@ -103,16 +118,23 @@ for #119 and happens later behind the same `Library` surface.
 | `KentoKit/Package.swift` | yes | SwiftPM package: wrapper + binary/bindings targets + tests |
 | `KentoKit/Sources/KentoKit/*.swift` | yes | idiomatic wrapper (re-exports, `Identifiable`, `Date`, labels) |
 | `KentoKit/Tests/KentoKitTests/*.swift` | yes | XCTest suite (`swift test`) |
-| `Kento/App/*.swift` | yes | app entry point, DI container, ADR-020 storage seam, ADR-021 finalizer |
-| `Kento/Root/RootView.swift` | yes | tab/navigation shell |
-| `Kento/Features/**/*.swift` | yes | Inbox, Saved, Search, Review, Detail, Organize screens |
-| `Kento/Components/*.swift` | yes | shared list row, wrapping chip layout |
-| `Kento/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints) |
-| `Kento/Kento.entitlements` | yes | App Group `group.dev.pergamon` |
+| `Kento/Shared/App/*.swift` | yes | app entry point, library bootstrap, DI container, ADR-020 storage seam, ADR-021 finalizer |
+| `Kento/Shared/Root/*.swift` | yes | the screen shown when the library can't open |
+| `Kento/Shared/Features/**/*.swift` | yes | reader, highlights, organize, review, search facets, backup and restore |
+| `Kento/Shared/Components/*.swift` | yes | shared list row, triage actions, wrapping chip layout |
+| `Kento/Shared/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints), platform-only modifiers |
+| `Kento/iOS/**/*.swift` | yes | iPhone: tab shell, Inbox, Saved, Search, Settings sheet |
+| `Kento/macOS/*.swift` | yes | Mac: sidebar shell, list and reader, Settings window |
+| `Kento/Kento-iOS.entitlements` | yes | App Group `group.dev.pergamon` |
+| `Kento/Kento-macOS.entitlements` | yes | Mac sandbox, user-selected files, network, App Group (signed builds) |
+| `Kento/Kento-macOS-AdHoc.entitlements` | yes | the same without the App Group, for local unsigned Mac builds |
 | `Shared/*.swift` | yes | app+extension shared code: App Group, staging contract, inbox |
-| `ShareExtension/ShareViewController.swift` | yes | share-sheet capture → staged JSON |
+| `ShareExtension/Shared/*.swift` | yes | share capture → staged JSON (both platforms) |
+| `ShareExtension/iOS/*.swift`, `ShareExtension/macOS/*.swift` | yes | each platform's status view |
 | `ShareExtension/Info.plist` | yes | `NSExtension` share activation rules |
-| `ShareExtension/ShareExtension.entitlements` | yes | App Group `group.dev.pergamon` |
+| `ShareExtension/ShareExtension-*.entitlements` | yes | iPhone: App Group; Mac: sandbox and App Group, or sandbox only (ad-hoc) |
+| `KentoUITests/iOS/*.swift` | yes | UI checks on the iPhone Simulator (`scripts/ui-checks.sh`) |
+| `KentoUITests/macOS/*.swift` | yes | smoke checks of the Mac app |
 | `HostSmoke/main.swift` | yes | host-side smoke test (`scripts/smoke-macos.sh`) |
 | `project.yml` | yes | xcodegen spec for the app target |
 | `KentoKit/Sources/KentoBindings/*.swift` | no (generated) | UniFFI Swift bindings |
@@ -147,6 +169,31 @@ slice:
 cd apps/ios/KentoKit && swift test
 ```
 
+## Run the UI checks (iPhone Simulator)
+
+`KentoUITests` drives the app on the Simulator: an empty library on a fresh
+install, a failed open and the captures that wait for it (#247), and the backup,
+restore, undo, and export flows of spec 001 (quickstart §4). From the repo root,
+after `./scripts/build-ios.sh`:
+
+```sh
+./scripts/ui-checks.sh                         # every check
+./scripts/ui-checks.sh BackupRestoreUITests    # one class (or Class/testName)
+```
+
+The script writes the backup files the checks restore
+(`crates/kento-uniffi/tests/ui_fixtures.rs`) into the Simulator's Files app,
+then runs `xcodebuild test`. It uses a simulator named "kento restore checks"
+(or `KENTO_SIMULATOR`). Keep it for kento alone: UI tests from another project
+running at the same time can interrupt these. Leave the keyboard and mouse
+alone while it runs. CI doesn't run these checks.
+
+Debug builds accept launch arguments the checks use: `-KentoUITestReset YES`
+deletes the library first, `-KentoForceOpenFailure YES` makes the open fail,
+`-KentoStageCapture <url>` stages a capture as the share extension would, and
+`-KentoForceNoRoomForUndo YES` makes a restore skip undo. Release builds have
+none of them.
+
 ## Build & run the app
 
 From the repo root, after `./scripts/build-ios.sh`:
@@ -170,6 +217,25 @@ xcrun simctl launch booted dev.pergamon.app
 The app's App Group entitlement is applied ad-hoc on the Simulator, so no
 signing team is required for simulator builds. **Device** builds need a signing
 team with `group.dev.pergamon` registered on the provisioning profile.
+
+## Build & run on Mac
+
+The same scheme builds the native Mac app (not Catalyst). Until signing lands
+(#248), build it ad hoc with the entitlements that leave out the App Group; the
+library then lives in the app's own sandbox container, and the share extension
+reports "Sharing unavailable":
+
+```sh
+cd apps/ios && xcodegen generate
+xcodebuild -project Kento.xcodeproj -scheme Kento -destination 'platform=macOS' \
+  KENTO_MACOS_ENTITLEMENTS=Kento/Kento-macOS-AdHoc.entitlements \
+  KENTO_MACOS_SHARE_ENTITLEMENTS=ShareExtension/ShareExtension-macOS-AdHoc.entitlements \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
+```
+
+Add `test -only-testing:KentoUITests` (instead of `build`) for the Mac smoke
+checks; leave the keyboard and mouse alone while they run, and don't run them
+alongside another project's Mac UI tests.
 
 ## Fast inner loop (no Xcode, no package)
 

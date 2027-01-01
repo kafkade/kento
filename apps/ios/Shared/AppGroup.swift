@@ -35,7 +35,19 @@ enum AppGroup {
     /// provisioned (a bare Simulator with no signing team, on which sharing
     /// between the two processes is not possible).
     static func containerURL(fileManager: FileManager = .default) -> URL? {
-        fileManager.containerURL(forSecurityApplicationGroupIdentifier: identifier)
+        guard let url = fileManager.containerURL(forSecurityApplicationGroupIdentifier: identifier) else {
+            return nil
+        }
+        #if os(macOS)
+        // macOS returns the path even without the entitlement (an unsigned or
+        // ad-hoc build), and the sandbox then refuses every write. Only use
+        // the container if this process can write to it.
+        let library = url.appendingPathComponent("Library", isDirectory: true)
+        guard (try? fileManager.createDirectory(at: library, withIntermediateDirectories: true)) != nil else {
+            return nil
+        }
+        #endif
+        return url
     }
 
     /// The `.../staging/inbox` drop folder in the shared container, or `nil` when

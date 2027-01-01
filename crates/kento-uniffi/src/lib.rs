@@ -1301,15 +1301,15 @@ impl Library {
     }
 
     /// Opens (creating and migrating if needed) the on-device SQLite library at
-    /// `path`, seeding the demo corpus on first launch (an empty database).
+    /// `path`. A new library starts empty: demo content is never seeded into a
+    /// real library (R-01, ADR-034 D-12); it lives only in [`Self::new`].
     ///
     /// This is the persistent store the iOS app opens against its App Group
     /// container (#118 / ADR-020).
     ///
     /// # Errors
     ///
-    /// [`KentoError::Storage`] if the database cannot be opened, migrated, or
-    /// seeded.
+    /// [`KentoError::Storage`] if the database cannot be opened or migrated.
     #[uniffi::constructor]
     #[allow(clippy::needless_pass_by_value)] // owned args are the idiomatic UniFFI signature
     pub fn open(path: String) -> Result<Arc<Self>, KentoError> {
@@ -1321,9 +1321,6 @@ impl Library {
         if let Some(dir) = path.parent() {
             let live = db.local_library_state()?.restore_id;
             kento_storage::restore::recover_previous(dir, live.as_deref());
-        }
-        if db.is_empty()? {
-            seed(&db)?;
         }
         Ok(Arc::new(Self {
             db: Mutex::new(db),
@@ -2359,6 +2356,26 @@ mod tests {
     #[test]
     fn lists_all_items() {
         assert_eq!(library().items().len(), 5);
+    }
+
+    // R-01 (#247): a real library is never seeded with demo content.
+    #[test]
+    fn open_starts_empty_and_stays_empty_on_reopen() {
+        let dir = std::env::temp_dir().join(format!("kento-open-empty-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("kento.db").to_string_lossy().into_owned();
+
+        let lib = Library::open(path.clone()).unwrap();
+        assert!(lib.items().is_empty());
+        assert_eq!(lib.storage_info().highlight_count, 0);
+        drop(lib);
+
+        let reopened = Library::open(path).unwrap();
+        assert!(reopened.items().is_empty());
+        assert!(reopened.tags().is_empty());
+        assert!(reopened.collections().is_empty());
+        drop(reopened);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

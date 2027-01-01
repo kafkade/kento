@@ -6,6 +6,9 @@ name: Kento
 #   cd apps/ios && xcodegen generate
 #   xcodebuild -project Kento.xcodeproj -scheme Kento \
 #       -destination 'platform=iOS Simulator,name=iPhone 17' build
+#   xcodebuild -project Kento.xcodeproj -scheme Kento -destination 'platform=macOS' \
+#       KENTO_MACOS_ENTITLEMENTS=Kento/Kento-macOS-AdHoc.entitlements \
+#       KENTO_MACOS_SHARE_ENTITLEMENTS=ShareExtension/ShareExtension-macOS-AdHoc.entitlements build
 
 options:
   bundleIdPrefix: dev.pergamon
@@ -28,15 +31,25 @@ packages:
     path: KentoKit
 
 targets:
+  # One app for iPhone and Mac (N-04, R-13): shared code in Kento/Shared, and
+  # each platform's own layout and capabilities in Kento/iOS (tabs) and
+  # Kento/macOS (sidebar, Settings window).
   Kento:
     type: application
-    platform: iOS
-    deploymentTarget: "26.0"
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources:
-      - path: Kento
+      - path: Kento/Shared
+      - path: Kento/iOS
+        destinationFilters: [iOS]
+      - path: Kento/macOS
+        destinationFilters: [macOS]
       # Cross-process staging model + drop-folder helpers, shared verbatim with
       # the share extension so both speak one on-disk contract (ADR-021).
       - path: Shared
+      # The app icon, used straight from brand/ (shipped there, never edited here).
+      - path: ../../brand/assets/app-icon/kento.icon
+        group: Kento
     dependencies:
       - package: KentoKit
         product: KentoKit
@@ -46,17 +59,57 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.pergamon.app
+        PRODUCT_NAME: Kento
         GENERATE_INFOPLIST_FILE: "YES"
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_CFBundleDisplayName: kento
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.news
+        ASSETCATALOG_COMPILER_APPICON_NAME: kento
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        # The Rust core's Mac slice is arm64 only (Apple silicon).
+        "EXCLUDED_ARCHS[sdk=macosx*]": x86_64
         # App Group container shared with the share extension (#119), per
         # ADR-020. Applied ad-hoc on the Simulator (no team required); device
-        # builds need a signing team with `group.dev.pergamon` registered on the
-        # provisioning profile.
-        CODE_SIGN_ENTITLEMENTS: Kento/Kento.entitlements
+        # and signed Mac builds need a team with the group on the provisioning
+        # profile (#248). Local unsigned Mac builds pass
+        # KENTO_MACOS_ENTITLEMENTS=Kento/Kento-macOS-AdHoc.entitlements, which
+        # has no App Group.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": Kento/Kento-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Kento/Kento-iOS.entitlements
+        KENTO_MACOS_ENTITLEMENTS: Kento/Kento-macOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": "$(KENTO_MACOS_ENTITLEMENTS)"
+        "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": "YES"
+    # `xcodebuild test -scheme Kento` runs the UI checks for the destination's
+    # platform; CI only builds.
+    scheme:
+      testTargets:
+        - KentoUITests
+
+  # UI checks, per platform. iPhone (KentoUITests/iOS): the library and backup
+  # flows on the Simulator (#276, spec 001 quickstart §4, #247); run them with
+  # scripts/ui-checks.sh, which prepares the backup files they pick. Mac
+  # (KentoUITests/macOS): smoke checks of the Mac layout (#248), run with
+  # `-destination 'platform=macOS'` and the ad-hoc entitlements (top of this
+  # file). Not run in CI.
+  KentoUITests:
+    type: bundle.ui-testing
+    platform: auto
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: KentoUITests/iOS
+        destinationFilters: [iOS]
+      - path: KentoUITests/macOS
+        destinationFilters: [macOS]
+    dependencies:
+      - target: Kento
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.pergamon.app.UITests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_TARGET_NAME: Kento
 
   # The share extension (#119 / ADR-021). It stays deliberately lightweight: it
   # only captures a URL / text / title from the share sheet and writes one atomic
@@ -66,10 +119,16 @@ targets:
   # finalizes the staged captures on next open.
   KentoShareExtension:
     type: app-extension
-    platform: iOS
-    deploymentTarget: "26.0"
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources:
-      - path: ShareExtension
+      - path: ShareExtension/Shared
+      - path: ShareExtension/iOS
+        destinationFilters: [iOS]
+      - path: ShareExtension/macOS
+        destinationFilters: [macOS]
+      - path: ShareExtension/Info.plist
+        buildPhase: none
       - path: Shared
     settings:
       base:
@@ -78,5 +137,10 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         INFOPLIST_FILE: ShareExtension/Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"
+        "EXCLUDED_ARCHS[sdk=macosx*]": x86_64
         # Same App Group as the app, so the drop folder is the one the app drains.
-        CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": ShareExtension/ShareExtension-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": ShareExtension/ShareExtension-iOS.entitlements
+        KENTO_MACOS_SHARE_ENTITLEMENTS: ShareExtension/ShareExtension-macOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": "$(KENTO_MACOS_SHARE_ENTITLEMENTS)"
+        "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": "YES"

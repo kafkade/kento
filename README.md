@@ -39,10 +39,9 @@ where you are.
 That is the app's job. Feeds, saved pages, highlights, and reviews arrive in many passes;
 kento makes them line up in one place, and keeps your bearings in what you have read.
 
-The name is written in lowercase everywhere, like the other
-[kafkade apps](https://github.com/kafkade/brand). The project was called *pergamon* until
-December 2026; it was renamed because a reading app with that name already ships on the App
-Store.
+The name is written in lowercase everywhere, like the other kafkade apps. The project was
+called *pergamon* until December 2026; it was renamed because a reading app with that name
+already ships on the App Store.
 
 ---
 

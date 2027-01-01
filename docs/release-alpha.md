@@ -2,7 +2,7 @@
 
 **Status:** Approved 2026-12-06 (owner), with open decisions listed at the end.
 Product direction: [ADR-034](adr/034-iphone-mac-first-product-direction.md).
-GitHub milestone: *Alpha — kento iPhone + Mac (personal)*; tracking epic #263.
+GitHub milestone: *Alpha — kento iPhone + Mac (personal)*; order of work: roadmap issue #263.
 
 ## Which document governs
 
@@ -89,7 +89,7 @@ Requirement IDs below are stable; issues, PRs, and tests reference them.
 | N-06 | Responsiveness | Inbox and search render and actions complete in under 100 ms with 20,000 items, 500 feeds, and 5,000 highlights on the owner's devices. |
 | N-07 | Accessibility baseline | VoiceOver labels on all controls, Dynamic Type, no meaning by colour alone. |
 | N-08 | FFI safety | No panics escape the FFI; one owner opens, uses, and closes the database handle; network work never holds the database handle; cancellation on backgrounding is defined and tested. |
-| N-09 | Distribution readiness | Privacy manifest and required-reason API declarations, export-compliance answers, app icon from the kento brand (the tinted mark, [#287](https://github.com/kafkade/kento/issues/287)), and the CloudKit production schema are in place before the distribution candidate. |
+| N-09 | Distribution readiness | Privacy manifest and required-reason API declarations, export-compliance answers, app icon from the kento brand (the redrawn mark, [#300](https://github.com/kafkade/kento/issues/300)), and the CloudKit production schema are in place before the distribution candidate. |
 | N-10 | Data ownership promise | Settings shows that the library stays on the user's devices with no kento account or servers, that data is never sold or shared, and exactly what network traffic happens: fetching the feeds the user subscribed to, discovering a feed from a site address the user typed, fetching pages the user saved (following redirects within a bounded limit), and, only if the user opts in, end-to-end-encrypted sync through their own iCloud. There are no analytics, telemetry, or third-party services. Every statement stays true of the shipped build. |
 
 ## Explicitly not in the alpha
