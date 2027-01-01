@@ -231,7 +231,7 @@ fn parse_outline_attrs(e: &BytesStart<'_>) -> Result<OpmlOutline, FeedError> {
 /// practice with in-memory buffers).
 pub fn generate_opml(title: &str, outlines: &[OpmlOutline]) -> Result<String, FeedError> {
     let mut buffer = Vec::new();
-    let mut writer = Writer::new_with_indent(&mut buffer, b' ', 2);
+    let mut writer = Writer::new_with_indent(&mut buffer, ' ', 2);
 
     // XML declaration.
     writer
