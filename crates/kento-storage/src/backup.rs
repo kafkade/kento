@@ -49,7 +49,11 @@
 //! content_rules.json     [ContentRule]
 //! content_item_tags.json      [(content_item_id, tag_id)]
 //! collection_items.json       [(content_item_id, collection_id, sort_order)]
+//! feed_skipped_entries.json   [(feed_id, entry_key)]  (schema 18+; optional on read)
 //! ```
+//!
+//! `feeds.json` holds every feed row, including unsubscribed ones, so items
+//! kept after unsubscribing keep their source label.
 //!
 //! # Encrypted container format
 //!
@@ -238,6 +242,7 @@ mod entry {
     pub const CONTENT_RULES: &str = "content_rules.json";
     pub const CONTENT_ITEM_TAGS: &str = "content_item_tags.json";
     pub const COLLECTION_ITEMS: &str = "collection_items.json";
+    pub const FEED_SKIPPED_ENTRIES: &str = "feed_skipped_entries.json";
 }
 
 /// Write a full backup of `db` to `writer` as a canonical ZIP archive.
@@ -257,7 +262,7 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
     let feed_folders = db.list_feed_folders()?;
-    let feeds = db.list_feeds()?;
+    let feeds = db.list_all_feeds()?;
     let content_items = db.list_all_content_items()?;
     let tags = db.list_tags()?;
     let collections = db.list_collections()?;
@@ -270,6 +275,7 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
     let rules = db.list_rules()?;
     let content_item_tags = db.list_all_content_item_tags()?;
     let collection_items = db.list_all_collection_items()?;
+    let feed_skipped_entries = db.list_all_feed_skipped_entries()?;
 
     let manifest = BackupManifest {
         app: MANIFEST_APP.to_owned(),
@@ -299,6 +305,12 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
         &content_item_tags,
     )?;
     write_entry(&mut zip, &opts, entry::COLLECTION_ITEMS, &collection_items)?;
+    write_entry(
+        &mut zip,
+        &opts,
+        entry::FEED_SKIPPED_ENTRIES,
+        &feed_skipped_entries,
+    )?;
 
     zip.finish().map_err(|e| {
         zip_error(e, |m| {
@@ -319,7 +331,8 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
         + review_logs.len()
         + rules.len()
         + content_item_tags.len()
-        + collection_items.len();
+        + collection_items.len()
+        + feed_skipped_entries.len();
 
     Ok(BackupStats {
         feeds: feeds.len(),
@@ -341,7 +354,7 @@ pub fn export<W: Write + Seek>(db: &Database, writer: W) -> Result<BackupStats, 
 /// Returns [`StorageError`] if a table cannot be read.
 pub fn stats(db: &Database) -> Result<BackupStats, StorageError> {
     let feed_folders = db.list_feed_folders()?.len();
-    let feeds = db.list_feeds()?.len();
+    let feeds = db.list_all_feeds()?.len();
     let content_items = db.list_all_content_items()?.len();
     let highlights = db.list_all_highlight_meta()?.len();
     let tags = db.list_tags()?.len();
@@ -363,7 +376,8 @@ pub fn stats(db: &Database) -> Result<BackupStats, StorageError> {
         + review_logs
         + rules
         + db.list_all_content_item_tags()?.len()
-        + db.list_all_collection_items()?.len();
+        + db.list_all_collection_items()?.len()
+        + db.list_all_feed_skipped_entries()?.len();
     Ok(BackupStats {
         feeds,
         content_items,
@@ -451,6 +465,8 @@ pub(crate) fn restore_with_manifest<R: Read + Seek>(
     let content_item_tags: Vec<(Uuid, Uuid)> = read_entry(&mut archive, entry::CONTENT_ITEM_TAGS)?;
     let collection_items: Vec<(Uuid, Uuid, i32)> =
         read_entry(&mut archive, entry::COLLECTION_ITEMS)?;
+    let feed_skipped_entries: Vec<(Uuid, String)> =
+        read_entry_or_default(&mut archive, entry::FEED_SKIPPED_ENTRIES)?;
 
     db.restore_backup(
         &feed_folders,
@@ -467,6 +483,7 @@ pub(crate) fn restore_with_manifest<R: Read + Seek>(
         &review_cards,
         &review_logs,
         &rules,
+        &feed_skipped_entries,
     )
     .map_err(insert_error)?;
 
@@ -483,7 +500,8 @@ pub(crate) fn restore_with_manifest<R: Read + Seek>(
         + review_logs.len()
         + rules.len()
         + content_item_tags.len()
-        + collection_items.len();
+        + collection_items.len()
+        + feed_skipped_entries.len();
 
     Ok((
         BackupStats {

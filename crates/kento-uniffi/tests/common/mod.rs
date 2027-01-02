@@ -33,6 +33,7 @@ pub const PASSPHRASE: &str = "correct horse battery staple";
 pub const BACKUP_TABLES: &[&str] = &[
     "feed_folders",
     "feeds",
+    "feed_skipped_entries",
     "content_items",
     "content_items_fts",
     "bookmark_meta",
@@ -106,6 +107,10 @@ pub fn seed(db: &Database, label: &str) {
         description: None,
         folder_id: Some(folder.id),
         last_fetched_at: None,
+        last_successful_fetch_at: None,
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: true,
         created_at: now,
         updated_at: now,
         etag: Some("W/\"1\"".to_owned()),
@@ -136,6 +141,40 @@ pub fn seed(db: &Database, label: &str) {
         guid: Some(format!("{label}-guid")),
         summary: None,
     })
+    .unwrap();
+    // A first fetch (spec 002 D1) whose 20 kept entries are the post above,
+    // already in the library, so only the 21st is recorded as skipped.
+    let entry = |guid: String, url: String| kento_storage::FeedEntry {
+        guid: Some(guid),
+        url: Some(url),
+        title: "entry".to_owned(),
+        author: None,
+        summary: None,
+        content_text: None,
+        published_at: None,
+    };
+    let mut entries: Vec<_> = (0..20)
+        .map(|_| {
+            entry(
+                format!("{label}-guid"),
+                format!("https://example.com/{label}/post"),
+            )
+        })
+        .collect();
+    entries.push(entry(
+        format!("{label}-skipped"),
+        format!("https://example.com/{label}/skipped"),
+    ));
+    db.apply_feed_fetch(
+        feed.id,
+        &kento_storage::FeedFetchResult::Fetched {
+            entries,
+            etag: feed.etag.clone(),
+            last_modified: None,
+            new_url: None,
+        },
+        now,
+    )
     .unwrap();
 
     let bookmark = ContentItem {

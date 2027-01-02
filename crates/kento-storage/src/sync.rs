@@ -1237,7 +1237,7 @@ impl Database {
         let mut n = 0usize;
 
         // Feeds (subscriptions) — no synced dependencies.
-        for feed in db.list_feeds()? {
+        for feed in db.list_all_feeds()? {
             n += db.baseline_upsert(
                 EntityType::FeedSubscription,
                 &feed.id.to_string(),

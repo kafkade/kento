@@ -41,6 +41,10 @@ fn feed_insert_and_get() {
         error_count: 0,
         last_error: None,
         last_fetched_at: Some(now()),
+        last_successful_fetch_at: Some(now()),
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: false,
         folder_id: None,
         created_at: now(),
         updated_at: now(),
@@ -218,6 +222,10 @@ fn feed_item_meta_round_trip() {
         error_count: 0,
         last_error: None,
         last_fetched_at: None,
+        last_successful_fetch_at: None,
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: false,
         folder_id: None,
         created_at: now(),
         updated_at: now(),
@@ -1064,6 +1072,10 @@ fn backup_round_trip() {
         description: Some("An example feed".to_owned()),
         folder_id: Some(folder.id),
         last_fetched_at: None,
+        last_successful_fetch_at: None,
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: false,
         created_at: now(),
         updated_at: now(),
         etag: Some("W/\"abc\"".to_owned()),
@@ -1198,6 +1210,7 @@ fn backup_round_trip() {
         &[],
         &[],
         &[],
+        &[],
     )
     .unwrap_or_else(|e| unreachable!("restore failed: {e}"));
 
@@ -1271,6 +1284,7 @@ fn restore_rejects_nonempty_database() {
         &[],
         &[],
         &[],
+        &[],
     );
     match result {
         Ok(()) => unreachable!("expected restore to fail on non-empty DB"),
@@ -1287,8 +1301,8 @@ fn schema_version_returns_latest() {
     let version = db
         .schema_version()
         .unwrap_or_else(|e| unreachable!("version: {e}"));
-    // V17 adds the local-only restore marker (ADR-035).
-    assert_eq!(version, 17);
+    // V18 adds feed subscriptions (spec 002).
+    assert_eq!(version, 18);
 }
 
 #[test]
@@ -2483,6 +2497,7 @@ fn backup_restore_includes_notes() {
         &[],
         &[],
         &[],
+        &[],
     )
     .unwrap_or_else(|e| unreachable!("restore: {e}"));
 
@@ -3165,6 +3180,10 @@ mod review_stats_tests {
                 error_count: 0,
                 last_error: None,
                 last_fetched_at: None,
+                last_successful_fetch_at: None,
+                unsubscribed_at: None,
+                next_attempt_at: None,
+                needs_first_fetch: false,
                 folder_id: None,
                 created_at: now(),
                 updated_at: now(),
@@ -3581,6 +3600,7 @@ fn content_rule_backup_restore() {
         &[],
         &[],
         &rules,
+        &[],
     )
     .unwrap_or_else(|e| unreachable!("restore: {e}"));
 
@@ -3703,6 +3723,10 @@ fn usage_stats_top_sources_from_feed() {
         error_count: 0,
         last_error: None,
         last_fetched_at: None,
+        last_successful_fetch_at: None,
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: false,
         folder_id: None,
         created_at: n,
         updated_at: n,
@@ -3957,6 +3981,10 @@ fn feed_health_classifies_errors() {
         etag: None,
         last_modified_header: None,
         last_fetched_at: Some(now()),
+        last_successful_fetch_at: Some(now()),
+        unsubscribed_at: None,
+        next_attempt_at: None,
+        needs_first_fetch: false,
         last_error: None,
         error_count: 0,
         folder_id: None,

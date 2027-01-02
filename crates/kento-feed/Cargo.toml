@@ -17,5 +17,7 @@ kento-core = { workspace = true }
 thiserror = { workspace = true }
 feed-rs = { workspace = true }
 quick-xml = { workspace = true }
+scraper = { workspace = true }
+url = { workspace = true }
 time = { workspace = true }
 uuid = { workspace = true }

@@ -50,6 +50,8 @@ struct RootView: View {
 }
 
 #Preview {
+    let environment = AppEnvironment.preview()
     RootView()
-        .environmentObject(AppEnvironment.preview())
+        .environmentObject(environment)
+        .environmentObject(environment.feeds)
 }

@@ -51,8 +51,14 @@ final class AppEnvironment: ObservableObject {
     @Published var isRestoring = false {
         didSet {
             if oldValue, !isRestoring { finalizePendingCaptures() }
+            // A refresh never writes into a library being replaced (spec 002).
+            if isRestoring { feeds.cancel() }
         }
     }
+
+    /// The reader's feeds and the one refresh in flight (spec 002). It never
+    /// starts a refresh while ``isRestoring`` is `true`.
+    let feeds: FeedRefresher
 
     /// The capture drain in flight, if any; a restore waits for it so no
     /// capture is ingested into the library being replaced.
@@ -68,6 +74,8 @@ final class AppEnvironment: ObservableObject {
         self.storage = storage
         self.staging = staging
         self.coreVersion = libraryVersion()
+        self.feeds = FeedRefresher(library: library)
+        feeds.isRestoring = { [weak self] in self?.isRestoring ?? false }
     }
 
     /// Opens the on-device library at `storage.databaseURL` (#118). A new

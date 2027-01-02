@@ -72,6 +72,21 @@ staged captures on its next launch/foreground.
   faceted filters — content type, status, tag, source, and a published-within
   date preset — mirroring the CLI/web facet set. Active facets show as removable
   chips.
+- **Feeds** (spec 002; `Kento/Shared/Features/Feeds`): subscribe by a feed's
+  or a website's address (`SubscribeForm`, with `CandidatePicker` when a page
+  lists several feeds), the feed list grouped by folder with each feed's
+  health in words (`FeedListView`, `FeedRow`), and a feed's items
+  (`FeedItemsView`). On iPhone, the Inbox's **Feeds** button opens the list,
+  and a line under the Inbox title appears while a feed is failing; on Mac,
+  feeds have a section in the sidebar, with **Refresh Feeds** (⌘R) and
+  **Subscribe** in the toolbar. `FeedRefresher`, owned by `AppEnvironment`,
+  keeps one refresh in flight off the main actor: on launch and return to the
+  foreground (only with a network path, through `NWPathMonitor`), on pull to
+  refresh and ⌘R, and, on iPhone, in the background
+  (`com.kafkade.kento.feed-refresh`, best effort, in `Kento/iOS/Info-iOS.plist`
+  and `Kento/iOS/App/BackgroundRefresh.swift`). It never starts while a
+  restore runs, and shows outcomes in a status line, never a dialog. The
+  fetching itself happens in the Rust core (ADR-037).
 - **Bookmarks & organization** (`SavedView`) folds collection and tag browsing
   into the Saved tab via a scope picker (All / Status / Collections / Tags),
   including a nested collection tree with per-collection counts. The reader's
@@ -123,8 +138,9 @@ for #119 and happens later behind the same `Library` surface.
 | `Kento/Shared/Features/**/*.swift` | yes | reader, highlights, organize, review, search facets, backup and restore |
 | `Kento/Shared/Components/*.swift` | yes | shared list row, triage actions, wrapping chip layout |
 | `Kento/Shared/Presentation/*.swift` | yes | SwiftUI styling (SF Symbols, tints), platform-only modifiers |
-| `Kento/iOS/**/*.swift` | yes | iPhone: tab shell, Inbox, Saved, Search, Settings sheet |
-| `Kento/macOS/*.swift` | yes | Mac: sidebar shell, list and reader, Settings window |
+| `Kento/iOS/**/*.swift` | yes | iPhone: tab shell, Inbox, feed list screen, Saved, Search, Settings sheet, background refresh |
+| `Kento/iOS/Info-iOS.plist` | yes | iPhone-only Info.plist keys (background feed refresh), merged into the generated one |
+| `Kento/macOS/**/*.swift` | yes | Mac: sidebar shell with feeds, list and reader, Settings window, Refresh Feeds command |
 | `Kento/Kento-iOS.entitlements` | yes | App Group `group.dev.pergamon` |
 | `Kento/Kento-macOS.entitlements` | yes | Mac sandbox, user-selected files, network, App Group (signed builds) |
 | `Kento/Kento-macOS-AdHoc.entitlements` | yes | the same without the App Group, for local unsigned Mac builds |
@@ -134,7 +150,9 @@ for #119 and happens later behind the same `Library` surface.
 | `ShareExtension/Info.plist` | yes | `NSExtension` share activation rules |
 | `ShareExtension/ShareExtension-*.entitlements` | yes | iPhone: App Group; Mac: sandbox and App Group, or sandbox only (ad-hoc) |
 | `KentoUITests/iOS/*.swift` | yes | UI checks on the iPhone Simulator (`scripts/ui-checks.sh`) |
-| `KentoUITests/macOS/*.swift` | yes | smoke checks of the Mac app |
+| `KentoUITests/macOS/*.swift` | yes | smoke and feed checks of the Mac app |
+| `KentoUITests/Support/*.swift` | yes | a local feed server for the feed checks, over the Rust tests' feed fixtures |
+| `KentoUITests/KentoUITests-macOS.entitlements` | yes | lets the Mac test runner's feed server listen on localhost |
 | `HostSmoke/main.swift` | yes | host-side smoke test (`scripts/smoke-macos.sh`) |
 | `project.yml` | yes | xcodegen spec for the app target |
 | `KentoKit/Sources/KentoBindings/*.swift` | no (generated) | UniFFI Swift bindings |
@@ -172,13 +190,18 @@ cd apps/ios/KentoKit && swift test
 ## Run the UI checks (iPhone Simulator)
 
 `KentoUITests` drives the app on the Simulator: an empty library on a fresh
-install, a failed open and the captures that wait for it (#247), and the backup,
-restore, undo, and export flows of spec 001 (quickstart §4). From the repo root,
-after `./scripts/build-ios.sh`:
+install, a failed open and the captures that wait for it (#247), the backup,
+restore, undo, and export flows of spec 001 (quickstart §4), and feeds
+(`FeedsUITests`, spec 002: subscribe, choose among a site's feeds, the offline
+message, a failing feed's reason, unsubscribe). The feed checks serve their
+feeds from `FixtureFeedServer` (`KentoUITests/Support`), a small server the
+test starts on localhost, and type its `http://localhost:<port>/…` addresses
+into the subscribe form. From the repo root, after `./scripts/build-ios.sh`:
 
 ```sh
 ./scripts/ui-checks.sh                         # every check
 ./scripts/ui-checks.sh BackupRestoreUITests    # one class (or Class/testName)
+./scripts/ui-checks.sh FeedsUITests            # the feed checks
 ```
 
 The script writes the backup files the checks restore
@@ -234,8 +257,12 @@ xcodebuild -project Kento.xcodeproj -scheme Kento -destination 'platform=macOS' 
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
 ```
 
-Add `test -only-testing:KentoUITests` (instead of `build`) for the Mac smoke
-checks; leave the keyboard and mouse alone while they run, and don't run them
+CI builds the app this way, and for the iOS Simulator, on pull requests that
+touch the app or a crate it links (`docs/ci-jobs.md`).
+
+Add `test -only-testing:KentoUITests` (instead of `build`) for the Mac checks:
+`MacSmokeUITests` and `FeedsMacUITests` (subscribe, ⌘R, unsubscribe; spec
+002). Leave the keyboard and mouse alone while they run, and don't run them
 alongside another project's Mac UI tests.
 
 If a Mac build was quit by killing it, macOS may reopen it with no window, from

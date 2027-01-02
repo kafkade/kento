@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture Undated</title>
+    <link>https://undated.example.com/</link>
+    <item>
+      <title>Undated 1</title>
+      <link>https://undated.example.com/1</link>
+      <guid>undated-1</guid>
+    </item>
+    <item>
+      <title>Undated 2</title>
+      <link>https://undated.example.com/2</link>
+      <guid>undated-2</guid>
+    </item>
+    <item>
+      <title>Undated 3</title>
+      <link>https://undated.example.com/3</link>
+      <guid>undated-3</guid>
+    </item>
+    <item>
+      <title>Undated 4</title>
+      <link>https://undated.example.com/4</link>
+      <guid>undated-4</guid>
+    </item>
+    <item>
+      <title>Undated 5</title>
+      <link>https://undated.example.com/5</link>
+      <guid>undated-5</guid>
+    </item>
+    <item>
+      <title>Undated 6</title>
+      <link>https://undated.example.com/6</link>
+      <guid>undated-6</guid>
+    </item>
+    <item>
+      <title>Undated 7</title>
+      <link>https://undated.example.com/7</link>
+      <guid>undated-7</guid>
+    </item>
+    <item>
+      <title>Undated 8</title>
+      <link>https://undated.example.com/8</link>
+      <guid>undated-8</guid>
+    </item>
+    <item>
+      <title>Undated 9</title>
+      <link>https://undated.example.com/9</link>
+      <guid>undated-9</guid>
+    </item>
+    <item>
+      <title>Undated 10</title>
+      <link>https://undated.example.com/10</link>
+      <guid>undated-10</guid>
+    </item>
+    <item>
+      <title>Undated 11</title>
+      <link>https://undated.example.com/11</link>
+      <guid>undated-11</guid>
+    </item>
+    <item>
+      <title>Undated 12</title>
+      <link>https://undated.example.com/12</link>
+      <guid>undated-12</guid>
+    </item>
+    <item>
+      <title>Undated 13</title>
+      <link>https://undated.example.com/13</link>
+      <guid>undated-13</guid>
+    </item>
+    <item>
+      <title>Undated 14</title>
+      <link>https://undated.example.com/14</link>
+      <guid>undated-14</guid>
+    </item>
+    <item>
+      <title>Undated 15</title>
+      <link>https://undated.example.com/15</link>
+      <guid>undated-15</guid>
+    </item>
+    <item>
+      <title>Undated 16</title>
+      <link>https://undated.example.com/16</link>
+      <guid>undated-16</guid>
+    </item>
+    <item>
+      <title>Undated 17</title>
+      <link>https://undated.example.com/17</link>
+      <guid>undated-17</guid>
+    </item>
+    <item>
+      <title>Undated 18</title>
+      <link>https://undated.example.com/18</link>
+      <guid>undated-18</guid>
+    </item>
+    <item>
+      <title>Undated 19</title>
+      <link>https://undated.example.com/19</link>
+      <guid>undated-19</guid>
+    </item>
+    <item>
+      <title>Undated 20</title>
+      <link>https://undated.example.com/20</link>
+      <guid>undated-20</guid>
+    </item>
+    <item>
+      <title>Undated 21</title>
+      <link>https://undated.example.com/21</link>
+      <guid>undated-21</guid>
+    </item>
+    <item>
+      <title>Undated 22</title>
+      <link>https://undated.example.com/22</link>
+      <guid>undated-22</guid>
+    </item>
+    <item>
+      <title>Undated 23</title>
+      <link>https://undated.example.com/23</link>
+      <guid>undated-23</guid>
+    </item>
+    <item>
+      <title>Undated 24</title>
+      <link>https://undated.example.com/24</link>
+      <guid>undated-24</guid>
+    </item>
+    <item>
+      <title>Undated 25</title>
+      <link>https://undated.example.com/25</link>
+      <guid>undated-25</guid>
+    </item>
+  </channel>
+</rss>

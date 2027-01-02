@@ -55,7 +55,14 @@ use kento_core::status::DocumentStatus as CoreStatus;
 use kento_storage::backup;
 
 mod export;
+mod feeds;
 mod restore;
+#[cfg(feature = "test-support")]
+pub use feeds::fetch::FetchPolicy;
+pub use feeds::{
+    FeedCandidate, FeedFailure, FeedFolderView, FeedHealth, FeedRefreshReport, FeedSubscription,
+    RefreshTrigger, SubscribeError, SubscribeOutcome, UnsubscribeSummary,
+};
 use kento_storage::{BackupStats, Database, StorageError};
 pub use restore::{PendingRestore, PreviousLibraryInfo, RestoreError, RestorePreview};
 
@@ -656,8 +663,9 @@ struct Lookups {
 impl Lookups {
     /// Builds the lookups from the whole library in a handful of bulk queries.
     fn build(db: &Database) -> Result<Self, StorageError> {
+        // Every feed row: items kept after unsubscribing keep their label.
         let feed_titles: HashMap<Uuid, String> = db
-            .list_feeds()?
+            .list_all_feeds()?
             .into_iter()
             .map(|f| (f.id, f.title))
             .collect();
@@ -1026,6 +1034,10 @@ fn seed(db: &Database) -> Result<(), StorageError> {
             error_count: 0,
             last_error: None,
             last_fetched_at: None,
+            last_successful_fetch_at: None,
+            unsubscribed_at: None,
+            next_attempt_at: None,
+            needs_first_fetch: false,
             folder_id: None,
             created_at: feed_created,
             updated_at: feed_created,
@@ -1223,6 +1235,9 @@ pub struct Library {
     /// `true` while a restore is prepared but not yet committed or cancelled,
     /// or while a commit or undo runs; a second one gets `RestoreError::Busy`.
     restore_busy: Mutex<bool>,
+    /// Feed refresh state: the generation restores bump, the running and
+    /// cancel flags, and the HTTP client (spec 002).
+    feeds: feeds::FeedState,
 }
 
 /// A configured remote-sync session: the HTTP-backed engine plus the local
@@ -1297,6 +1312,7 @@ impl Library {
             sync: Mutex::new(None),
             path: None,
             restore_busy: Mutex::new(false),
+            feeds: feeds::FeedState::default(),
         })
     }
 
@@ -1327,6 +1343,7 @@ impl Library {
             sync: Mutex::new(None),
             path: Some(path),
             restore_busy: Mutex::new(false),
+            feeds: feeds::FeedState::default(),
         }))
     }
 

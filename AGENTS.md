@@ -215,7 +215,7 @@ before changing an area:
 | --- | --- |
 | Product direction and alpha scope | **034** (iPhone + Mac first) |
 | Core model and storage | 001 zero-I/O core, 002 content taxonomy, 006 schema + FTS5, 010 bookmark vs article, 035 atomic restore and undo |
-| Content | 003 feed parsing, 004 extraction, 005 FSRS |
+| Content | 003 feed parsing, 004 extraction, 005 FSRS, 037 feed fetching in the app |
 | Platforms | 007 platform boundaries (amended by 034), 019 UniFFI boundary, 020 mobile storage (amended by 035), 021 share extension |
 | Vault format: encryption at rest, backups, keys, sync record | **036** (adopts the shared [kafkade vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md); amends 022, 024, 030, 034, and spec 001 D1) |
 | Sync | 022 protocol and envelope, 024 device onboarding and keys, 025 background scheduling, 030 trust hardening (amended by 034 for the CloudKit transport, and by 036 for the Apple app); 023 conflict policy (retained) |
@@ -292,16 +292,19 @@ The [CHANGELOG](CHANGELOG.md) is the detailed record. In short:
 - **Core and storage:** unified content model, SQLite + FTS5 with embedded migrations, CRUD, faceted
   search, collections and tags, highlights and notes, FSRS-5 review cards and logs, duplicate
   detection and merge, link health, full backup and restore.
-- **Ingestion:** RSS/Atom/JSON Feed with conditional GET and health tracking; OPML; article,
-  metadata, and PDF extraction; importers for Raindrop, Pocket, Kindle, Readwise.
+- **Ingestion:** RSS/Atom/JSON Feed with conditional GET and health tracking; feed discovery
+  from a web page (`kento-feed`); OPML; article, metadata, and PDF extraction; importers for
+  Raindrop, Pocket, Kindle, Readwise.
 - **Apple app (`apps/ios`, iPhone and Mac):** on-device SQLite library; inbox triage; offline
-  reader; highlights and notes; review queue; faceted search; tags and collections; backup
-  export (optionally passphrase-protected), safe restore with a preview and one-step undo, OPML
-  and JSON export; share extension that stages captures for the app to ingest; the app icon
+  reader; highlights and notes; review queue; faceted search; tags and collections; feeds
+  (subscribe by feed or site address, refresh on launch, foreground, pull and ⌘R, iPhone
+  background refresh, health, unsubscribe; spec 002); backup export (optionally
+  passphrase-protected), safe restore with a preview and one-step undo, OPML and JSON export;
+  share extension that stages captures for the app to ingest; the app icon
   (`brand/assets/app-icon/kento.icon`). The Mac app has a first, plain sidebar layout and a
   Settings window. Not yet: signing and the kento identity, the Mac design and keyboard
-  shortcuts, feed subscribe/refresh, fetching and extracting saved URLs, importers, sync UI.
-  See `docs/release-alpha.md` for the plan.
+  shortcuts, fetching and extracting saved URLs, importers, sync UI. See
+  `docs/release-alpha.md` for the plan.
 - **Sync (built CLI-first, relay transport):** E2EE crypto, wire protocol, conflict policy,
   onboarding, recovery, scheduler, and the relay. The alpha replaces the relay with a
   CloudKit transport (ADR-034).

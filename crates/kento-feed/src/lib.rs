@@ -7,10 +7,14 @@
 //! - OPML import and export for subscription lists
 //! - Feed URL discovery from web page `<link>` tags
 
+pub mod discover;
 mod error;
+mod html_text;
 pub mod opml;
 mod parser;
 
+pub use discover::{FeedCandidate, discover};
 pub use error::FeedError;
+pub use html_text::html_to_text;
 pub use opml::{OpmlDocument, OpmlOutline, count_outlines, generate_opml, parse_opml};
-pub use parser::{ParsedEntry, ParsedFeed, parse_feed};
+pub use parser::{ParsedEntry, ParsedFeed, parse_feed, parse_feed_as_published};

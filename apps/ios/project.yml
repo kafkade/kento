@@ -42,6 +42,11 @@ targets:
       - path: Kento/Shared
       - path: Kento/iOS
         destinationFilters: [iOS]
+        excludes: ["Info-iOS.plist"]
+      # iPhone-only Info.plist keys (background feed refresh, spec 002),
+      # merged into the generated Info.plist through INFOPLIST_FILE below.
+      - path: Kento/iOS/Info-iOS.plist
+        buildPhase: none
       - path: Kento/macOS
         destinationFilters: [macOS]
       # Cross-process staging model + drop-folder helpers, shared verbatim with
@@ -68,6 +73,11 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        # BGTaskSchedulerPermittedIdentifiers and UIBackgroundModes=fetch for
+        # the iPhone's background feed refresh (spec 002, research R12); the
+        # Mac has no background refresh.
+        "INFOPLIST_FILE[sdk=iphoneos*]": Kento/iOS/Info-iOS.plist
+        "INFOPLIST_FILE[sdk=iphonesimulator*]": Kento/iOS/Info-iOS.plist
         # The Rust core's Mac slice is arm64 only (Apple silicon).
         "EXCLUDED_ARCHS[sdk=macosx*]": x86_64
         # App Group container shared with the share extension (#119), per
@@ -88,11 +98,12 @@ targets:
         - KentoUITests
 
   # UI checks, per platform. iPhone (KentoUITests/iOS): the library and backup
-  # flows on the Simulator (#276, spec 001 quickstart §4, #247); run them with
-  # scripts/ui-checks.sh, which prepares the backup files they pick. Mac
-  # (KentoUITests/macOS): smoke checks of the Mac layout (#248), run with
-  # `-destination 'platform=macOS'` and the ad-hoc entitlements (top of this
-  # file). Not run in CI.
+  # flows on the Simulator (#276, spec 001 quickstart §4, #247) and feeds
+  # (spec 002); run them with scripts/ui-checks.sh, which prepares the backup
+  # files they pick. Mac (KentoUITests/macOS): smoke checks of the Mac layout
+  # (#248) and feeds, run with `-destination 'platform=macOS'` and the ad-hoc
+  # entitlements (top of this file). Both use KentoUITests/Support, a local
+  # feed server over the Rust tests' feed fixtures. Not run in CI.
   KentoUITests:
     type: bundle.ui-testing
     platform: auto
@@ -102,12 +113,19 @@ targets:
         destinationFilters: [iOS]
       - path: KentoUITests/macOS
         destinationFilters: [macOS]
+      - path: KentoUITests/Support
+      # The Rust tests' feed fixtures, copied into the test bundle as `feeds/`.
+      - path: ../../crates/kento-uniffi/tests/fixtures/feeds
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Kento
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.pergamon.app.UITests
         GENERATE_INFOPLIST_FILE: "YES"
+        # Lets the Mac runner's fixture feed server listen on localhost.
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": KentoUITests/KentoUITests-macOS.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         TEST_TARGET_NAME: Kento
 
