@@ -256,6 +256,9 @@ xcodebuild -project Kento.xcodeproj -scheme Kento -destination 'platform=macOS' 
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
 ```
 
+CI builds the app this way, and for the iOS Simulator, on pull requests that
+touch the app or a crate it links (`docs/ci-jobs.md`).
+
 Add `test -only-testing:KentoUITests` (instead of `build`) for the Mac checks:
 `MacSmokeUITests` and `FeedsMacUITests` (subscribe, ⌘R, unsubscribe; spec
 002). Leave the keyboard and mouse alone while they run, and don't run them
