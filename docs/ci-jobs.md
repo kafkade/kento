@@ -13,8 +13,14 @@ new.
 | Every night, if `main` changed | Yes | Yes | Yes |
 | By hand | Yes | Yes | Yes |
 
-The app contains every crate that `cargo tree -p kento-uniffi` lists. When that changes, update the
-`ios` filter and the framework's cache key in `ci.yml`.
+*Build & test* builds `KentoFFI.xcframework`, runs the KentoKit Swift tests
+(`swift test --package-path apps/ios/KentoKit`), and builds the app with its share extension for the
+iOS Simulator and for macOS. The Mac build is signed ad hoc, without the App Group, until signing
+lands (#248). The UI checks don't run in CI (`apps/ios/README.md`).
+
+The app contains every crate that `cargo tree -p kento-uniffi` lists, and the app icon in
+`brand/assets/app-icon/`. When that changes, update the `ios` filter and the framework's cache key
+in `ci.yml`.
 
 The *Check* job also runs the licence and source check (`deny.toml`) on what the app ships:
 `kento-uniffi` for the targets `scripts/build-ios.sh` builds. A change to either file runs the Rust

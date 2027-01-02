@@ -117,6 +117,8 @@ jobs:
             # (`cargo tree -p kento-uniffi`).
             ios:
               - 'apps/ios/**'
+              # The app icon, which apps/ios/project.yml reads from brand/.
+              - 'brand/assets/app-icon/**'
               - 'crates/kento-core/**'
               - 'crates/kento-crypto/**'
               - 'crates/kento-export/**'
@@ -324,9 +326,11 @@ jobs:
   # ── Apple app (non-gating) ────────────────────────────────────────────────────
   # Builds the Rust core as an XCFramework (iOS device + simulator + macOS host),
   # runs the KentoKit Swift unit tests natively on the macOS host slice, and
-  # compiles the SwiftUI app for the iOS Simulator. Deliberately not in `ci.needs`,
-  # so a failure shows on the PR but doesn't block it. To make it a merge gate, add
-  # it to `ci.needs` and to the map in that job; `CI` stays the only required check.
+  # compiles the app (with its share extension) for the iOS Simulator and for
+  # macOS (N-05). The UI checks run locally only (apps/ios/README.md).
+  # Deliberately not in `ci.needs`, so a failure shows on the PR but doesn't
+  # block it. To make it a merge gate, add it to `ci.needs` and to the map in
+  # that job; `CI` stays the only required check.
 
   ios:
     name: Build & test
@@ -440,6 +444,25 @@ jobs:
             ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            build
+
+      # The native Mac app (not Catalyst) from the same scheme. Signed ad hoc, with the
+      # entitlements that leave out the App Group: it needs a team and a provisioning
+      # profile (#248). The Mac slices are arm64 only (EXCLUDED_ARCHS in project.yml).
+      - name: Build app (macOS)
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Kento.xcodeproj \
+            -scheme Kento \
+            -destination 'platform=macOS,arch=arm64' \
+            -configuration Debug \
+            KENTO_MACOS_ENTITLEMENTS=Kento/Kento-macOS-AdHoc.entitlements \
+            KENTO_MACOS_SHARE_ENTITLEMENTS=ShareExtension/ShareExtension-macOS-AdHoc.entitlements \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
             build
 
   # ── Summary gate ──────────────────────────────────────────────────────────────
