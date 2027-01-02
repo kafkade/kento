@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// A scripted response.
 #[derive(Clone, Debug)]
@@ -24,6 +24,34 @@ pub struct Response {
     pub delay: Duration,
     /// Send the body in chunks of this many bytes, pausing between them.
     pub slow_body: Option<(usize, Duration)>,
+    /// Send nothing until this gate opens.
+    pub gate: Option<Gate>,
+}
+
+/// Holds a response until the test opens it, so a test can act while a fetch
+/// is in flight without guessing how long anything takes.
+#[derive(Clone, Debug, Default)]
+pub struct Gate(Arc<(Mutex<bool>, Condvar)>);
+
+impl Gate {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn open(&self) {
+        let (open, changed) = &*self.0;
+        *open.lock().unwrap() = true;
+        changed.notify_all();
+    }
+
+    /// Wait for `open`; a test that fails before opening it doesn't hang.
+    fn wait(&self) {
+        let (open, changed) = &*self.0;
+        let guard = open.lock().unwrap();
+        let _ = changed
+            .wait_timeout_while(guard, Duration::from_secs(20), |open| !*open)
+            .unwrap();
+    }
 }
 
 impl Response {
@@ -34,6 +62,7 @@ impl Response {
             body: body.into(),
             delay: Duration::ZERO,
             slow_body: None,
+            gate: None,
         }
     }
 
@@ -60,6 +89,7 @@ impl Response {
             body: Vec::new(),
             delay: Duration::ZERO,
             slow_body: None,
+            gate: None,
         }
     }
 
@@ -76,6 +106,13 @@ impl Response {
     #[must_use]
     pub const fn delay(mut self, delay: Duration) -> Self {
         self.delay = delay;
+        self
+    }
+
+    /// Hold the response until `gate` opens.
+    #[must_use]
+    pub fn held(mut self, gate: &Gate) -> Self {
+        self.gate = Some(gate.clone());
         self
     }
 
@@ -184,6 +221,19 @@ impl FixtureServer {
             .filter(|r| r.path == path)
             .collect()
     }
+
+    /// Wait until `path` has been requested `count` times in all.
+    pub fn wait_for_requests(&self, path: &str, count: usize) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while self.requests_for(path).len() < count {
+            assert!(
+                Instant::now() < deadline,
+                "{path} was requested {} times, not {count}",
+                self.requests_for(path).len()
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
 }
 
 impl Drop for FixtureServer {
@@ -255,6 +305,9 @@ fn serve(stream: TcpStream, state: &Mutex<State>) {
 }
 
 fn write_response(mut stream: TcpStream, response: &Response) -> std::io::Result<()> {
+    if let Some(gate) = &response.gate {
+        gate.wait();
+    }
     thread::sleep(response.delay);
     let mut head = format!("HTTP/1.1 {} Fixture\r\n", response.status);
     for (k, v) in &response.headers {

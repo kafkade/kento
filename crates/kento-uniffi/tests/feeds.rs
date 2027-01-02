@@ -17,7 +17,9 @@ use kento_uniffi::{
     FeedHealth, FeedRefreshReport, FeedSubscription, FetchPolicy, KentoError, Library,
     RefreshTrigger, ShareCapture, ShareContentKind, SubscribeError, SubscribeOutcome,
 };
-use support::fixture_server::{FixtureServer, Request, Response, refused_url, unroutable_url};
+use support::fixture_server::{
+    FixtureServer, Gate, Request, Response, refused_url, unroutable_url,
+};
 use support::fixtures::{
     ATOM, BASE_HREF, JSON_FEED, NO_GUID, NOT_A_FEED, RSS_30, SITE_NONE, SITE_ONE, SITE_SEVERAL,
     UNDATED,
@@ -65,6 +67,17 @@ fn library() -> Lib {
     let lib = Library::open(path_string(&dir.db())).unwrap();
     lib.set_fetch_policy_for_tests(test_policy());
     Lib { dir, lib }
+}
+
+/// A library for tests that hold a response with a [`Gate`]: the request time
+/// limit is long, so the gate, not the clock, decides when a fetch ends.
+fn gated_library() -> Lib {
+    let lib = library();
+    lib.set_fetch_policy_for_tests(FetchPolicy {
+        request_timeout: Duration::from_secs(30),
+        ..test_policy()
+    });
+    lib
 }
 
 fn subscribed(outcome: Result<SubscribeOutcome, SubscribeError>) -> (FeedSubscription, u32) {
@@ -767,18 +780,17 @@ fn automatic_skips_recently_checked() {
 fn database_not_held_during_fetch() {
     let server = FixtureServer::start();
     server.set("/atom.xml", Response::atom(ATOM));
-    let lib = library();
+    let lib = gated_library();
     subscribed(lib.subscribe(server.url("/atom.xml")));
-    server.set(
-        "/atom.xml",
-        Response::atom(ATOM).delay(Duration::from_millis(500)),
-    );
+    let gate = Gate::new();
+    server.set("/atom.xml", Response::atom(ATOM).held(&gate));
 
     let refreshing = spawn_refresh(&lib);
-    thread::sleep(Duration::from_millis(150));
+    server.wait_for_requests("/atom.xml", 2);
     let started = Instant::now();
     let inbox = lib.inbox();
     let waited = started.elapsed();
+    gate.open();
     let report = refreshing.join().unwrap();
     assert_eq!(inbox.len(), 3);
     assert!(
@@ -799,9 +811,10 @@ fn cancel_keeps_completed_feeds() {
         "/slow",
         Response::atom(atom_with(&[("s1", "https://slow.example/1")])),
     );
-    let lib = library();
+    let lib = gated_library();
     let (fast, _) = subscribed(lib.subscribe(server.url("/fast")));
     let (slow, _) = subscribed(lib.subscribe(server.url("/slow")));
+    let gate = Gate::new();
 
     server.set(
         "/fast",
@@ -816,7 +829,7 @@ fn cancel_keeps_completed_feeds() {
             ("s2", "https://slow.example/2"),
             ("s1", "https://slow.example/1"),
         ]))
-        .delay(Duration::from_millis(500)),
+        .held(&gate),
     );
     let refreshing = spawn_refresh(&lib);
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -825,6 +838,7 @@ fn cancel_keeps_completed_feeds() {
         thread::sleep(Duration::from_millis(10));
     }
     lib.cancel_feed_refresh();
+    gate.open();
     let report = refreshing.join().unwrap();
 
     assert!(report.cancelled);
@@ -840,26 +854,29 @@ fn restore_during_fetch_discards_results() {
         "/feed",
         Response::atom(atom_with(&[("a", "https://r.example/a")])),
     );
-    let lib = library();
+    let lib = gated_library();
     let (feed, _) = subscribed(lib.subscribe(server.url("/feed")));
     let backup = path_string(&lib.dir.file("backup.zip"));
     lib.export_backup(backup.clone(), None).unwrap();
 
+    let gate = Gate::new();
     server.set(
         "/feed",
         Response::atom(atom_with(&[
             ("b", "https://r.example/b"),
             ("a", "https://r.example/a"),
         ]))
-        .delay(Duration::from_millis(400)),
+        .held(&gate),
     );
     let refreshing = spawn_refresh(&lib);
-    thread::sleep(Duration::from_millis(100));
+    // The refresh has planned and its fetch is in flight.
+    server.wait_for_requests("/feed", 2);
     Arc::clone(&lib.lib)
         .prepare_restore(backup, None)
         .unwrap()
         .commit(false)
         .unwrap();
+    gate.open();
     let report = refreshing.join().unwrap();
 
     assert_eq!(report.new_items, 0, "{report:?}");
@@ -899,16 +916,15 @@ fn temporary_redirect_keeps_url() {
 fn second_refresh_reports_already_running() {
     let server = FixtureServer::start();
     server.set("/atom.xml", Response::atom(ATOM));
-    let lib = library();
+    let lib = gated_library();
     subscribed(lib.subscribe(server.url("/atom.xml")));
-    server.set(
-        "/atom.xml",
-        Response::atom(ATOM).delay(Duration::from_millis(400)),
-    );
+    let gate = Gate::new();
+    server.set("/atom.xml", Response::atom(ATOM).held(&gate));
 
     let refreshing = spawn_refresh(&lib);
-    thread::sleep(Duration::from_millis(100));
+    server.wait_for_requests("/atom.xml", 2);
     let second = refresh(&lib, RefreshTrigger::AllFeeds);
+    gate.open();
     assert!(second.already_running);
     assert_eq!(second.feeds_checked, 0);
     let first = refreshing.join().unwrap();
@@ -962,19 +978,21 @@ fn unsubscribe_during_refresh_adds_nothing() {
         "/feed",
         Response::atom(atom_with(&[("a", "https://x.example/a")])),
     );
-    let lib = library();
+    let lib = gated_library();
     let (feed, _) = subscribed(lib.subscribe(server.url("/feed")));
+    let gate = Gate::new();
     server.set(
         "/feed",
         Response::atom(atom_with(&[
             ("b", "https://x.example/b"),
             ("a", "https://x.example/a"),
         ]))
-        .delay(Duration::from_millis(400)),
+        .held(&gate),
     );
     let refreshing = spawn_refresh(&lib);
-    thread::sleep(Duration::from_millis(100));
+    server.wait_for_requests("/feed", 2);
     lib.unsubscribe(feed.id.clone()).unwrap();
+    gate.open();
     let report = refreshing.join().unwrap();
     assert_eq!(report.new_items, 0);
     assert!(lib.items_in_feed(feed.id).unwrap().is_empty());
