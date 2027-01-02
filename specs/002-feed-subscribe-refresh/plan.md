@@ -329,6 +329,9 @@ columns. "Blocked" means it needs real devices, which are deferred until enrollm
   - The scale test uses a fixed 20 ms delay.
   - The dormant `kento-server` no longer compiles; `Feed` gained fields, and dormant crates may
     drift (AGENTS.md).
+- 2027-01-01: CI on Windows (#306) showed a connect that times out was reported as "took too
+  long" rather than offline. A connection that was never made is now offline (research R4's
+  definition), whether it was refused or timed out. Test `connect_timeout_counts_as_offline`.
 
 - 2027-01-01: Details settled while implementing #250b, with no change of design:
   - The iPhone feed list is pushed through `Kento/iOS/Features/Feeds/FeedListScreen.swift`, which

@@ -206,6 +206,12 @@ pub fn refused_url(path: &str) -> String {
     format!("http://127.0.0.1:{port}{path}")
 }
 
+/// An address in TEST-NET-1 (RFC 5737), which is never routed: connecting
+/// either hangs until the connect time limit or fails at once, never answers.
+pub fn unroutable_url(path: &str) -> String {
+    format!("http://192.0.2.1{path}")
+}
+
 fn serve(stream: TcpStream, state: &Mutex<State>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut reader = BufReader::new(match stream.try_clone() {

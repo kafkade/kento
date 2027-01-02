@@ -17,7 +17,7 @@ use kento_uniffi::{
     FeedHealth, FeedRefreshReport, FeedSubscription, FetchPolicy, KentoError, Library,
     RefreshTrigger, ShareCapture, ShareContentKind, SubscribeError, SubscribeOutcome,
 };
-use support::fixture_server::{FixtureServer, Request, Response, refused_url};
+use support::fixture_server::{FixtureServer, Request, Response, refused_url, unroutable_url};
 use support::fixtures::{
     ATOM, BASE_HREF, JSON_FEED, NO_GUID, NOT_A_FEED, RSS_30, SITE_NONE, SITE_ONE, SITE_SEVERAL,
     UNDATED,
@@ -268,6 +268,17 @@ fn subscribe_errors_offline() {
         Err(SubscribeError::Offline)
     ));
     assert!(lib.feeds().is_empty());
+}
+
+/// A connection that can't be made before the connect time limit (a dead
+/// network, or Windows retrying a refused port) is offline, not a slow server.
+#[test]
+fn connect_timeout_counts_as_offline() {
+    let lib = library();
+    assert!(matches!(
+        lib.subscribe(unroutable_url("/feed.xml")),
+        Err(SubscribeError::Offline)
+    ));
 }
 
 #[test]

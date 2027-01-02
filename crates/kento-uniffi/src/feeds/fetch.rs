@@ -334,7 +334,10 @@ fn read_limited(
 }
 
 fn transport_error(err: &reqwest::Error, host: &str) -> FetchError {
-    if err.is_timeout() {
+    // A connection that was never made is offline, even when it timed out
+    // (a dead network, or Windows retrying a refused port); only a server
+    // that accepted and then stalled took too long.
+    if err.is_timeout() && !err.is_connect() {
         FetchError::TimedOut {
             host: host.to_owned(),
         }
