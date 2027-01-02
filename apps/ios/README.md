@@ -225,12 +225,13 @@ From the repo root, after `./scripts/build-ios.sh`:
 # 1. Generate the Xcode project.
 cd apps/ios && xcodegen generate
 
-# 2. Build for a simulator.
+# 2. Build for a simulator on an iOS 26 runtime (the app's minimum); list them
+#    with `xcrun simctl list devices available`.
 xcodebuild -project Kento.xcodeproj -scheme Kento \
-  -destination 'platform=iOS Simulator,name=iPhone 16' build
+  -destination 'platform=iOS Simulator,name=iPhone 17' build
 
 # 3. (optional) install + launch in a booted simulator.
-xcrun simctl boot 'iPhone 16' || true
+xcrun simctl boot 'iPhone 17' || true
 APP=$(find ~/Library/Developer/Xcode/DerivedData -name Kento.app \
   -path '*Debug-iphonesimulator*' | head -1)
 xcrun simctl install booted "$APP"
@@ -263,6 +264,10 @@ Add `test -only-testing:KentoUITests` (instead of `build`) for the Mac checks:
 `MacSmokeUITests` and `FeedsMacUITests` (subscribe, ⌘R, unsubscribe; spec
 002). Leave the keyboard and mouse alone while they run, and don't run them
 alongside another project's Mac UI tests.
+
+If a Mac build was quit by killing it, macOS may reopen it with no window, from
+the saved window state. Launch it with `-ApplePersistenceIgnoreState YES` (the
+Mac UI tests always do).
 
 ## Fast inner loop (no Xcode, no package)
 
