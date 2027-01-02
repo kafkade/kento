@@ -18,6 +18,7 @@
 pub const REPLACED_TABLES: &[&str] = &[
     "feed_folders",
     "feeds",
+    "feed_skipped_entries",
     "content_items",
     "content_items_fts",
     "bookmark_meta",

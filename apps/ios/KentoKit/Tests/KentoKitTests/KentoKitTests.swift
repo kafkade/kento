@@ -494,5 +494,46 @@ final class KentoKitTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: opml.path))
         XCTAssertGreaterThan(items, 0)
     }
+
+    // MARK: - Feeds (spec 002)
+
+    func testFeedDateHelpersAndHealth() {
+        let feed = FeedSubscription(
+            id: "feed-1", title: "Rust Blog", url: "https://blog.rust-lang.org/feed.xml",
+            siteUrl: nil, folderId: nil, health: .failing, consecutiveFailures: 2,
+            lastError: "blog.rust-lang.org took too long to answer.",
+            lastSuccessAtMillis: 1_700_000_000_000, nextAttemptAtMillis: nil
+        )
+        XCTAssertEqual(feed.lastSuccessDate, Date(timeIntervalSince1970: 1_700_000_000))
+        XCTAssertNil(feed.nextAttemptDate)
+        XCTAssertEqual(feed.id, "feed-1")
+        XCTAssertTrue(feed.health.isFailing)
+        XCTAssertFalse(FeedHealth.ok.isFailing)
+        XCTAssertFalse(FeedHealth.neverUpdated.isFailing)
+
+        let candidate = FeedCandidate(url: "https://example.com/feed.xml", title: nil, subscribedFeedId: nil)
+        XCTAssertEqual(candidate.id, candidate.url)
+    }
+
+    func testFeedCallsWorkWithoutNetwork() throws {
+        XCTAssertTrue(library.feedFolders().allSatisfy { !$0.id.isEmpty })
+        let feeds = library.feeds()
+        XCTAssertEqual(feeds.map(\.title), feeds.map(\.title).sorted { $0.lowercased() < $1.lowercased() })
+
+        XCTAssertThrowsError(try library.subscribe(address: "mailto:someone@example.com")) { error in
+            guard case SubscribeError.InvalidAddress = error else {
+                return XCTFail("expected InvalidAddress, got \(error)")
+            }
+        }
+        XCTAssertThrowsError(try library.itemsInFeed(feedId: "00000000-0000-0000-0000-0000000003e7")) { error in
+            guard case KentoError.NotFound = error else {
+                return XCTFail("expected NotFound, got \(error)")
+            }
+        }
+        let report = library.refreshFeeds(trigger: .oneFeed(feedId: "00000000-0000-0000-0000-0000000003e7"))
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertFalse(report.alreadyRunning)
+        library.cancelFeedRefresh()
+    }
 }
 

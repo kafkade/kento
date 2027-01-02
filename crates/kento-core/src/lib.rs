@@ -18,6 +18,7 @@ pub mod account_flow;
 pub mod content_type;
 pub mod diagnostics;
 pub mod error;
+pub mod feed_schedule;
 pub mod fsrs;
 pub mod model;
 pub mod reading_time;

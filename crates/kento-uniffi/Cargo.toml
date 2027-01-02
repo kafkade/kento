@@ -38,6 +38,9 @@ assert_is_empty = "allow"
 [features]
 # Test-only abort points for the restore interruption tests (tests/restore_faults.rs).
 fault-injection = ["kento-storage/fault-injection"]
+# Test-only hooks for the feed tests (tests/feeds.rs): a short fetch policy, so
+# time and size limits can be exercised in milliseconds.
+test-support = []
 
 [dependencies]
 kento-core = { workspace = true }
@@ -48,6 +51,8 @@ kento-export = { workspace = true }
 kento-feed = { workspace = true }
 kento-sync = { workspace = true, features = ["http"] }
 thiserror = { workspace = true }
+reqwest = { workspace = true }
+url = { workspace = true }
 time = { workspace = true }
 uuid = { workspace = true }
 uniffi = { version = "0.33", features = ["cli"] }
@@ -56,3 +61,7 @@ uniffi = { version = "0.33", features = ["cli"] }
 rusqlite = { workspace = true }
 serde_json = { workspace = true }
 zip = { workspace = true }
+
+[[test]]
+name = "feeds"
+required-features = ["test-support"]

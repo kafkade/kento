@@ -2218,8 +2218,10 @@ dependencies = [
  "feed-rs",
  "kento-core",
  "quick-xml 0.43.0",
+ "scraper",
  "thiserror 2.0.27",
  "time",
+ "url",
  "uuid",
 ]
 
@@ -2364,11 +2366,13 @@ dependencies = [
  "kento-feed",
  "kento-storage",
  "kento-sync",
+ "reqwest",
  "rusqlite",
  "serde_json",
  "thiserror 2.0.27",
  "time",
  "uniffi",
+ "url",
  "uuid",
  "zip",
 ]

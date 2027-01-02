@@ -7,6 +7,7 @@ struct LibraryPane: View {
     let place: LibraryPlace
 
     @EnvironmentObject private var environment: AppEnvironment
+    @EnvironmentObject private var feeds: FeedRefresher
     @State private var items: [ContentItem] = []
     @State private var selection: String?
     @State private var query = ""
@@ -21,7 +22,8 @@ struct LibraryPane: View {
             reader
                 .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationTitle(place.title)
+        .navigationTitle(title)
+        .navigationSubtitle(subtitle)
         .searchable(text: $query, prompt: "Search library")
         .onAppear(perform: reload)
         .onChange(of: query) { reload() }
@@ -33,7 +35,7 @@ struct LibraryPane: View {
     @ViewBuilder private var list: some View {
         if items.isEmpty {
             ContentUnavailableView(
-                trimmedQuery.isEmpty ? place.title : "No Results",
+                trimmedQuery.isEmpty ? title : "No Results",
                 systemImage: trimmedQuery.isEmpty ? place.systemImage : "magnifyingglass",
                 description: Text(trimmedQuery.isEmpty ? place.emptyMessage : "Nothing matches “\(trimmedQuery)”.")
             )
@@ -43,6 +45,27 @@ struct LibraryPane: View {
                     .tag(item.id)
                     .contextMenu { triageMenu(for: item) }
             }
+        }
+    }
+
+    /// The feed this pane lists, when it lists one.
+    private var feed: FeedSubscription? {
+        guard case let .feed(id) = place else { return nil }
+        return feeds.subscriptions.first { $0.id == id }
+    }
+
+    private var title: String { feed?.title ?? place.title }
+
+    /// For a feed, its health in words, under the title (PD-1 mockup).
+    private var subtitle: String {
+        guard let feed else { return "" }
+        switch feed.health {
+        case .ok:
+            return feed.lastSuccessDate.map { "Updated \(FeedRefresher.relative($0))" } ?? ""
+        case .neverUpdated:
+            return "Not updated yet"
+        case .failing:
+            return ["Failing", feed.lastError].compactMap { $0 }.joined(separator: ": ")
         }
     }
 

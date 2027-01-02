@@ -132,7 +132,7 @@ fn preview_counts_match_archive() {
     assert_eq!(p.collections, 2);
     assert_eq!(p.review_cards, 1);
     assert!(!p.encrypted);
-    assert_eq!(p.schema_version, 17);
+    assert_eq!(p.schema_version, 18);
     assert!(
         time::OffsetDateTime::parse(
             &p.created_at,

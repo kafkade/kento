@@ -286,6 +286,7 @@ impl Library {
     pub fn undo_last_restore(&self) -> Result<BackupSummary, RestoreError> {
         let dir = self.library_dir().ok_or(RestoreError::NothingToUndo)?;
         self.begin_restore()?;
+        self.feeds.cancel();
         let result = (|| {
             let db = self.lock();
             let live = db.local_library_state()?.restore_id;
@@ -294,6 +295,7 @@ impl Library {
                 return Err(RestoreError::NothingToUndo);
             }
             db.replace_from(&core_restore::previous_path(&dir), "undo")?;
+            self.feeds.library_replaced();
             db.clear_kept_for_restore()?;
             core_restore::remove_previous(&dir);
             let stats = kento_storage::backup::stats(&db)?;
@@ -355,6 +357,7 @@ impl PendingRestore {
             None
         };
 
+        library.feeds.cancel();
         let result = (|| {
             let db = library.lock();
             if let Some(dir) = &keep_dir {
@@ -366,6 +369,7 @@ impl PendingRestore {
                 }
                 return Err(err.into());
             }
+            library.feeds.library_replaced();
             match (&keep_dir, library.library_dir()) {
                 // A failed rename is retried by recovery on the next open.
                 (Some(dir), _) => drop(core_restore::promote_previous(dir)),

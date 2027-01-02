@@ -129,3 +129,34 @@ public extension ReviewState {
     }
 }
 
+
+extension FeedSubscription: Identifiable {
+    // `FeedSubscription` carries the feed's stable `String` id from Rust.
+}
+
+public extension FeedSubscription {
+    /// When the feed last updated successfully, or `nil` if it never has.
+    var lastSuccessDate: Date? {
+        lastSuccessAtMillis.map { Date(timeIntervalSince1970: Double($0) / 1000.0) }
+    }
+
+    /// When kento will next try a feed that is backing off, or `nil` when it
+    /// isn't backing off.
+    var nextAttemptDate: Date? {
+        nextAttemptAtMillis.map { Date(timeIntervalSince1970: Double($0) / 1000.0) }
+    }
+}
+
+public extension FeedHealth {
+    /// Whether the feed's last fetch, or several, failed.
+    var isFailing: Bool { self == .failing }
+}
+
+extension FeedFolderView: Identifiable {
+    // Folders carry a stable `String` id from Rust.
+}
+
+extension FeedCandidate: Identifiable {
+    /// A page lists each feed address once, so the address identifies it.
+    public var id: String { url }
+}

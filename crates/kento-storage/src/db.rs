@@ -188,6 +188,11 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "local_library_state",
         include_str!("../migrations/V17__local_library_state.sql"),
     ),
+    (
+        18,
+        "feed_subscriptions",
+        include_str!("../migrations/V18__feed_subscriptions.sql"),
+    ),
 ];
 
 /// Run all pending migrations inside a transaction.
@@ -229,6 +234,96 @@ pub struct LocalLibraryState {
     pub kept_for_restore: Option<String>,
     /// In a kept previous copy: when it was replaced (RFC 3339).
     pub replaced_at: Option<String>,
+}
+
+/// One feed entry, parsed and with its link canonicalised, ready to store
+/// (spec 002, data-model.md "Feed item").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeedEntry {
+    /// The entry's own GUID or id, if the feed gives one.
+    pub guid: Option<String>,
+    /// The entry's canonical link.
+    pub url: Option<String>,
+    /// The entry's title.
+    pub title: String,
+    /// The entry's author.
+    pub author: Option<String>,
+    /// The feed's summary of the entry, as text.
+    pub summary: Option<String>,
+    /// The entry's content, as text.
+    pub content_text: Option<String>,
+    /// When the entry was published.
+    pub published_at: Option<OffsetDateTime>,
+}
+
+impl FeedEntry {
+    /// The key that makes an entry "seen": its GUID, otherwise its canonical
+    /// link. An entry with neither can't be deduplicated and is dropped.
+    #[must_use]
+    pub fn key(&self) -> Option<&str> {
+        self.guid.as_deref().or(self.url.as_deref())
+    }
+}
+
+/// The outcome of fetching one feed, to apply with
+/// [`Database::apply_feed_fetch`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FeedFetchResult {
+    /// The feed was fetched and parsed.
+    Fetched {
+        /// Its entries, in document order.
+        entries: Vec<FeedEntry>,
+        /// The response's `ETag`.
+        etag: Option<String>,
+        /// The response's `Last-Modified`.
+        last_modified: Option<String>,
+        /// The feed's new address, when every redirect was permanent.
+        new_url: Option<String>,
+    },
+    /// The server answered 304 Not Modified.
+    NotModified,
+    /// The fetch failed and counts against the feed's health.
+    Failed {
+        /// Plain words for the reader (data-model.md "Failure reasons").
+        reason: String,
+        /// When the server asked to be tried again, if it did.
+        retry_after: Option<OffsetDateTime>,
+    },
+}
+
+/// What [`Database::apply_feed_fetch`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FeedApplied {
+    /// The result was written; `new_items` were added to the inbox.
+    Applied {
+        /// Items added.
+        new_items: u32,
+    },
+    /// The feed is gone or unsubscribed, so nothing was written.
+    NothingToDo,
+}
+
+/// What [`Database::subscribe_feed`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FeedSubscribed {
+    /// Subscribed (a new row, or an unsubscribed one revived).
+    Subscribed {
+        /// The feed's id.
+        feed_id: Uuid,
+        /// Items added to the inbox.
+        new_items: u32,
+    },
+    /// A subscribed feed already has this address.
+    AlreadySubscribed(Box<Feed>),
+}
+
+/// Items removed and kept by [`Database::unsubscribe_feed`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UnsubscribeCounts {
+    /// Untouched items removed.
+    pub removed: u32,
+    /// Items the reader acted on, kept with their source label.
+    pub kept: u32,
 }
 
 /// `SQLite` database for kento content storage.
@@ -355,8 +450,9 @@ impl Database {
             "INSERT INTO feeds (id, title, url, site_url, description, etag,
                 last_modified_header, error_count, last_error,
                 last_fetched_at, last_successful_fetch_at, folder_id,
-                created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                created_at, updated_at, unsubscribed_at, next_attempt_at,
+                needs_first_fetch)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
             params![
                 feed.id.to_string(),
                 feed.title,
@@ -368,23 +464,23 @@ impl Database {
                 feed.error_count,
                 feed.last_error,
                 feed.last_fetched_at.map(fmt_time),
-                feed.last_fetched_at.map(fmt_time), // last_successful_fetch_at = last_fetched_at on insert
+                feed.last_successful_fetch_at.map(fmt_time),
                 feed.folder_id.map(|id| id.to_string()),
                 fmt_time(feed.created_at),
                 fmt_time(feed.updated_at),
+                feed.unsubscribed_at.map(fmt_time),
+                feed.next_attempt_at.map(fmt_time),
+                feed.needs_first_fetch,
             ],
         )?;
         Ok(())
     }
 
-    /// Retrieve a feed by ID.
+    /// Retrieve a feed by ID, subscribed or not.
     pub fn get_feed(&self, id: Uuid) -> Result<Feed, StorageError> {
         self.conn
             .query_row(
-                "SELECT id, title, url, site_url, description, etag,
-                        last_modified_header, error_count, last_error,
-                        last_fetched_at, folder_id, created_at, updated_at
-                 FROM feeds WHERE id = ?1",
+                &format!("SELECT {FEED_COLUMNS} FROM feeds WHERE id = ?1"),
                 params![id.to_string()],
                 |row| Ok(row_to_feed(row)),
             )
@@ -395,14 +491,12 @@ impl Database {
             })
     }
 
-    /// Retrieve a feed by its URL.
+    /// Retrieve a feed by its URL, subscribed or not (`url` stays unique, so
+    /// an unsubscribed row keeps its address).
     pub fn get_feed_by_url(&self, url: &str) -> Result<Option<Feed>, StorageError> {
         self.conn
             .query_row(
-                "SELECT id, title, url, site_url, description, etag,
-                        last_modified_header, error_count, last_error,
-                        last_fetched_at, folder_id, created_at, updated_at
-                 FROM feeds WHERE url = ?1",
+                &format!("SELECT {FEED_COLUMNS} FROM feeds WHERE url = ?1"),
                 params![url],
                 |row| Ok(row_to_feed(row)),
             )
@@ -410,14 +504,25 @@ impl Database {
             .map_err(StorageError::from)
     }
 
-    /// List all feeds, ordered by title.
+    /// List subscribed feeds, ordered by title. Unsubscribed feeds are left
+    /// out; see [`Self::list_all_feeds`].
     pub fn list_feeds(&self) -> Result<Vec<Feed>, StorageError> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, title, url, site_url, description, etag,
-                    last_modified_header, error_count, last_error,
-                    last_fetched_at, folder_id, created_at, updated_at
-             FROM feeds ORDER BY title COLLATE NOCASE",
-        )?;
+        self.query_feeds(&format!(
+            "SELECT {FEED_COLUMNS} FROM feeds WHERE unsubscribed_at IS NULL
+             ORDER BY title COLLATE NOCASE"
+        ))
+    }
+
+    /// List every feed row, including unsubscribed ones (for backups, and for
+    /// the source labels of items kept after unsubscribing).
+    pub fn list_all_feeds(&self) -> Result<Vec<Feed>, StorageError> {
+        self.query_feeds(&format!(
+            "SELECT {FEED_COLUMNS} FROM feeds ORDER BY title COLLATE NOCASE"
+        ))
+    }
+
+    fn query_feeds(&self, sql: &str) -> Result<Vec<Feed>, StorageError> {
+        let mut stmt = self.conn.prepare(sql)?;
         let rows = stmt.query_map([], |row| Ok(row_to_feed(row)))?;
         let mut feeds = Vec::new();
         for row in rows {
@@ -512,6 +617,284 @@ impl Database {
             params![folder_id.map(|id| id.to_string()), feed_id.to_string()],
         )?;
         Ok(())
+    }
+
+    /// Subscribe again to an unsubscribed feed: clear `unsubscribed_at` and
+    /// the validators, so the next fetch is a full first fetch.
+    pub fn resubscribe_feed(&self, id: Uuid) -> Result<(), StorageError> {
+        let count = self.conn.execute(
+            "UPDATE feeds SET unsubscribed_at = NULL, etag = NULL,
+                last_modified_header = NULL, next_attempt_at = NULL,
+                needs_first_fetch = 1
+             WHERE id = ?1",
+            params![id.to_string()],
+        )?;
+        if count == 0 {
+            return Err(StorageError::NotFound {
+                entity: "feed",
+                id: id.to_string(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Unsubscribe from a feed in one transaction (spec 002 D2): delete its
+    /// untouched items, keep the ones the reader acted on (moved out of the
+    /// inbox, read, highlighted, noted, tagged, or in a collection), and mark
+    /// the feed unsubscribed. The row stays, so kept items keep their label.
+    pub fn unsubscribe_feed(
+        &self,
+        id: Uuid,
+        now: OffsetDateTime,
+    ) -> Result<UnsubscribeCounts, StorageError> {
+        self.in_transaction(|db| {
+            let feed = db.get_feed(id)?;
+            if feed.unsubscribed_at.is_some() {
+                return Ok(UnsubscribeCounts::default());
+            }
+            let total: i64 = db.conn.query_row(
+                "SELECT COUNT(*) FROM feed_item_meta WHERE feed_id = ?1",
+                params![id.to_string()],
+                |row| row.get(0),
+            )?;
+            let untouched: Vec<String> = {
+                let mut stmt = db.conn.prepare(
+                    "SELECT ci.id FROM content_items ci
+                     JOIN feed_item_meta fm ON fm.content_item_id = ci.id
+                     WHERE fm.feed_id = ?1
+                       AND ci.status = 'inbox' AND ci.read_at IS NULL
+                       AND NOT EXISTS (SELECT 1 FROM highlight_meta h WHERE h.source_item_id = ci.id)
+                       AND NOT EXISTS (SELECT 1 FROM notes n WHERE n.content_item_id = ci.id)
+                       AND NOT EXISTS (SELECT 1 FROM content_item_tags t WHERE t.content_item_id = ci.id)
+                       AND NOT EXISTS (SELECT 1 FROM content_item_collections c WHERE c.content_item_id = ci.id)",
+                )?;
+                let rows = stmt.query_map(params![id.to_string()], |row| row.get(0))?;
+                rows.collect::<Result<_, _>>()?
+            };
+            for item in &untouched {
+                db.delete_content_item(parse_uuid(item))?;
+            }
+            db.conn.execute(
+                "UPDATE feeds SET unsubscribed_at = ?2, next_attempt_at = NULL WHERE id = ?1",
+                params![id.to_string(), fmt_time(now)],
+            )?;
+            let removed = u32::try_from(untouched.len()).unwrap_or(u32::MAX);
+            let total = u32::try_from(total).unwrap_or(u32::MAX);
+            Ok(UnsubscribeCounts {
+                removed,
+                kept: total.saturating_sub(removed),
+            })
+        })
+    }
+
+    /// A feed's items, newest first (by publication time, else capture time),
+    /// in any status.
+    pub fn list_items_in_feed(&self, feed_id: Uuid) -> Result<Vec<ContentItem>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT ci.id, ci.url, ci.title, ci.author, ci.content_type, ci.status,
+                    ci.content_text, ci.excerpt, ci.published_at, ci.created_at,
+                    ci.updated_at, ci.read_at
+             FROM content_items ci
+             JOIN feed_item_meta fm ON fm.content_item_id = ci.id
+             WHERE fm.feed_id = ?1
+             ORDER BY COALESCE(ci.published_at, ci.created_at) DESC, ci.rowid",
+        )?;
+        let rows = stmt.query_map(params![feed_id.to_string()], |row| {
+            Ok(row_to_content_item(row))
+        })?;
+        let mut items = Vec::new();
+        for row in rows {
+            items.push(row?);
+        }
+        Ok(items)
+    }
+
+    /// Every entry a first fetch skipped, as `(feed_id, entry_key)`.
+    pub fn list_all_feed_skipped_entries(&self) -> Result<Vec<(Uuid, String)>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT feed_id, entry_key FROM feed_skipped_entries ORDER BY feed_id, entry_key",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok((parse_uuid(&row.get::<_, String>(0)?), row.get(1)?))
+        })?;
+        let mut entries = Vec::new();
+        for row in rows {
+            entries.push(row?);
+        }
+        Ok(entries)
+    }
+
+    /// Apply one feed's fetch result in one transaction (spec 002,
+    /// data-model.md "Apply a fetch result"). Does nothing when the feed is
+    /// gone or unsubscribed.
+    pub fn apply_feed_fetch(
+        &self,
+        feed_id: Uuid,
+        result: &FeedFetchResult,
+        now: OffsetDateTime,
+    ) -> Result<FeedApplied, StorageError> {
+        self.in_transaction(|db| {
+            let feed = match db.get_feed(feed_id) {
+                Ok(feed) if feed.unsubscribed_at.is_none() => feed,
+                Ok(_) | Err(StorageError::NotFound { .. }) => return Ok(FeedApplied::NothingToDo),
+                Err(e) => return Err(e),
+            };
+            let new_items = db.apply_feed_fetch_in_tx(&feed, result, now)?;
+            crate::fault::hit("feed_apply");
+            Ok(FeedApplied::Applied { new_items })
+        })
+    }
+
+    /// Subscribe to `feed` and apply its first fetch, in one transaction. An
+    /// unsubscribed row with the same address is revived instead of inserting
+    /// `feed`; a subscribed one is left alone.
+    pub fn subscribe_feed(
+        &self,
+        feed: &Feed,
+        result: &FeedFetchResult,
+        now: OffsetDateTime,
+    ) -> Result<FeedSubscribed, StorageError> {
+        self.in_transaction(|db| {
+            let row = match db.get_feed_by_url(&feed.url)? {
+                Some(existing) if existing.unsubscribed_at.is_none() => {
+                    return Ok(FeedSubscribed::AlreadySubscribed(Box::new(existing)));
+                }
+                Some(existing) => {
+                    db.resubscribe_feed(existing.id)?;
+                    db.get_feed(existing.id)?
+                }
+                None => {
+                    let mut new = feed.clone();
+                    new.needs_first_fetch = true;
+                    new.unsubscribed_at = None;
+                    db.insert_feed(&new)?;
+                    new
+                }
+            };
+            let new_items = db.apply_feed_fetch_in_tx(&row, result, now)?;
+            crate::fault::hit("feed_apply");
+            Ok(FeedSubscribed::Subscribed {
+                feed_id: row.id,
+                new_items,
+            })
+        })
+    }
+
+    fn apply_feed_fetch_in_tx(
+        &self,
+        feed: &Feed,
+        result: &FeedFetchResult,
+        now: OffsetDateTime,
+    ) -> Result<u32, StorageError> {
+        let id = feed.id.to_string();
+        let now_s = fmt_time(now);
+        match result {
+            FeedFetchResult::Fetched {
+                entries,
+                etag,
+                last_modified,
+                new_url,
+            } => {
+                let mut keep: Vec<&FeedEntry> =
+                    entries.iter().filter(|e| e.key().is_some()).collect();
+                if feed.needs_first_fetch {
+                    let split = kento_core::feed_schedule::select_first_fetch(
+                        keep,
+                        kento_core::feed_schedule::FIRST_FETCH_LIMIT,
+                        |e| e.published_at,
+                    );
+                    for skipped in &split.skip {
+                        self.conn.execute(
+                            "INSERT OR IGNORE INTO feed_skipped_entries (feed_id, entry_key)
+                             VALUES (?1, ?2)",
+                            params![id, skipped.key()],
+                        )?;
+                    }
+                    keep = split.keep;
+                }
+                let mut new_items = 0u32;
+                for entry in keep {
+                    if self.feed_entry_is_seen(feed.id, entry)? {
+                        continue;
+                    }
+                    let item = ContentItem {
+                        id: Uuid::new_v4(),
+                        url: entry.url.clone(),
+                        title: entry.title.clone(),
+                        author: entry.author.clone(),
+                        content_type: ContentType::FeedItem,
+                        status: DocumentStatus::Inbox,
+                        content_text: entry.content_text.clone(),
+                        excerpt: entry.summary.clone(),
+                        published_at: entry.published_at,
+                        created_at: now,
+                        updated_at: now,
+                        read_at: None,
+                    };
+                    self.insert_content_item(&item)?;
+                    self.insert_feed_item_meta(&FeedItemMeta {
+                        content_item_id: item.id,
+                        feed_id: feed.id,
+                        guid: entry.guid.clone(),
+                        summary: entry.summary.clone(),
+                    })?;
+                    new_items += 1;
+                }
+                let url = new_url
+                    .as_deref()
+                    .filter(|u| *u != feed.url)
+                    .map(|u| self.get_feed_by_url(u).map(|taken| (u, taken.is_none())))
+                    .transpose()?
+                    .and_then(|(u, free)| free.then_some(u))
+                    .unwrap_or(&feed.url);
+                self.conn.execute(
+                    "UPDATE feeds SET etag = ?2, last_modified_header = ?3, error_count = 0,
+                        last_error = NULL, last_fetched_at = ?4, last_successful_fetch_at = ?4,
+                        next_attempt_at = NULL, needs_first_fetch = 0, url = ?5
+                     WHERE id = ?1",
+                    params![id, etag, last_modified, now_s, url],
+                )?;
+                Ok(new_items)
+            }
+            FeedFetchResult::NotModified => {
+                self.conn.execute(
+                    "UPDATE feeds SET error_count = 0, last_error = NULL, last_fetched_at = ?2,
+                        last_successful_fetch_at = ?2, next_attempt_at = NULL
+                     WHERE id = ?1",
+                    params![id, now_s],
+                )?;
+                Ok(0)
+            }
+            FeedFetchResult::Failed {
+                reason,
+                retry_after,
+            } => {
+                let failures = u32::try_from(feed.error_count.saturating_add(1)).unwrap_or(1);
+                let next = kento_core::feed_schedule::backoff_after(failures, now, *retry_after);
+                self.conn.execute(
+                    "UPDATE feeds SET error_count = error_count + 1, last_error = ?2,
+                        last_fetched_at = ?3, next_attempt_at = ?4
+                     WHERE id = ?1",
+                    params![id, reason, now_s, fmt_time(next)],
+                )?;
+                Ok(0)
+            }
+        }
+    }
+
+    /// Whether `entry` is already seen for `feed_id` (its key is in the
+    /// feed's items or skipped entries) or its link belongs to any item.
+    fn feed_entry_is_seen(&self, feed_id: Uuid, entry: &FeedEntry) -> Result<bool, StorageError> {
+        let feed_id = feed_id.to_string();
+        let key = entry.key();
+        let seen: bool = self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM feed_item_meta WHERE feed_id = ?1 AND guid = ?2)
+                 OR EXISTS (SELECT 1 FROM feed_skipped_entries WHERE feed_id = ?1 AND entry_key = ?3)
+                 OR EXISTS (SELECT 1 FROM content_items WHERE url = ?4)",
+            params![feed_id, entry.guid, key, entry.url],
+            |row| row.get(0),
+        )?;
+        Ok(seen)
     }
 
     // ------------------------------------------------------------------
@@ -3543,6 +3926,7 @@ impl Database {
             "content_items",
             "tags",
             "collections",
+            "feed_skipped_entries",
             "feeds",
             "feed_folders",
             "import_log",
@@ -3593,6 +3977,7 @@ impl Database {
         review_cards: &[ReviewCard],
         review_logs: &[ReviewLog],
         rules: &[ContentRule],
+        feed_skipped_entries: &[(Uuid, String)],
     ) -> Result<(), StorageError> {
         if !self.is_empty()? {
             return Err(StorageError::Generic(
@@ -3617,6 +4002,7 @@ impl Database {
             review_cards,
             review_logs,
             rules,
+            feed_skipped_entries,
         );
         // Re-enable FK checks regardless of success.
         self.conn.execute_batch("PRAGMA foreign_keys = ON;")?;
@@ -3641,6 +4027,7 @@ impl Database {
         review_cards: &[ReviewCard],
         review_logs: &[ReviewLog],
         rules: &[ContentRule],
+        feed_skipped_entries: &[(Uuid, String)],
     ) -> Result<(), StorageError> {
         self.conn.execute_batch("BEGIN;")?;
 
@@ -3689,6 +4076,13 @@ impl Database {
             }
             for rule in rules {
                 self.insert_rule(rule)?;
+            }
+            for (feed_id, key) in feed_skipped_entries {
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO feed_skipped_entries (feed_id, entry_key)
+                     VALUES (?1, ?2)",
+                    params![feed_id.to_string(), key],
+                )?;
             }
             for &(item_id, tag_id) in content_item_tags {
                 self.conn.execute(
@@ -4916,12 +5310,19 @@ fn row_to_content_item(row: &rusqlite::Row<'_>) -> ContentItem {
     }
 }
 
-/// Map a rusqlite `Row` to a `Feed`.
-///
-/// Expected column order: `id`, `title`, `url`, `site_url`, `description`, `etag`,
-/// `last_modified_header`, `error_count`, `last_error`, `last_fetched_at`,
-/// `folder_id`, `created_at`, `updated_at`.
+/// Columns read by [`row_to_feed`], in its order.
+const FEED_COLUMNS: &str = "id, title, url, site_url, description, etag,
+    last_modified_header, error_count, last_error, last_fetched_at, folder_id,
+    created_at, updated_at, last_successful_fetch_at, unsubscribed_at,
+    next_attempt_at, needs_first_fetch";
+
+/// Map a rusqlite `Row` to a `Feed`; the columns are [`FEED_COLUMNS`].
 fn row_to_feed(row: &rusqlite::Row<'_>) -> Feed {
+    let time_at = |i: usize| {
+        row.get::<_, Option<String>>(i)
+            .unwrap_or_default()
+            .map(|s| parse_time(&s))
+    };
     Feed {
         id: parse_uuid(&row.get::<_, String>(0).unwrap_or_default()),
         title: row.get(1).unwrap_or_default(),
@@ -4932,16 +5333,17 @@ fn row_to_feed(row: &rusqlite::Row<'_>) -> Feed {
         last_modified_header: row.get(6).unwrap_or_default(),
         error_count: row.get(7).unwrap_or_default(),
         last_error: row.get(8).unwrap_or_default(),
-        last_fetched_at: row
-            .get::<_, Option<String>>(9)
-            .unwrap_or_default()
-            .map(|s| parse_time(&s)),
+        last_fetched_at: time_at(9),
         folder_id: row
             .get::<_, Option<String>>(10)
             .unwrap_or_default()
             .map(|s| parse_uuid(&s)),
         created_at: parse_time(&row.get::<_, String>(11).unwrap_or_default()),
         updated_at: parse_time(&row.get::<_, String>(12).unwrap_or_default()),
+        last_successful_fetch_at: time_at(13),
+        unsubscribed_at: time_at(14),
+        next_attempt_at: time_at(15),
+        needs_first_fetch: row.get(16).unwrap_or_default(),
     }
 }
 
@@ -5131,5 +5533,548 @@ mod wal_tests {
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(path.with_extension("db-wal"));
         let _ = std::fs::remove_file(path.with_extension("db-shm"));
+    }
+}
+
+#[cfg(test)]
+mod feed_tests {
+    use super::*;
+    use time::Duration;
+    use time::macros::datetime;
+
+    const NOW: OffsetDateTime = datetime!(2027-01-01 12:00 UTC);
+
+    fn db() -> Database {
+        Database::open_in_memory().unwrap_or_else(|e| unreachable!("open: {e}"))
+    }
+
+    fn ok<T, E: std::fmt::Display>(r: Result<T, E>) -> T {
+        r.unwrap_or_else(|e| unreachable!("{e}"))
+    }
+
+    fn new_feed(url: &str) -> Feed {
+        Feed {
+            id: Uuid::new_v4(),
+            title: format!("Feed {url}"),
+            url: url.to_owned(),
+            site_url: None,
+            description: None,
+            etag: None,
+            last_modified_header: None,
+            error_count: 0,
+            last_error: None,
+            last_fetched_at: None,
+            last_successful_fetch_at: None,
+            folder_id: None,
+            created_at: NOW,
+            updated_at: NOW,
+            unsubscribed_at: None,
+            next_attempt_at: None,
+            needs_first_fetch: false,
+        }
+    }
+
+    fn entry(guid: Option<&str>, url: Option<&str>, day: Option<i64>) -> FeedEntry {
+        FeedEntry {
+            guid: guid.map(str::to_owned),
+            url: url.map(str::to_owned),
+            title: guid.or(url).unwrap_or("untitled").to_owned(),
+            author: None,
+            summary: Some("summary".to_owned()),
+            content_text: Some("body".to_owned()),
+            published_at: day.map(|d| NOW - Duration::days(d)),
+        }
+    }
+
+    fn fetched(entries: Vec<FeedEntry>) -> FeedFetchResult {
+        FeedFetchResult::Fetched {
+            entries,
+            etag: Some("\"v1\"".to_owned()),
+            last_modified: Some("Fri, 01 Jan 2027 00:00:00 GMT".to_owned()),
+            new_url: None,
+        }
+    }
+
+    fn apply(db: &Database, feed: Uuid, result: &FeedFetchResult) -> u32 {
+        match ok(db.apply_feed_fetch(feed, result, NOW)) {
+            FeedApplied::Applied { new_items } => new_items,
+            FeedApplied::NothingToDo => unreachable!("expected the fetch to apply"),
+        }
+    }
+
+    fn item_count(db: &Database, feed: Uuid) -> usize {
+        ok(db.list_items_in_feed(feed)).len()
+    }
+
+    fn skipped(db: &Database) -> Vec<(Uuid, String)> {
+        ok(db.list_all_feed_skipped_entries())
+    }
+
+    #[test]
+    fn v17_library_upgrades_to_v18() {
+        let conn = ok(Connection::open_in_memory());
+        ok(conn.execute_batch(
+            "PRAGMA foreign_keys = ON;
+             CREATE TABLE __schema_migrations (
+                version INTEGER PRIMARY KEY NOT NULL, description TEXT NOT NULL,
+                applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));",
+        ));
+        for &(version, description, sql) in MIGRATIONS.iter().filter(|m| m.0 <= 17) {
+            ok(conn.execute_batch(sql));
+            ok(conn.execute(
+                "INSERT INTO __schema_migrations (version, description) VALUES (?1, ?2)",
+                params![version, description],
+            ));
+        }
+        ok(conn.execute(
+            "INSERT INTO feeds (id, title, url, last_fetched_at, last_successful_fetch_at)
+             VALUES (?1, 'Old', 'https://old.example/feed', ?2, ?2)",
+            params![Uuid::new_v4().to_string(), fmt_time(NOW)],
+        ));
+        ok(Database::init(&conn));
+        let db = Database { conn };
+        assert_eq!(ok(db.schema_version()), 18);
+        let feeds = ok(db.list_feeds());
+        assert_eq!(feeds.len(), 1);
+        let feed = &feeds[0];
+        assert_eq!(feed.unsubscribed_at, None);
+        assert_eq!(feed.next_attempt_at, None);
+        assert!(!feed.needs_first_fetch);
+        assert_eq!(feed.last_successful_fetch_at, Some(NOW));
+    }
+
+    #[test]
+    fn new_columns_round_trip() {
+        let db = db();
+        let mut feed = new_feed("https://a.example/feed");
+        feed.last_fetched_at = Some(NOW);
+        feed.last_successful_fetch_at = Some(NOW - Duration::hours(1));
+        feed.next_attempt_at = Some(NOW + Duration::hours(2));
+        feed.needs_first_fetch = true;
+        ok(db.insert_feed(&feed));
+        let got = ok(db.get_feed(feed.id));
+        assert_eq!(got.last_successful_fetch_at, feed.last_successful_fetch_at);
+        assert_eq!(got.next_attempt_at, feed.next_attempt_at);
+        assert!(got.needs_first_fetch);
+        assert_eq!(got.unsubscribed_at, None);
+    }
+
+    #[test]
+    fn list_feeds_is_active_only_and_list_all_feeds_is_every_row() {
+        let db = db();
+        let active = new_feed("https://a.example/feed");
+        let mut gone = new_feed("https://b.example/feed");
+        gone.unsubscribed_at = Some(NOW);
+        ok(db.insert_feed(&active));
+        ok(db.insert_feed(&gone));
+        let ids = |v: Vec<Feed>| v.into_iter().map(|f| f.id).collect::<Vec<_>>();
+        assert_eq!(ids(ok(db.list_feeds())), [active.id]);
+        assert_eq!(ok(db.list_all_feeds()).len(), 2);
+        let by_url = ok(db.get_feed_by_url(&gone.url));
+        assert_eq!(by_url.map(|f| f.id), Some(gone.id));
+        let health = ok(db.feed_health(30, NOW));
+        assert_eq!(health.len(), 1);
+        assert_eq!(health[0].feed_id, active.id);
+    }
+
+    #[test]
+    fn apply_failure_then_success_clears_health() {
+        let db = db();
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let failure = FeedFetchResult::Failed {
+            reason: "a.example took too long to answer.".to_owned(),
+            retry_after: None,
+        };
+        assert_eq!(apply(&db, feed.id, &failure), 0);
+        assert_eq!(apply(&db, feed.id, &failure), 0);
+        let failing = ok(db.get_feed(feed.id));
+        assert_eq!(failing.error_count, 2);
+        assert_eq!(
+            failing.last_error.as_deref(),
+            Some("a.example took too long to answer.")
+        );
+        assert_eq!(failing.last_fetched_at, Some(NOW));
+        assert_eq!(failing.last_successful_fetch_at, None);
+        assert_eq!(failing.next_attempt_at, Some(NOW + Duration::minutes(30)));
+
+        let new = apply(
+            &db,
+            feed.id,
+            &fetched(vec![entry(Some("g1"), None, Some(1))]),
+        );
+        assert_eq!(new, 1);
+        let healthy = ok(db.get_feed(feed.id));
+        assert_eq!(healthy.error_count, 0);
+        assert_eq!(healthy.last_error, None);
+        assert_eq!(healthy.next_attempt_at, None);
+        assert_eq!(healthy.last_successful_fetch_at, Some(NOW));
+        assert_eq!(healthy.etag.as_deref(), Some("\"v1\""));
+        assert!(healthy.last_modified_header.is_some());
+    }
+
+    #[test]
+    fn apply_dedupes_by_guid_and_by_link() {
+        let db = db();
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let batch = vec![
+            entry(Some("g1"), Some("https://a.example/1"), Some(1)),
+            entry(None, Some("https://a.example/2"), Some(2)),
+            entry(None, None, Some(3)),
+        ];
+        assert_eq!(apply(&db, feed.id, &fetched(batch.clone())), 2);
+        assert_eq!(apply(&db, feed.id, &fetched(batch)), 0);
+        // A reused GUID counts as seen, even with a new link.
+        let reused = vec![entry(Some("g1"), Some("https://a.example/other"), None)];
+        assert_eq!(apply(&db, feed.id, &fetched(reused)), 0);
+        // Changed GUIDs on the same links add nothing.
+        let reissued = vec![entry(Some("g9"), Some("https://a.example/1"), Some(1))];
+        assert_eq!(apply(&db, feed.id, &fetched(reissued)), 0);
+        assert_eq!(item_count(&db, feed.id), 2);
+        let meta = ok(db.list_all_feed_item_meta());
+        assert!(meta.iter().any(|m| m.guid.as_deref() == Some("g1")));
+    }
+
+    #[test]
+    fn apply_skips_link_already_in_library() {
+        let db = db();
+        let saved = ContentItem {
+            id: Uuid::new_v4(),
+            url: Some("https://a.example/1".to_owned()),
+            title: "Saved".to_owned(),
+            author: None,
+            content_type: ContentType::Bookmark,
+            status: DocumentStatus::Later,
+            content_text: None,
+            excerpt: None,
+            published_at: None,
+            created_at: NOW,
+            updated_at: NOW,
+            read_at: None,
+        };
+        ok(db.insert_content_item(&saved));
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let batch = vec![
+            entry(Some("g1"), Some("https://a.example/1"), Some(1)),
+            entry(Some("g2"), Some("https://a.example/2"), Some(2)),
+        ];
+        assert_eq!(apply(&db, feed.id, &fetched(batch)), 1);
+        assert_eq!(ok(db.get_feed(feed.id)).error_count, 0);
+    }
+
+    #[test]
+    fn first_fetch_writes_skipped_entries() {
+        let db = db();
+        let mut feed = new_feed("https://a.example/feed");
+        feed.needs_first_fetch = true;
+        ok(db.insert_feed(&feed));
+        let batch: Vec<FeedEntry> = (0..30)
+            .map(|i| {
+                entry(
+                    Some(&format!("g{i}")),
+                    Some(&format!("https://a.example/{i}")),
+                    Some(i),
+                )
+            })
+            .collect();
+        assert_eq!(apply(&db, feed.id, &fetched(batch.clone())), 20);
+        let skipped = skipped(&db);
+        assert_eq!(skipped.len(), 10);
+        assert!(skipped.iter().all(|(id, _)| *id == feed.id));
+        // The oldest ten (days 20–29) were skipped.
+        assert!(skipped.iter().any(|(_, key)| key == "g29"));
+        assert!(!skipped.iter().any(|(_, key)| key == "g0"));
+        assert!(!ok(db.get_feed(feed.id)).needs_first_fetch);
+        // Later fetches treat skipped entries as seen.
+        assert_eq!(apply(&db, feed.id, &fetched(batch)), 0);
+        assert_eq!(item_count(&db, feed.id), 20);
+    }
+
+    #[test]
+    fn not_modified_keeps_validators_and_first_fetch_flag() {
+        let db = db();
+        let mut feed = new_feed("https://a.example/feed");
+        feed.needs_first_fetch = true;
+        feed.etag = Some("\"old\"".to_owned());
+        feed.error_count = 3;
+        feed.next_attempt_at = Some(NOW + Duration::hours(1));
+        ok(db.insert_feed(&feed));
+        assert_eq!(apply(&db, feed.id, &FeedFetchResult::NotModified), 0);
+        let got = ok(db.get_feed(feed.id));
+        assert_eq!(got.etag.as_deref(), Some("\"old\""));
+        assert!(got.needs_first_fetch);
+        assert_eq!(got.error_count, 0);
+        assert_eq!(got.next_attempt_at, None);
+        assert_eq!(got.last_successful_fetch_at, Some(NOW));
+    }
+
+    #[test]
+    fn apply_does_nothing_for_missing_or_unsubscribed_feed() {
+        let db = db();
+        let result = fetched(vec![entry(Some("g1"), None, None)]);
+        assert_eq!(
+            ok(db.apply_feed_fetch(Uuid::new_v4(), &result, NOW)),
+            FeedApplied::NothingToDo
+        );
+        let mut feed = new_feed("https://a.example/feed");
+        feed.unsubscribed_at = Some(NOW);
+        ok(db.insert_feed(&feed));
+        assert_eq!(
+            ok(db.apply_feed_fetch(feed.id, &result, NOW)),
+            FeedApplied::NothingToDo
+        );
+        assert_eq!(item_count(&db, feed.id), 0);
+        assert_eq!(ok(db.get_feed(feed.id)).last_fetched_at, None);
+    }
+
+    #[test]
+    fn permanent_redirect_updates_url_unless_taken() {
+        let db = db();
+        let feed = new_feed("https://a.example/feed");
+        let other = new_feed("https://taken.example/feed");
+        ok(db.insert_feed(&feed));
+        ok(db.insert_feed(&other));
+        let moved = |url: &str| FeedFetchResult::Fetched {
+            entries: Vec::new(),
+            etag: None,
+            last_modified: None,
+            new_url: Some(url.to_owned()),
+        };
+        apply(&db, feed.id, &moved("https://taken.example/feed"));
+        assert_eq!(ok(db.get_feed(feed.id)).url, "https://a.example/feed");
+        apply(&db, feed.id, &moved("https://new.example/feed"));
+        assert_eq!(ok(db.get_feed(feed.id)).url, "https://new.example/feed");
+    }
+
+    #[test]
+    fn subscribe_inserts_revives_or_refuses() {
+        let db = db();
+        let mut feed = new_feed("https://a.example/feed");
+        feed.needs_first_fetch = true;
+        let result = fetched(vec![entry(Some("g1"), None, None)]);
+        let first = ok(db.subscribe_feed(&feed, &result, NOW));
+        assert_eq!(
+            first,
+            FeedSubscribed::Subscribed {
+                feed_id: feed.id,
+                new_items: 1
+            }
+        );
+        let again = ok(db.subscribe_feed(&new_feed(&feed.url), &result, NOW));
+        assert!(matches!(again, FeedSubscribed::AlreadySubscribed(f) if f.id == feed.id));
+    }
+
+    // ---- Unsubscribe (D2) ----
+
+    /// A feed with one item per "kept" condition, plus one untouched item.
+    fn feed_with_items(db: &Database) -> (Feed, Vec<(&'static str, Uuid)>) {
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let names = [
+            "untouched",
+            "moved",
+            "read",
+            "highlighted",
+            "noted",
+            "tagged",
+            "collected",
+        ];
+        let batch = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let day = i64::try_from(i).unwrap_or(0);
+                entry(Some(n), Some(&format!("https://a.example/{n}")), Some(day))
+            })
+            .collect();
+        apply(db, feed.id, &fetched(batch));
+        let items = ok(db.list_items_in_feed(feed.id));
+        let id_of = |n: &str| {
+            items
+                .iter()
+                .find(|i| i.title == n)
+                .map_or_else(|| unreachable!("no item {n}"), |i| i.id)
+        };
+        let ids: Vec<(&'static str, Uuid)> = names.iter().map(|n| (*n, id_of(n))).collect();
+        let get = |n: &str| {
+            ids.iter()
+                .find(|(k, _)| *k == n)
+                .map_or(Uuid::nil(), |p| p.1)
+        };
+
+        ok(db.update_content_item_status(get("moved"), DocumentStatus::Later));
+        ok(db.set_content_item_read_at(get("read"), Some(NOW)));
+        ok(db.create_highlight(get("highlighted"), "quote", None, None));
+        ok(db.insert_note(&Note {
+            id: Uuid::new_v4(),
+            content_item_id: get("noted"),
+            body: "note".to_owned(),
+            created_at: NOW,
+            updated_at: NOW,
+        }));
+        let tag = ok(db.get_or_create_tag("keep"));
+        ok(db.tag_content_item(get("tagged"), tag.id));
+        let coll = Collection {
+            id: Uuid::new_v4(),
+            name: "Keep".to_owned(),
+            parent_id: None,
+            sort_order: 0,
+            is_smart: false,
+            filter_query: None,
+            created_at: NOW,
+            updated_at: NOW,
+        };
+        ok(db.insert_collection(&coll));
+        ok(db.add_to_collection(get("collected"), coll.id, 0));
+        (feed, ids)
+    }
+
+    #[test]
+    fn unsubscribe_keeps_acted_on_items() {
+        let db = db();
+        let (feed, ids) = feed_with_items(&db);
+        let counts = ok(db.unsubscribe_feed(feed.id, NOW));
+        assert_eq!(
+            counts,
+            UnsubscribeCounts {
+                removed: 1,
+                kept: 6
+            }
+        );
+        for (name, id) in ids {
+            let exists = db.get_content_item(id).is_ok();
+            assert_eq!(exists, name != "untouched", "{name}");
+        }
+    }
+
+    #[test]
+    fn unsubscribe_removes_untouched() {
+        let db = db();
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let batch = (0..3)
+            .map(|i| entry(Some(&format!("g{i}")), None, Some(i)))
+            .collect();
+        apply(&db, feed.id, &fetched(batch));
+        let counts = ok(db.unsubscribe_feed(feed.id, NOW));
+        assert_eq!(
+            counts,
+            UnsubscribeCounts {
+                removed: 3,
+                kept: 0
+            }
+        );
+        assert_eq!(item_count(&db, feed.id), 0);
+        assert!(ok(db.search("body")).is_empty(), "search index cleaned up");
+        let gone = ok(db.get_feed(feed.id));
+        assert_eq!(gone.unsubscribed_at, Some(NOW));
+        assert_eq!(gone.next_attempt_at, None);
+        assert!(ok(db.list_feeds()).is_empty());
+        // Unsubscribing again succeeds with nothing removed.
+        let again = ok(db.unsubscribe_feed(feed.id, NOW));
+        assert_eq!(
+            again,
+            UnsubscribeCounts {
+                removed: 0,
+                kept: 0
+            }
+        );
+        assert!(matches!(
+            db.unsubscribe_feed(Uuid::new_v4(), NOW),
+            Err(StorageError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn unsubscribe_keeps_source_label() {
+        let db = db();
+        let (feed, ids) = feed_with_items(&db);
+        ok(db.unsubscribe_feed(feed.id, NOW));
+        let tagged = ids
+            .iter()
+            .find(|(n, _)| *n == "tagged")
+            .map_or(Uuid::nil(), |p| p.1);
+        let meta = ok(db.get_feed_item_meta(tagged));
+        assert_eq!(meta.feed_id, feed.id);
+        let row = ok(db.list_all_feeds())
+            .into_iter()
+            .find(|f| f.id == feed.id)
+            .map(|f| f.title);
+        assert_eq!(row, Some(feed.title));
+    }
+
+    #[test]
+    fn feeds_list_with_folders() {
+        let db = db();
+        let folder = FeedFolder {
+            id: Uuid::new_v4(),
+            name: "Tech".to_owned(),
+            parent_id: None,
+            created_at: NOW,
+            updated_at: NOW,
+        };
+        ok(db.insert_feed_folder(&folder));
+        let mut inside = new_feed("https://a.example/feed");
+        inside.title = "b inside".to_owned();
+        inside.folder_id = Some(folder.id);
+        let mut loose = new_feed("https://b.example/feed");
+        loose.title = "A loose".to_owned();
+        ok(db.insert_feed(&inside));
+        ok(db.insert_feed(&loose));
+        let feeds = ok(db.list_feeds());
+        let view: Vec<(String, Option<Uuid>)> =
+            feeds.into_iter().map(|f| (f.title, f.folder_id)).collect();
+        assert_eq!(
+            view,
+            [
+                ("A loose".to_owned(), None),
+                ("b inside".to_owned(), Some(folder.id))
+            ]
+        );
+        assert_eq!(ok(db.list_feed_folders()).len(), 1);
+    }
+
+    #[test]
+    fn resubscribe_after_unsubscribe_applies_first_fetch() {
+        let db = db();
+        let mut feed = new_feed("https://a.example/feed");
+        feed.etag = Some("\"old\"".to_owned());
+        feed.last_modified_header = Some("old".to_owned());
+        ok(db.insert_feed(&feed));
+        ok(db.unsubscribe_feed(feed.id, NOW));
+        ok(db.resubscribe_feed(feed.id));
+        let revived = ok(db.get_feed(feed.id));
+        assert_eq!(revived.unsubscribed_at, None);
+        assert_eq!(revived.etag, None);
+        assert_eq!(revived.last_modified_header, None);
+        assert!(revived.needs_first_fetch);
+        let batch = (0..25)
+            .map(|i| entry(Some(&format!("g{i}")), None, Some(i)))
+            .collect();
+        assert_eq!(apply(&db, feed.id, &fetched(batch)), 20);
+        assert!(matches!(
+            db.resubscribe_feed(Uuid::new_v4()),
+            Err(StorageError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn items_in_feed_newest_first() {
+        let db = db();
+        let feed = new_feed("https://a.example/feed");
+        ok(db.insert_feed(&feed));
+        let batch = vec![
+            entry(Some("old"), None, Some(5)),
+            entry(Some("new"), None, Some(1)),
+            entry(Some("mid"), None, Some(3)),
+        ];
+        apply(&db, feed.id, &fetched(batch));
+        let titles: Vec<String> = ok(db.list_items_in_feed(feed.id))
+            .into_iter()
+            .map(|i| i.title)
+            .collect();
+        assert_eq!(titles, ["new", "mid", "old"]);
     }
 }
