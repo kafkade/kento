@@ -49,7 +49,42 @@ pub struct ParsedEntry {
 ///
 /// Returns [`FeedError::Parse`] if `feed-rs` cannot parse the content.
 pub fn parse_feed(bytes: &[u8], url: &str) -> Result<ParsedFeed, FeedError> {
-    let model = feed_rs::parser::parse(bytes).map_err(|e| FeedError::Parse(e.to_string()))?;
+    parse_with(
+        &feed_rs::parser::Builder::new().build(),
+        bytes,
+        url,
+        "Untitled",
+    )
+}
+
+/// Parse raw feed bytes as the feed itself published them, for the app's
+/// subscriptions (spec 002, data-model.md "Entry key").
+///
+/// Unlike [`parse_feed`], an entry without an id has `guid: None` rather than
+/// an id made up from its link and title, an entry without a title has an
+/// empty `title`, and relative links are resolved against `url`, the address
+/// the feed was fetched from.
+///
+/// # Errors
+///
+/// Returns [`FeedError::Parse`] if `feed-rs` cannot parse the content.
+pub fn parse_feed_as_published(bytes: &[u8], url: &str) -> Result<ParsedFeed, FeedError> {
+    let parser = feed_rs::parser::Builder::new()
+        .base_uri(Some(url))
+        .id_generator(|_, _, _| String::new())
+        .build();
+    parse_with(&parser, bytes, url, "")
+}
+
+fn parse_with(
+    parser: &feed_rs::parser::Parser,
+    bytes: &[u8],
+    url: &str,
+    untitled: &str,
+) -> Result<ParsedFeed, FeedError> {
+    let model = parser
+        .parse(bytes)
+        .map_err(|e| FeedError::Parse(e.to_string()))?;
 
     let title = model
         .title
@@ -69,7 +104,11 @@ pub fn parse_feed(bytes: &[u8], url: &str) -> Result<ParsedFeed, FeedError> {
 
     let description = model.description.map(|d| d.content);
 
-    let entries = model.entries.into_iter().map(normalize_entry).collect();
+    let entries = model
+        .entries
+        .into_iter()
+        .map(|e| normalize_entry(e, untitled))
+        .collect();
 
     Ok(ParsedFeed {
         title,
@@ -81,7 +120,7 @@ pub fn parse_feed(bytes: &[u8], url: &str) -> Result<ParsedFeed, FeedError> {
 }
 
 /// Normalize a `feed-rs` entry into our domain type.
-fn normalize_entry(entry: feed_rs::model::Entry) -> ParsedEntry {
+fn normalize_entry(entry: feed_rs::model::Entry, untitled: &str) -> ParsedEntry {
     let guid = if entry.id.is_empty() {
         None
     } else {
@@ -90,9 +129,14 @@ fn normalize_entry(entry: feed_rs::model::Entry) -> ParsedEntry {
 
     let title = entry
         .title
-        .map_or_else(|| "Untitled".to_owned(), |t| t.content);
+        .map_or_else(|| untitled.to_owned(), |t| t.content);
 
-    let url = entry.links.first().map(|l| l.href.clone());
+    let url = entry
+        .links
+        .iter()
+        .find(|l| l.rel.as_deref().is_none_or(|r| r == "alternate"))
+        .or_else(|| entry.links.first())
+        .map(|l| l.href.clone());
 
     let author = entry.authors.iter().find_map(|a| a.name.clone());
 
@@ -205,6 +249,27 @@ mod tests {
     fn parse_invalid_feed_returns_error() {
         let result = parse_feed(b"this is not a feed", "https://example.com");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn as_published_keeps_missing_ids_and_titles_missing() {
+        let rss = r#"<?xml version="1.0"?>
+<rss version="2.0">
+  <channel>
+    <title>No GUID Feed</title>
+    <item><link>/relative</link></item>
+    <item><title>With id</title><guid>g1</guid><link>https://example.com/a</link></item>
+  </channel>
+</rss>"#;
+        let feed = parse_feed_as_published(rss.as_bytes(), "https://example.com/feed")
+            .unwrap_or_else(|e| unreachable!("parse failed: {e}"));
+        assert_eq!(feed.entries[0].guid, None);
+        assert_eq!(feed.entries[0].title, "");
+        assert_eq!(
+            feed.entries[0].url.as_deref(),
+            Some("https://example.com/relative")
+        );
+        assert_eq!(feed.entries[1].guid.as_deref(), Some("g1"));
     }
 
     #[test]

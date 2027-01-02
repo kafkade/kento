@@ -26,6 +26,10 @@ struct KentoApp: App {
         #if os(macOS)
         .defaultSize(width: 1100, height: 720)
         #endif
+        // Each platform brings its own: the Mac's Refresh Feeds command (⌘R),
+        // and the iPhone's background feed refresh (spec 002, D4).
+        .kentoCommands(bootstrap: bootstrap)
+        .kentoFeedBackgroundTasks(bootstrap: bootstrap)
         #if os(macOS)
         Settings {
             SettingsWindow(bootstrap: bootstrap)
@@ -46,15 +50,26 @@ private struct LibraryRoot: View {
     var body: some View {
         RootView()
             .environmentObject(environment)
+            .environmentObject(environment.feeds)
             .task {
                 // Launch drain: pick up anything staged while we were gone.
                 environment.finalizePendingCaptures()
+                // Then check the feeds that are due (spec 002, FR-008).
+                environment.feeds.refreshAutomatically()
             }
-            .onChange(of: scenePhase) { _, phase in
+            .onChange(of: scenePhase) { oldPhase, phase in
                 // Foreground drain: a capture shared while the app was
                 // backgrounded lands the next time the user opens it.
                 if phase == .active {
                     environment.finalizePendingCaptures()
+                    environment.feeds.refreshAutomatically()
+                } else if oldPhase == .active {
+                    // Leaving the foreground stops a refresh; feeds already
+                    // done are kept (FR-017).
+                    environment.feeds.cancel()
+                }
+                if phase == .background {
+                    BackgroundRefresh.schedule()
                 }
             }
     }

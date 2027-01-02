@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fixture Atom</title>
+  <link href="https://atom.example.com/" rel="alternate"/>
+  <id>urn:uuid:fixture-atom</id>
+  <updated>2026-12-03T10:00:00Z</updated>
+  <entry>
+    <title>Atom three</title>
+    <link href="https://atom.example.com/3" rel="alternate"/>
+    <id>atom-3</id>
+    <published>2026-12-03T10:00:00Z</published>
+    <updated>2026-12-03T10:00:00Z</updated>
+    <content type="html">&lt;p&gt;Third &amp;amp; last.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Atom two</title>
+    <link href="https://atom.example.com/2" rel="alternate"/>
+    <id>atom-2</id>
+    <published>2026-12-02T10:00:00Z</published>
+    <updated>2026-12-02T10:00:00Z</updated>
+    <summary>Second entry.</summary>
+  </entry>
+  <entry>
+    <title>Atom one</title>
+    <link href="https://atom.example.com/1" rel="alternate"/>
+    <id>atom-1</id>
+    <published>2026-12-01T10:00:00Z</published>
+    <updated>2026-12-01T10:00:00Z</updated>
+    <summary>First entry.</summary>
+  </entry>
+</feed>

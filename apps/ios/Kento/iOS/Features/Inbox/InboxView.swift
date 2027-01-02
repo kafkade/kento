@@ -32,7 +32,9 @@ enum ReadFilter: String, CaseIterable, Identifiable {
 /// the Rust core and refresh in place. Tapping a row opens it in the reader.
 struct InboxView: View {
     @EnvironmentObject private var environment: AppEnvironment
+    @EnvironmentObject private var feeds: FeedRefresher
 
+    @State private var path = NavigationPath()
     @State private var items: [ContentItem] = []
     @State private var statusFilter: StatusFilter = .status(.inbox)
     @State private var sourceFilter: String?
@@ -42,24 +44,43 @@ struct InboxView: View {
     private var library: Library { environment.library }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if items.isEmpty {
-                    ContentUnavailableView(
-                        "Inbox zero",
-                        systemImage: "tray",
-                        description: Text(emptyDescription)
-                    )
+                    // In a scroll view, so pull to refresh works on an empty inbox.
+                    ScrollView {
+                        ContentUnavailableView(
+                            "Inbox zero",
+                            systemImage: "tray",
+                            description: Text(emptyDescription)
+                        )
+                        .containerRelativeFrame(.vertical)
+                    }
                 } else {
                     list
                 }
+            }
+            .refreshable {
+                await feeds.refresh(.allFeeds, announce: true)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                failingFeedsLine
             }
             .navigationTitle("Inbox")
             .navigationDestination(for: ContentItem.self) { item in
                 DetailView(library: library, itemID: item.id)
             }
+            .navigationDestination(for: FeedRoute.self) { route in
+                switch route {
+                case let .list(failingOnly):
+                    FeedListScreen(failingOnly: failingOnly) { path.append($0) }
+                case let .feed(id, title):
+                    FeedItemsView(feedID: id, title: title)
+                }
+            }
             .toolbar {
                 settingsButton
+                feedsButton
                 filterMenu
             }
             .sheet(isPresented: $showingSettings) {
@@ -82,6 +103,43 @@ struct InboxView: View {
             } label: {
                 Label("Settings", systemImage: "gearshape")
             }
+        }
+    }
+
+    /// PD-1: an icon-only button beside Filter that opens the feed list.
+    private var feedsButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                path.append(FeedRoute.list(failingOnly: false))
+            } label: {
+                Label("Feeds", systemImage: "dot.radiowaves.up.forward")
+            }
+        }
+    }
+
+    /// "1 feed couldn't update" under the title, only while a feed is failing;
+    /// it opens the failing feeds (contracts/feeds-ui.md "Placement").
+    @ViewBuilder private var failingFeedsLine: some View {
+        if let text = feeds.failingText {
+            Button {
+                path.append(FeedRoute.list(failingOnly: true))
+            } label: {
+                HStack(spacing: 4) {
+                    Label(text, systemImage: "exclamationmark.triangle")
+                    Image(systemName: "chevron.forward")
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .background(.bar)
+            .accessibilityHint("Shows the feeds that couldn't update")
         }
     }
 
@@ -199,6 +257,8 @@ struct InboxView: View {
 }
 
 #Preview {
+    let environment = AppEnvironment.preview()
     InboxView()
-        .environmentObject(AppEnvironment.preview())
+        .environmentObject(environment)
+        .environmentObject(environment.feeds)
 }

@@ -65,14 +65,29 @@ pub struct Feed {
     pub error_count: i32,
     /// Description of the last fetch error.
     pub last_error: Option<String>,
-    /// When the feed was last successfully fetched (content changed or 304).
+    /// When the feed was last fetched: the last attempt, successful or not.
     pub last_fetched_at: Option<OffsetDateTime>,
+    /// When the feed was last fetched successfully (content changed or 304).
+    #[serde(default)]
+    pub last_successful_fetch_at: Option<OffsetDateTime>,
     /// Folder this feed belongs to (for OPML categories).
     pub folder_id: Option<Uuid>,
     /// When this feed was added to kento.
     pub created_at: OffsetDateTime,
     /// When this feed record was last updated.
     pub updated_at: OffsetDateTime,
+    /// When the reader unsubscribed; `None` while subscribed. The row stays so
+    /// kept items keep their source label.
+    #[serde(default)]
+    pub unsubscribed_at: Option<OffsetDateTime>,
+    /// Earliest time an automatic or all-feeds refresh may try this feed
+    /// again (backoff or `Retry-After`); `None` when not backing off.
+    #[serde(default)]
+    pub next_attempt_at: Option<OffsetDateTime>,
+    /// `true` until the first successful fetch after (re)subscribing, which
+    /// keeps only the newest entries.
+    #[serde(default)]
+    pub needs_first_fetch: bool,
 }
 
 /// A folder for organising feed subscriptions (OPML categories).

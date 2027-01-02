@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture No GUID</title>
+    <link>https://noguid.example.com/</link>
+    <item><title>Link one</title><link>https://noguid.example.com/one?utm_source=feed</link></item>
+    <item><title>Link two</title><link>https://noguid.example.com/two</link></item>
+    <item><title>Neither a GUID nor a link</title></item>
+  </channel>
+</rss>

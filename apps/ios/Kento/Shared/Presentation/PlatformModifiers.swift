@@ -22,4 +22,27 @@ extension View {
         self
         #endif
     }
+
+    /// A field for a web address: the URL keyboard on iPhone, with no
+    /// autocorrection or capitalization on either platform.
+    func webAddressEntry() -> some View {
+        #if os(iOS)
+        keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+        #else
+        autocorrectionDisabled()
+        #endif
+    }
+
+    /// A fixed width for a sheet on Mac, where sheets size to their content;
+    /// iPhone sheets fill the screen.
+    func macSheetWidth(_ width: CGFloat) -> some View {
+        #if os(macOS)
+        frame(width: width)
+        #else
+        self
+        #endif
+    }
 }

@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture RSS</title>
+    <link>https://rss.example.com/</link>
+    <description>Thirty dated posts with GUIDs.</description>
+    <item>
+      <title>Post 30</title>
+      <link>https://rss.example.com/posts/30</link>
+      <guid isPermaLink="false">rss-post-30</guid>
+      <pubDate>Thu, 31 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 30.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 29</title>
+      <link>https://rss.example.com/posts/29</link>
+      <guid isPermaLink="false">rss-post-29</guid>
+      <pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 29.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 28</title>
+      <link>https://rss.example.com/posts/28</link>
+      <guid isPermaLink="false">rss-post-28</guid>
+      <pubDate>Tue, 29 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 28.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 27</title>
+      <link>https://rss.example.com/posts/27</link>
+      <guid isPermaLink="false">rss-post-27</guid>
+      <pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 27.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 26</title>
+      <link>https://rss.example.com/posts/26</link>
+      <guid isPermaLink="false">rss-post-26</guid>
+      <pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 26.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 25</title>
+      <link>https://rss.example.com/posts/25</link>
+      <guid isPermaLink="false">rss-post-25</guid>
+      <pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 25.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 24</title>
+      <link>https://rss.example.com/posts/24</link>
+      <guid isPermaLink="false">rss-post-24</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 24.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 23</title>
+      <link>https://rss.example.com/posts/23</link>
+      <guid isPermaLink="false">rss-post-23</guid>
+      <pubDate>Thu, 24 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 23.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 22</title>
+      <link>https://rss.example.com/posts/22</link>
+      <guid isPermaLink="false">rss-post-22</guid>
+      <pubDate>Wed, 23 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 22.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 21</title>
+      <link>https://rss.example.com/posts/21</link>
+      <guid isPermaLink="false">rss-post-21</guid>
+      <pubDate>Tue, 22 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 21.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 20</title>
+      <link>https://rss.example.com/posts/20</link>
+      <guid isPermaLink="false">rss-post-20</guid>
+      <pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 20.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 19</title>
+      <link>https://rss.example.com/posts/19</link>
+      <guid isPermaLink="false">rss-post-19</guid>
+      <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 19.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 18</title>
+      <link>https://rss.example.com/posts/18</link>
+      <guid isPermaLink="false">rss-post-18</guid>
+      <pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 18.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 17</title>
+      <link>https://rss.example.com/posts/17</link>
+      <guid isPermaLink="false">rss-post-17</guid>
+      <pubDate>Fri, 18 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 17.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 16</title>
+      <link>https://rss.example.com/posts/16</link>
+      <guid isPermaLink="false">rss-post-16</guid>
+      <pubDate>Thu, 17 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 16.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 15</title>
+      <link>https://rss.example.com/posts/15</link>
+      <guid isPermaLink="false">rss-post-15</guid>
+      <pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 15.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 14</title>
+      <link>https://rss.example.com/posts/14</link>
+      <guid isPermaLink="false">rss-post-14</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 14.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 13</title>
+      <link>https://rss.example.com/posts/13</link>
+      <guid isPermaLink="false">rss-post-13</guid>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 13.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 12</title>
+      <link>https://rss.example.com/posts/12</link>
+      <guid isPermaLink="false">rss-post-12</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 12.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 11</title>
+      <link>https://rss.example.com/posts/11</link>
+      <guid isPermaLink="false">rss-post-11</guid>
+      <pubDate>Sat, 12 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 11.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 10</title>
+      <link>https://rss.example.com/posts/10</link>
+      <guid isPermaLink="false">rss-post-10</guid>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 10.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 9</title>
+      <link>https://rss.example.com/posts/9</link>
+      <guid isPermaLink="false">rss-post-9</guid>
+      <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 9.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 8</title>
+      <link>https://rss.example.com/posts/8</link>
+      <guid isPermaLink="false">rss-post-8</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 8.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 7</title>
+      <link>https://rss.example.com/posts/7</link>
+      <guid isPermaLink="false">rss-post-7</guid>
+      <pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 7.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 6</title>
+      <link>https://rss.example.com/posts/6</link>
+      <guid isPermaLink="false">rss-post-6</guid>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 6.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 5</title>
+      <link>https://rss.example.com/posts/5</link>
+      <guid isPermaLink="false">rss-post-5</guid>
+      <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 5.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 4</title>
+      <link>https://rss.example.com/posts/4</link>
+      <guid isPermaLink="false">rss-post-4</guid>
+      <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 4.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 3</title>
+      <link>https://rss.example.com/posts/3</link>
+      <guid isPermaLink="false">rss-post-3</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 3.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 2</title>
+      <link>https://rss.example.com/posts/2</link>
+      <guid isPermaLink="false">rss-post-2</guid>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 2.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Post 1</title>
+      <link>https://rss.example.com/posts/1</link>
+      <guid isPermaLink="false">rss-post-1</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Summary of post 1.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
